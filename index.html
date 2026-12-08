@@ -1,0 +1,471 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>Shrink</title>
+<meta name="description" content="Drag and drop PDFs and photos to make them smaller. Runs on your computer; nothing is uploaded.">
+<meta name="theme-color" content="#b8f5d0">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="Shrink">
+<link rel="apple-touch-icon" href="apple-touch-icon.png">
+<link rel="icon" type="image/png" sizes="32x32" href="favicon-32.png">
+<link rel="manifest" href="manifest.json">
+<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600&family=Space+Grotesk:wght@600;700&display=swap" rel="stylesheet">
+<style>
+/* VOICE: a quiet, exact utility — one job, done well.
+   IDEA: a press that squeezes a sheet flat; the drop target is the press bed.
+   PICTURE: the big drop zone with a sheet between two closing jaws.
+   COLOUR and TYPE: black and white plus one mint field; Space Grotesk titles, Inter body.
+   LAYOUT: header, drop zone (the picture), quality switch, results list, footer. */
+:root{color-scheme:light dark;--bg:light-dark(#ffffff,#0b0b0c);--ink:light-dark(#0b0b0c,#f2f2f2);--mut:light-dark(#5b5f66,#a3a7ad);--line:light-dark(#e4e6ea,#26292d);--panel:light-dark(#f6f7f8,#141618);--mint:#b8f5d0;--mintink:light-dark(#0b0b0c,#b8f5d0);--bad:light-dark(#b42318,#ff8a80)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.55 Inter,system-ui,-apple-system,sans-serif;overflow-x:clip;padding-top:env(safe-area-inset-top);padding-left:env(safe-area-inset-left);padding-right:env(safe-area-inset-right)}
+h1,h2{font-family:"Space Grotesk",Inter,system-ui,sans-serif;margin:0;line-height:1.05;text-wrap:balance}
+button{font:inherit;color:inherit;cursor:pointer}
+button:focus-visible,.drop:focus-visible{outline:3px solid var(--ink);outline-offset:3px}
+.wrap{max-width:860px;margin:0 auto;padding:0 max(4vw,16px)}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+</style>
+</head>
+<body>
+<style>
+header{display:flex;align-items:center;gap:12px;padding:18px 0 14px;app-region:drag}
+header button{app-region:no-drag}
+.mark{width:34px;height:34px;border-radius:9px;background:var(--mint);display:grid;place-items:center;flex:none}
+header h1{font-size:28px;flex:1}
+.ib{height:44px;min-width:44px;padding:0 14px;border-radius:10px;border:1px solid var(--line);background:var(--bg);display:inline-flex;align-items:center;gap:8px;font-weight:500;font-size:15px}
+.ib:hover{background:var(--panel)}
+.ib svg{flex:none}
+</style>
+<div class="wrap">
+<header>
+  <div class="mark" aria-hidden="true"><svg width="20" height="20" viewBox="0 0 20 20"><path d="M3 3l4.5 4.5M7.5 3.5v4h-4M17 17l-4.5-4.5M12.5 16.5v-4h4" stroke="#0b0b0c" stroke-width="2" fill="none" stroke-linecap="round" stroke-linejoin="round"/></svg></div>
+  <h1>Shrink</h1>
+  <button class="ib" id="gear" title="Settings and about — quality details, privacy and version" aria-label="Settings"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.7 1.7 0 0 0 .3 1.8l.1.1a2 2 0 1 1-2.8 2.8l-.1-.1a1.7 1.7 0 0 0-1.8-.3 1.7 1.7 0 0 0-1 1.5V21a2 2 0 1 1-4 0v-.1a1.7 1.7 0 0 0-1.1-1.5 1.7 1.7 0 0 0-1.8.3l-.1.1a2 2 0 1 1-2.8-2.8l.1-.1a1.7 1.7 0 0 0 .3-1.8 1.7 1.7 0 0 0-1.5-1H3a2 2 0 1 1 0-4h.1a1.7 1.7 0 0 0 1.5-1.1 1.7 1.7 0 0 0-.3-1.8l-.1-.1a2 2 0 1 1 2.8-2.8l.1.1a1.7 1.7 0 0 0 1.8.3H9a1.7 1.7 0 0 0 1-1.5V3a2 2 0 1 1 4 0v.1a1.7 1.7 0 0 0 1 1.5 1.7 1.7 0 0 0 1.8-.3l.1-.1a2 2 0 1 1 2.8 2.8l-.1.1a1.7 1.7 0 0 0-.3 1.8V9a1.7 1.7 0 0 0 1.5 1H21a2 2 0 1 1 0 4h-.1a1.7 1.7 0 0 0-1.5 1z"/></svg></button>
+</header>
+
+<style>
+.drop{position:relative;display:grid;place-items:center;text-align:center;gap:10px;min-height:clamp(260px,42vh,380px);border-radius:18px;background:var(--mint);color:#0b0b0c;padding:28px 20px;cursor:pointer;overflow:hidden;transition:transform .15s ease}
+.drop.over{transform:scale(.985)}
+.drop .art{width:min(260px,60vw);height:auto}
+.drop .jaw{transition:transform .25s ease}
+.drop.over .jt{transform:translateY(10px)}.drop.over .jb{transform:translateY(-10px)}
+.drop h2{font-size:clamp(24px,4vw,32px)}
+.drop p{margin:0;color:#24302a;font-size:16px}
+.drop.busy .art{animation:press 1.1s ease-in-out infinite}
+@keyframes press{50%{transform:scaleY(.94)}}
+</style>
+<div class="drop" id="drop" tabindex="0" role="button" title="Drop PDFs or photos here, or click to choose files — they shrink automatically" aria-label="Drop files here or choose files">
+  <div>
+    <svg class="art" viewBox="0 0 260 150" aria-hidden="true">
+      <g class="jaw jt"><rect x="30" y="8" width="200" height="22" rx="6" fill="#0b0b0c"/><rect x="118" y="0" width="24" height="10" rx="3" fill="#0b0b0c"/><path d="M130 34v12m-8-6 8 8 8-8" stroke="#0b0b0c" stroke-width="3" fill="none" stroke-linecap="round"/></g>
+      <g><rect x="70" y="56" width="120" height="40" rx="4" fill="#fff" stroke="#0b0b0c" stroke-width="2.5"/><path d="M82 68h60M82 76h80M82 84h46" stroke="#0b0b0c" stroke-width="2.5" stroke-linecap="round" opacity=".55"/><path d="M170 56v12h20" fill="#e9fbf0" stroke="#0b0b0c" stroke-width="2.5" stroke-linejoin="round"/></g>
+      <g class="jaw jb"><path d="M130 116v-12m-8 6 8-8 8 8" stroke="#0b0b0c" stroke-width="3" fill="none" stroke-linecap="round"/><rect x="30" y="120" width="200" height="22" rx="6" fill="#0b0b0c"/></g>
+    </svg>
+    <h2 id="dropT">Drop PDFs or photos</h2>
+    <p id="dropS">They shrink the moment they land. Or click to choose.</p>
+  </div>
+</div>
+<input type="file" id="pick" accept=".pdf,application/pdf,image/jpeg,image/png,image/webp,image/heic" multiple hidden>
+
+<style>
+.qual{display:flex;flex-wrap:wrap;align-items:center;gap:10px;margin:18px 0 6px}
+.qual span{color:var(--mut);font-size:14px;margin-right:2px}
+.seg{display:inline-flex;border:1px solid var(--line);border-radius:12px;padding:3px;background:var(--panel)}
+.seg button{height:40px;padding:0 16px;border:0;border-radius:9px;background:transparent;font-size:15px;font-weight:500;color:var(--mut)}
+.seg button[aria-pressed=true]{background:var(--bg);color:var(--ink);box-shadow:0 1px 3px rgba(0,0,0,.12)}
+.hint{font-size:13px;color:var(--mut);margin:0}
+</style>
+<div class="qual">
+  <span>Quality</span>
+  <div class="seg" id="seg" role="group" aria-label="Quality"></div>
+  <p class="hint" id="qhint"></p>
+</div>
+<div class="qual">
+  <span>PDF mode</span>
+  <div class="seg" id="seg3" role="group" aria-label="PDF mode"></div>
+  <p class="hint" id="mhint"></p>
+</div>
+<div class="qual">
+  <span>Name ending</span>
+  <div class="seg" id="seg2" role="group" aria-label="Name ending"></div>
+  <p class="hint" id="nhint"></p>
+</div>
+
+<style>
+.list{margin:18px 0 0;display:grid;gap:10px}
+.row{display:grid;grid-template-columns:1fr auto;gap:6px 16px;align-items:center;padding:14px 16px;border:1px solid var(--line);border-radius:14px}
+.nm{font-weight:600;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.meta{grid-column:1;font-size:14px;color:var(--mut);font-variant-numeric:tabular-nums}
+.meta b{color:var(--ink);font-weight:600}
+.meta .pct{display:inline-block;margin-left:6px;padding:1px 8px;border-radius:99px;background:var(--mint);color:#0b0b0c;font-weight:600;font-size:13px}
+.meta.err{color:var(--bad)}
+.row .act{grid-column:2;grid-row:1/span 2}
+.bar{grid-column:1/-1;height:4px;border-radius:4px;background:var(--panel);overflow:hidden}
+.bar i{display:block;height:100%;width:0;background:var(--ink);transition:width .2s}
+.save{height:44px;padding:0 18px;border-radius:10px;border:0;background:var(--ink);color:var(--bg);font-weight:600;font-size:15px}
+.save:disabled{opacity:.35;cursor:default}
+.tools{display:none;justify-content:space-between;align-items:center;gap:10px;margin-top:22px;flex-wrap:wrap}
+.tools h2{font-size:20px}
+.tools div{display:flex;gap:8px}
+footer{display:flex;justify-content:space-between;gap:12px;flex-wrap:wrap;padding:28px 0 32px;font-size:13px;color:var(--mut)}
+@media(max-width:600px){.row{grid-template-columns:1fr}.row .act{grid-column:1;grid-row:auto;justify-self:start}}
+</style>
+<div class="tools" id="tools">
+  <h2 id="sum">Results</h2>
+  <div>
+    <button class="ib" id="clear" title="Remove every file from this list (your originals are untouched)">Clear list</button>
+    <button class="save" id="saveAll" title="Save every shrunk file, one after another">Save all</button>
+  </div>
+</div>
+<div class="list" id="list" aria-live="polite"></div>
+<footer><span>Runs on this computer — files are never uploaded.</span><span id="ver"></span></footer>
+</div>
+
+<style>
+.scrim{position:fixed;inset:0;background:rgba(0,0,0,.42);display:none;place-items:center;padding:16px;z-index:10}
+.scrim.on{display:grid}
+.dlg{width:min(520px,100%);max-height:calc(100vh - 32px);overflow:auto;background:var(--bg);border:1px solid var(--line);border-radius:18px;box-shadow:0 24px 60px rgba(0,0,0,.3)}
+.dh{display:flex;align-items:center;gap:12px;padding:14px 14px 10px 20px;border-bottom:1px solid var(--line)}
+.dh h2{font-size:22px;flex:1}
+.db{padding:16px 20px 20px}
+.db h3{font-size:15px;margin:14px 0 6px}
+.db p,.db li{font-size:15px;color:var(--mut);margin:0 0 8px}
+.db ul{padding-left:18px;margin:0}
+.kv{display:grid;grid-template-columns:auto 1fr;gap:4px 14px;font-size:14px}
+.kv b{font-weight:600}
+</style>
+<div class="scrim" id="scrim">
+  <div class="dlg" role="dialog" aria-modal="true" aria-labelledby="dlgT">
+    <div class="dh"><h2 id="dlgT">About Shrink</h2><button class="ib" id="close" title="Close this window" aria-label="Close">✕</button></div>
+    <div class="db">
+      <p>Drop a PDF or photo and Shrink makes a smaller copy straight away. Your original file is never changed.</p>
+      <h3>How PDFs are shrunk</h3>
+      <p><b>Keep text</b> shrinks only the pictures inside the PDF. Text stays selectable and searchable, like Preview's Reduce File Size but with your quality setting. Savings are smaller on PDFs that are mostly text.</p>
+      <p><b>Flatten pages</b> redraws every page as a compressed image. It gives the biggest savings on scans, but text in the new copy can't be selected or searched.</p>
+      <h3>Quality settings</h3>
+      <div class="kv" id="kv"></div>
+      <h3>Good to know</h3>
+      <ul>
+        <li>If a file is already as small as it can get, Shrink keeps the original rather than making it bigger.</li>
+        <li>Photos come out as JPEG; transparent areas turn white.</li>
+        <li>Nothing is uploaded — all the work happens on this computer.</li>
+      </ul>
+      <p style="margin-top:14px" id="ver2"></p>
+    </div>
+  </div>
+</div>
+
+<script src="https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.min.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/pdf-lib/1.17.1/pdf-lib.min.js"></script>
+<script>
+{
+const VERSION = '1.2';
+const P = {
+  small:    {label:'Smallest', dpi:96,  q:.55, edge:1600, pdfEdge:1200, hint:'Smallest files — fine for email and reading on screen.'},
+  balanced: {label:'Balanced', dpi:144, q:.70, edge:2400, pdfEdge:1800, hint:'Good balance of size and sharpness.'},
+  sharp:    {label:'Sharp',    dpi:200, q:.82, edge:3200, pdfEdge:2600, hint:'Sharper pages and photos — good for printing.'}
+};
+const MODES = {
+  keep: {label:'Keep text', hint:'Shrinks the pictures inside — text stays selectable and searchable.'},
+  flat: {label:'Flatten pages', hint:'Redraws pages as images — smallest for scans, but text can’t be searched.'}
+};
+let mode = 'keep';
+try { const s = localStorage.getItem('shrink.mode'); if (MODES[s]) mode = s; } catch (e) {}
+const $ = id => document.getElementById(id);
+const drop = $('drop'), pick = $('pick'), list = $('list');
+let preset = 'balanced';
+try { const s = localStorage.getItem('shrink.preset'); if (P[s]) preset = s; } catch (e) {}
+
+$('ver').textContent = 'Version ' + VERSION;
+$('ver2').textContent = 'Shrink version ' + VERSION;
+$('kv').innerHTML = Object.values(P).map(p => `<b>${p.label}</b><span>${p.dpi} dpi pages · photos up to ${p.edge} px · JPEG ${Math.round(p.q*100)}%</span>`).join('');
+
+function drawSeg() {
+  $('seg').innerHTML = Object.entries(P).map(([k, p]) =>
+    `<button data-k="${k}" aria-pressed="${k === preset}" title="${p.label}: ${p.hint}">${p.label}</button>`).join('');
+  $('qhint').textContent = P[preset].hint;
+}
+drawSeg();
+const SUF = {'-small': '-small', 'A': 'A', 'B': 'B'};
+let suffix = '-small';
+try { const s = localStorage.getItem('shrink.suffix'); if (s in SUF) suffix = s; } catch (e) {}
+function drawSeg2() {
+  $('seg2').innerHTML = Object.keys(SUF).map(k =>
+    `<button data-k="${k}" aria-pressed="${k === suffix}" title="Save copies as Report${k}.pdf">${k}</button>`).join('');
+  $('nhint').textContent = 'Saves as Report' + suffix + '.pdf';
+}
+drawSeg2();
+function drawSeg3() {
+  $('seg3').innerHTML = Object.entries(MODES).map(([k, m]) =>
+    `<button data-k="${k}" aria-pressed="${k === mode}" title="${m.label}: ${m.hint}">${m.label}</button>`).join('');
+  $('mhint').textContent = MODES[mode].hint;
+}
+drawSeg3();
+$('seg3').addEventListener('click', e => {
+  const b = e.target.closest('button'); if (!b) return;
+  mode = b.dataset.k; drawSeg3();
+  try { localStorage.setItem('shrink.mode', mode); } catch (e) {}
+});
+$('seg2').addEventListener('click', e => {
+  const b = e.target.closest('button'); if (!b) return;
+  suffix = b.dataset.k; drawSeg2();
+  try { localStorage.setItem('shrink.suffix', suffix); } catch (e) {}
+  items.forEach(it => { if (it.out) { nameIt(it); it.btn.textContent = 'Save'; } });
+});
+function nameIt(it) {
+  const base = it.file.name.replace(/\.[^.]+$/, '');
+  const ext = it.kept ? (it.file.name.match(/\.[^.]+$/) || [''])[0] : it.ext;
+  it.outName = base + suffix + ext;
+  it.btn.title = 'Save as ' + it.outName;
+}
+$('seg').addEventListener('click', e => {
+  const b = e.target.closest('button'); if (!b) return;
+  preset = b.dataset.k; drawSeg();
+  try { localStorage.setItem('shrink.preset', preset); } catch (e) {}
+});
+
+// pre-load the PDF engine so the first file starts instantly
+let pdfWorker = null;
+try {
+  pdfjsLib.GlobalWorkerOptions.workerSrc = 'https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.worker.min.js';
+  pdfWorker = new pdfjsLib.PDFWorker();
+} catch (e) { console.error(e); }
+
+const fmt = n => n < 1024 ? n + ' B' : n < 1048576 ? (n/1024).toFixed(0) + ' KB' : (n/1048576).toFixed(n < 10485760 ? 2 : 1) + ' MB';
+const esc = s => String(s).replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const toBlob = (cv, q) => new Promise((r, j) => cv.toBlob(b => b ? r(b) : j(new Error('Could not encode image')), 'image/jpeg', q));
+const isPdf = f => f.type === 'application/pdf' || /\.pdf$/i.test(f.name);
+const isImg = f => /^image\//.test(f.type) || /\.(jpe?g|png|webp|heic)$/i.test(f.name);
+
+const items = [], queue = [];
+let busy = false;
+
+function addFiles(files) {
+  for (const f of files) {
+    const it = {file: f, out: null, name: f.name};
+    const row = document.createElement('div');
+    row.className = 'row';
+    row.innerHTML = `<div class="nm"></div><div class="meta"></div><div class="act"><button class="save" disabled title="Save the smaller copy of this file">Save</button></div><div class="bar"><i></i></div>`;
+    row.querySelector('.nm').textContent = f.name;
+    row.querySelector('.nm').title = f.name;
+    it.row = row; it.meta = row.querySelector('.meta'); it.bar = row.querySelector('.bar i'); it.btn = row.querySelector('.save');
+    it.btn.onclick = () => save(it);
+    list.prepend(row); items.push(it);
+    if (!isPdf(f) && !isImg(f)) { fail(it, 'Not a PDF or photo — skipped'); continue; }
+    it.meta.textContent = fmt(f.size) + ' · waiting…';
+    queue.push(it);
+  }
+  $('tools').style.display = items.length ? 'flex' : 'none';
+  run();
+}
+
+async function run() {
+  if (busy) return; busy = true; drop.classList.add('busy');
+  while (queue.length) {
+    const it = queue.shift(), p = P[preset];
+    try {
+      const blob = isPdf(it.file) ? await (mode === 'keep' ? shrinkPdfKeep(it, p) : shrinkPdf(it, p)) : await shrinkImg(it, p);
+      done(it, blob, isPdf(it.file) ? '.pdf' : '.jpg');
+    } catch (e) { console.error(e); fail(it, 'Couldn’t shrink this file' + (/password|encrypt/i.test(e && e.name + e.message) ? ' — it is password-protected' : '')); }
+  }
+  busy = false; drop.classList.remove('busy'); summary();
+}
+
+function prog(it, f, txt) { it.bar.style.width = (f * 100).toFixed(1) + '%'; it.meta.textContent = fmt(it.file.size) + ' · ' + txt; }
+
+async function shrinkPdf(it, p) {
+  if (!window.pdfjsLib || !window.jspdf) throw new Error('PDF engine did not load');
+  prog(it, 0, 'opening…');
+  const data = new Uint8Array(await it.file.arrayBuffer());
+  const doc = await pdfjsLib.getDocument({data, worker: pdfWorker, isEvalSupported: false, useSystemFonts: true}).promise;
+  const {jsPDF} = window.jspdf;
+  const cv = document.createElement('canvas'), cx = cv.getContext('2d');
+  let out = null;
+  try {
+    for (let i = 1; i <= doc.numPages; i++) {
+      const pg = await doc.getPage(i);
+      const v1 = pg.getViewport({scale: 1});
+      const s = Math.min(p.dpi / 72, 5000 / Math.max(v1.width, v1.height));
+      const v = pg.getViewport({scale: s});
+      cv.width = Math.ceil(v.width); cv.height = Math.ceil(v.height);
+      cx.fillStyle = '#fff'; cx.fillRect(0, 0, cv.width, cv.height);
+      await pg.render({canvasContext: cx, viewport: v}).promise;
+      const jpg = new Uint8Array(await (await toBlob(cv, p.q)).arrayBuffer());
+      const w = v1.width, h = v1.height, o = w > h ? 'l' : 'p';
+      if (!out) out = new jsPDF({unit: 'pt', format: [w, h], orientation: o, compress: true});
+      else out.addPage([w, h], o);
+      out.addImage(jpg, 'JPEG', 0, 0, w, h, undefined, 'NONE');
+      pg.cleanup();
+      prog(it, i / doc.numPages, `page ${i} of ${doc.numPages}`);
+    }
+  } finally { doc.destroy(); }
+  cv.width = cv.height = 0;
+  return new Blob([out.output('arraybuffer')], {type: 'application/pdf'});
+}
+
+// Keep text: re-compress only the pictures inside the PDF, leave text and vector art alone
+async function shrinkPdfKeep(it, p) {
+  if (!window.PDFLib) throw new Error('PDF engine did not load');
+  const {PDFDocument, PDFName, PDFRawStream} = PDFLib;
+  prog(it, 0, 'opening…');
+  const doc = await PDFDocument.load(new Uint8Array(await it.file.arrayBuffer()), {updateMetadata: false});
+  const ctx = doc.context;
+  const imgs = ctx.enumerateIndirectObjects().filter(([, o]) =>
+    o instanceof PDFRawStream && o.dict.get(PDFName.of('Subtype')) === PDFName.of('Image'));
+  let n = 0, changed = 0;
+  for (const [ref, o] of imgs) {
+    n++;
+    prog(it, .9 * n / imgs.length, `picture ${n} of ${imgs.length}`);
+    try { const ns = await recompress(ctx, o, p); if (ns) { ctx.assign(ref, ns); changed++; } }
+    catch (e) { console.warn('Left one picture as it was:', e); }
+  }
+  prog(it, .95, 'saving…');
+  const out = await doc.save({useObjectStreams: true});
+  return new Blob([out], {type: 'application/pdf'});
+}
+
+async function recompress(ctx, o, p) {
+  const {PDFName, PDFArray, decodePDFRawStream} = PDFLib;
+  const N = s => PDFName.of(s), d = o.dict;
+  const look = k => ctx.lookup(d.get(N(k)));
+  const num = k => { const v = look(k); return v && v.asNumber ? v.asNumber() : undefined; };
+  const w = num('Width'), h = num('Height'), bpc = num('BitsPerComponent');
+  const mask = look('ImageMask');
+  if (!w || !h || (mask && mask.asBoolean && mask.asBoolean()) || d.get(N('Decode'))) return null;
+  if (o.contents.length < 20000 || w * h < 40000) return null; // tiny pictures: not worth it
+  // colour space: RGB or grey only
+  let comps = 0;
+  const cs = look('ColorSpace');
+  if (cs === N('DeviceRGB')) comps = 3;
+  else if (cs === N('DeviceGray')) comps = 1;
+  else if (cs instanceof PDFArray && ctx.lookup(cs.get(0)) === N('ICCBased')) {
+    const icc = ctx.lookup(cs.get(1)), nn = icc && ctx.lookup(icc.dict.get(N('N')));
+    comps = nn && nn.asNumber ? nn.asNumber() : 0;
+  }
+  if (comps !== 1 && comps !== 3) return null;
+  // filters
+  const f = look('Filter');
+  const fl = !f ? [] : f instanceof PDFArray ? f.asArray().map(x => ctx.lookup(x)) : [f];
+  let bmp;
+  if (fl.length === 1 && fl[0] === N('DCTDecode')) {
+    if (bpc && bpc !== 8) return null;
+    bmp = await createImageBitmap(new Blob([o.contents], {type: 'image/jpeg'}));
+  } else if (fl.length === 1 && fl[0] === N('FlateDecode') && bpc === 8 && typeof decodePDFRawStream === 'function') {
+    const parms = look('DecodeParms');
+    const pred = parms && parms.get ? ctx.lookup(parms.get(N('Predictor'))) : null;
+    if (pred && pred.asNumber && pred.asNumber() > 1) return null;
+    const raw = decodePDFRawStream(o).decode();
+    if (raw.length < w * h * comps) return null;
+    const id = new ImageData(w, h), px = id.data;
+    for (let i = 0, j = 0; i < w * h; i++) {
+      const k = i * 4;
+      if (comps === 3) { px[k] = raw[j]; px[k + 1] = raw[j + 1]; px[k + 2] = raw[j + 2]; j += 3; }
+      else { px[k] = px[k + 1] = px[k + 2] = raw[j++]; }
+      px[k + 3] = 255;
+    }
+    bmp = await createImageBitmap(id);
+  } else return null;
+  const sc = Math.min(1, p.pdfEdge / Math.max(w, h));
+  const cv = document.createElement('canvas');
+  cv.width = Math.max(1, Math.round(w * sc)); cv.height = Math.max(1, Math.round(h * sc));
+  const cx = cv.getContext('2d');
+  cx.fillStyle = '#fff'; cx.fillRect(0, 0, cv.width, cv.height);
+  cx.drawImage(bmp, 0, 0, cv.width, cv.height);
+  bmp.close && bmp.close();
+  const jpg = new Uint8Array(await (await toBlob(cv, p.q)).arrayBuffer());
+  cv.width = cv.height = 0;
+  if (jpg.length >= o.contents.length * 0.9) return null; // no real saving: keep the original picture
+  const dict = {Type: 'XObject', Subtype: 'Image', Width: Math.round(w * sc) || 1, Height: Math.round(h * sc) || 1,
+                ColorSpace: 'DeviceRGB', BitsPerComponent: 8, Filter: 'DCTDecode'};
+  const sm = d.get(N('SMask')); if (sm) dict.SMask = sm;
+  return ctx.stream(jpg, dict);
+}
+
+async function shrinkImg(it, p) {
+  prog(it, .2, 'reading…');
+  let bmp;
+  try { bmp = await createImageBitmap(it.file); }
+  catch (e) { throw new Error('This photo format can’t be opened here'); }
+  const sc = Math.min(1, p.edge / Math.max(bmp.width, bmp.height));
+  const cv = document.createElement('canvas');
+  cv.width = Math.round(bmp.width * sc); cv.height = Math.round(bmp.height * sc);
+  const cx = cv.getContext('2d');
+  cx.fillStyle = '#fff'; cx.fillRect(0, 0, cv.width, cv.height);
+  cx.drawImage(bmp, 0, 0, cv.width, cv.height);
+  bmp.close && bmp.close();
+  prog(it, .7, 'compressing…');
+  return toBlob(cv, p.q);
+}
+
+function done(it, blob, ext) {
+  it.bar.style.width = '100%'; it.ext = ext;
+  if (blob.size >= it.file.size * 0.97) {
+    it.out = it.file; it.kept = true;
+    it.meta.innerHTML = `<b>${fmt(it.file.size)}</b> · already as small as it gets — original kept`;
+  } else {
+    it.out = blob;
+    const pct = Math.round((1 - blob.size / it.file.size) * 100);
+    it.meta.innerHTML = `${fmt(it.file.size)} → <b>${fmt(blob.size)}</b><span class="pct">−${pct}%</span>`;
+  }
+  nameIt(it);
+  it.btn.disabled = false;
+}
+
+function fail(it, msg) { it.meta.className = 'meta err'; it.meta.textContent = msg; it.bar.parentNode.style.display = 'none'; it.btn.style.display = 'none'; it.failed = true; }
+
+function summary() {
+  const ok = items.filter(i => i.out && !i.kept);
+  const a = ok.reduce((s, i) => s + i.file.size, 0), b = ok.reduce((s, i) => s + i.out.size, 0);
+  $('sum').textContent = ok.length ? `Saved ${fmt(a - b)} across ${ok.length} file${ok.length > 1 ? 's' : ''}` : 'Results';
+}
+
+// saving: a normal browser download
+let dl;
+const dlReady = Promise.resolve(dl = null);
+async function save(it) {
+  if (!it.out) return;
+  await Promise.race([dlReady, new Promise(r => setTimeout(r, 1500))]);
+  if (dl) {
+    try {
+      const r = await dl.save({filename: it.outName, data: it.out});
+      if (r.status === 'saved') { it.btn.textContent = 'Saved ✓'; }
+      return true;
+    } catch (e) {
+      if (e && e.code === 'declined') return false;
+      if (e && e.code === 'rate_limited') { await new Promise(r => setTimeout(r, 1200)); return save(it); }
+      it.btn.textContent = 'Couldn’t save'; console.error(e); return false;
+    }
+  }
+  const a = document.createElement('a');
+  a.href = URL.createObjectURL(it.out); a.download = it.outName;
+  document.body.appendChild(a); a.click(); a.remove();
+  setTimeout(() => URL.revokeObjectURL(a.href), 4000);
+  it.btn.textContent = 'Saved ✓'; return true;
+}
+$('saveAll').onclick = async () => { for (const it of items) if (it.out && !it.failed) { if (await save(it) === false && dl) break; } };
+$('clear').onclick = () => { if (busy) return; items.length = 0; list.innerHTML = ''; $('tools').style.display = 'none'; };
+
+// drop and pick
+['dragenter', 'dragover'].forEach(t => window.addEventListener(t, e => { e.preventDefault(); drop.classList.add('over'); }));
+['dragleave', 'drop'].forEach(t => window.addEventListener(t, e => { e.preventDefault(); if (t === 'drop' || !e.relatedTarget) drop.classList.remove('over'); }));
+window.addEventListener('drop', e => { if (e.dataTransfer && e.dataTransfer.files.length) addFiles([...e.dataTransfer.files]); });
+drop.onclick = () => pick.click();
+drop.onkeydown = e => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); pick.click(); } };
+pick.onchange = () => { addFiles([...pick.files]); pick.value = ''; };
+
+// settings / about pop-up
+const scrim = $('scrim');
+$('gear').onclick = () => { scrim.classList.add('on'); $('close').focus(); };
+$('close').onclick = () => scrim.classList.remove('on');
+scrim.onclick = e => { if (e.target === scrim) scrim.classList.remove('on'); };
+document.addEventListener('keydown', e => { if (e.key === 'Escape') scrim.classList.remove('on'); });
+
+}
+</script>
+</body>
+</html>
