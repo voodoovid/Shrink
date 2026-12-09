@@ -164,7 +164,7 @@ footer{display:flex;justify-content:space-between;gap:12px;flex-wrap:wrap;paddin
 <script src="https://cdnjs.cloudflare.com/ajax/libs/pdf-lib/1.17.1/pdf-lib.min.js"></script>
 <script>
 {
-const VERSION = '1.2';
+const VERSION = '1.3';
 const P = {
   small:    {label:'Smallest', dpi:96,  q:.55, edge:1600, pdfEdge:1200, hint:'Smallest files — fine for email and reading on screen.'},
   balanced: {label:'Balanced', dpi:144, q:.70, edge:2400, pdfEdge:1800, hint:'Good balance of size and sharpness.'},
@@ -208,8 +208,10 @@ function drawSeg3() {
 drawSeg3();
 $('seg3').addEventListener('click', e => {
   const b = e.target.closest('button'); if (!b) return;
+  if (b.dataset.k === mode) return;
   mode = b.dataset.k; drawSeg3();
   try { localStorage.setItem('shrink.mode', mode); } catch (e) {}
+  redo(it => isPdf(it.file)); // only PDFs care about PDF mode
 });
 $('seg2').addEventListener('click', e => {
   const b = e.target.closest('button'); if (!b) return;
@@ -225,9 +227,26 @@ function nameIt(it) {
 }
 $('seg').addEventListener('click', e => {
   const b = e.target.closest('button'); if (!b) return;
+  if (b.dataset.k === preset) return;
   preset = b.dataset.k; drawSeg();
   try { localStorage.setItem('shrink.preset', preset); } catch (e) {}
+  redo(() => true);
 });
+// run finished (or in-progress) files again with the new settings
+function redo(which) {
+  for (const it of items) {
+    if (it.failed || !which(it)) continue;
+    if (it.working) { it.again = true; continue; }
+    if (queue.includes(it)) continue; // still waiting: it will use the new settings
+    if (it.out) { reset(it); queue.push(it); }
+  }
+  run();
+}
+function reset(it) {
+  it.out = null; it.kept = false; it.again = false;
+  it.btn.disabled = true; it.btn.textContent = 'Save'; it.btn.title = 'Save the smaller copy of this file';
+  it.bar.style.width = '0'; it.meta.textContent = fmt(it.file.size) + ' · waiting…';
+}
 
 // pre-load the PDF engine so the first file starts instantly
 let pdfWorker = null;
@@ -268,10 +287,14 @@ async function run() {
   if (busy) return; busy = true; drop.classList.add('busy');
   while (queue.length) {
     const it = queue.shift(), p = P[preset];
+    it.working = true;
     try {
       const blob = isPdf(it.file) ? await (mode === 'keep' ? shrinkPdfKeep(it, p) : shrinkPdf(it, p)) : await shrinkImg(it, p);
+      it.working = false;
+      if (it.again) { reset(it); queue.push(it); continue; } // settings changed mid-way
       done(it, blob, isPdf(it.file) ? '.pdf' : '.jpg');
     } catch (e) { console.error(e); fail(it, 'Couldn’t shrink this file' + (/password|encrypt/i.test(e && e.name + e.message) ? ' — it is password-protected' : '')); }
+    finally { it.working = false; }
   }
   busy = false; drop.classList.remove('busy'); summary();
 }
