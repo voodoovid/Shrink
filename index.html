@@ -122,6 +122,12 @@ footer{display:flex;justify-content:space-between;gap:12px;flex-wrap:wrap;paddin
   </div>
 </div>
 <div class="list" id="list" aria-live="polite"></div>
+<style>
+.upd{position:fixed;left:50%;top:calc(env(safe-area-inset-top) + 12px);transform:translateX(-50%);z-index:20;display:none;align-items:center;gap:12px;padding:8px 8px 8px 16px;border-radius:14px;background:var(--ink);color:var(--bg);box-shadow:0 10px 30px rgba(0,0,0,.25);font-size:15px;max-width:calc(100% - 24px)}
+.upd.on{display:flex}
+.upd button{height:40px;padding:0 16px;border:0;border-radius:10px;background:var(--mint);color:#0b0b0c;font-weight:600}
+</style>
+<div class="upd" id="upd" role="status"><span id="updT">A new version of Shrink is ready.</span><button id="updB" title="Reload Shrink now to get the new version (files in the list will be cleared)">Update</button></div>
 <footer><span>Runs on this computer — files are never uploaded.</span><span id="ver"></span></footer>
 </div>
 
@@ -164,7 +170,7 @@ footer{display:flex;justify-content:space-between;gap:12px;flex-wrap:wrap;paddin
 <script src="https://cdnjs.cloudflare.com/ajax/libs/pdf-lib/1.17.1/pdf-lib.min.js"></script>
 <script>
 {
-const VERSION = '1.3';
+const VERSION = '1.4';
 const P = {
   small:    {label:'Smallest', dpi:96,  q:.55, edge:1600, pdfEdge:1200, hint:'Smallest files — fine for email and reading on screen.'},
   balanced: {label:'Balanced', dpi:144, q:.70, edge:2400, pdfEdge:1800, hint:'Good balance of size and sharpness.'},
@@ -183,6 +189,31 @@ try { const s = localStorage.getItem('shrink.preset'); if (P[s]) preset = s; } c
 
 $('ver').textContent = 'Version ' + VERSION;
 $('ver2').textContent = 'Shrink version ' + VERSION;
+
+// update check: on launch, whenever the window comes back, and every 15 minutes
+const newer = (a, b) => { const x = a.split('.').map(Number), y = b.split('.').map(Number);
+  for (let i = 0; i < Math.max(x.length, y.length); i++) { if ((x[i] || 0) !== (y[i] || 0)) return (x[i] || 0) > (y[i] || 0); } return false; };
+let latest = null, lastCheck = 0;
+const goLatest = () => { location.replace(location.pathname + '?v=' + encodeURIComponent(latest)); };
+async function checkUpdate() {
+  if (Date.now() - lastCheck < 60000) return; lastCheck = Date.now();
+  try {
+    const r = await fetch('version.json?t=' + Date.now(), {cache: 'no-store'});
+    if (!r.ok) return;
+    const v = String((await r.json()).version || '');
+    if (!/^\d+(\.\d+)*$/.test(v) || !newer(v, VERSION)) return;
+    latest = v;
+    // nothing in the list: update straight away; otherwise ask, so no work is lost
+    if (!items.length && !busy) return goLatest();
+    $('updT').textContent = 'Shrink ' + v + ' is ready.';
+    $('upd').classList.add('on');
+  } catch (e) {}
+}
+$('updB').onclick = goLatest;
+window.addEventListener('focus', checkUpdate);
+document.addEventListener('visibilitychange', () => { if (!document.hidden) checkUpdate(); });
+setInterval(checkUpdate, 15 * 60000);
+setTimeout(checkUpdate, 1500);
 $('kv').innerHTML = Object.values(P).map(p => `<b>${p.label}</b><span>${p.dpi} dpi pages · photos up to ${p.edge} px · JPEG ${Math.round(p.q*100)}%</span>`).join('');
 
 function drawSeg() {
