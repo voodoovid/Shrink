@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <title>Shrink</title>
-<meta name="description" content="Drag and drop PDFs and photos to make them smaller. Runs on your computer; nothing is uploaded.">
+<meta name="description" content="Drag and drop PDFs, photos and videos to make them smaller. Runs on your computer; nothing is uploaded.">
 <meta name="theme-color" content="#b8f5d0">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-title" content="Shrink">
@@ -58,18 +58,18 @@ header h1{font-size:28px;flex:1}
 .drop.busy .art{animation:press 1.1s ease-in-out infinite}
 @keyframes press{50%{transform:scaleY(.94)}}
 </style>
-<div class="drop" id="drop" tabindex="0" role="button" title="Drop PDFs or photos here, or click to choose files — they shrink automatically" aria-label="Drop files here or choose files">
+<div class="drop" id="drop" tabindex="0" role="button" title="Drop PDFs, photos or videos here, or click to choose files — they shrink automatically" aria-label="Drop files here or choose files">
   <div>
     <svg class="art" viewBox="0 0 260 150" aria-hidden="true">
       <g class="jaw jt"><rect x="30" y="8" width="200" height="22" rx="6" fill="#0b0b0c"/><rect x="118" y="0" width="24" height="10" rx="3" fill="#0b0b0c"/><path d="M130 34v12m-8-6 8 8 8-8" stroke="#0b0b0c" stroke-width="3" fill="none" stroke-linecap="round"/></g>
       <g><rect x="70" y="56" width="120" height="40" rx="4" fill="#fff" stroke="#0b0b0c" stroke-width="2.5"/><path d="M82 68h60M82 76h80M82 84h46" stroke="#0b0b0c" stroke-width="2.5" stroke-linecap="round" opacity=".55"/><path d="M170 56v12h20" fill="#e9fbf0" stroke="#0b0b0c" stroke-width="2.5" stroke-linejoin="round"/></g>
       <g class="jaw jb"><path d="M130 116v-12m-8 6 8-8 8 8" stroke="#0b0b0c" stroke-width="3" fill="none" stroke-linecap="round"/><rect x="30" y="120" width="200" height="22" rx="6" fill="#0b0b0c"/></g>
     </svg>
-    <h2 id="dropT">Drop PDFs or photos</h2>
+    <h2 id="dropT">Drop PDFs, photos or videos</h2>
     <p id="dropS">They shrink the moment they land. Or click to choose.</p>
   </div>
 </div>
-<input type="file" id="pick" accept=".pdf,application/pdf,image/jpeg,image/png,image/webp,image/heic" multiple hidden>
+<input type="file" id="pick" accept=".pdf,application/pdf,image/jpeg,image/png,image/webp,image/heic,video/*,.mov,.mp4,.m4v" multiple hidden>
 
 <style>
 .qual{display:flex;flex-wrap:wrap;align-items:center;gap:10px;margin:18px 0 6px}
@@ -148,7 +148,7 @@ footer{display:flex;justify-content:space-between;gap:12px;flex-wrap:wrap;paddin
   <div class="dlg" role="dialog" aria-modal="true" aria-labelledby="dlgT">
     <div class="dh"><h2 id="dlgT">About Shrink</h2><button class="ib" id="close" title="Close this window" aria-label="Close">✕</button></div>
     <div class="db">
-      <p>Drop a PDF or photo and Shrink makes a smaller copy straight away. Your original file is never changed.</p>
+      <p>Drop a PDF, photo or video and Shrink makes a smaller copy straight away. Your original file is never changed.</p>
       <h3>How PDFs are shrunk</h3>
       <p><b>Keep text</b> shrinks only the pictures inside the PDF. Text stays selectable and searchable, like Preview's Reduce File Size but with your quality setting. Savings are smaller on PDFs that are mostly text.</p>
       <p><b>Flatten pages</b> redraws every page as a compressed image. It gives the biggest savings on scans, but text in the new copy can't be selected or searched.</p>
@@ -158,6 +158,7 @@ footer{display:flex;justify-content:space-between;gap:12px;flex-wrap:wrap;paddin
       <ul>
         <li>If a file is already as small as it can get, Shrink keeps the original rather than making it bigger.</li>
         <li>Photos come out as JPEG; transparent areas turn white.</li>
+        <li>Videos come out as 1080p (or smaller) H.264 MP4 at up to 30 frames a second, with sound — they play smoothly on tablets like the Amazon Fire. A long video can take a few minutes.</li>
         <li>Nothing is uploaded — all the work happens on this computer.</li>
       </ul>
       <p style="margin-top:14px" id="ver2"></p>
@@ -170,12 +171,18 @@ footer{display:flex;justify-content:space-between;gap:12px;flex-wrap:wrap;paddin
 <script src="https://cdnjs.cloudflare.com/ajax/libs/pdf-lib/1.17.1/pdf-lib.min.js"></script>
 <script>
 {
-const VERSION = '1.4';
+const VERSION = '1.5';
 const P = {
   small:    {label:'Smallest', dpi:96,  q:.55, edge:1600, pdfEdge:1200, hint:'Smallest files — fine for email and reading on screen.'},
   balanced: {label:'Balanced', dpi:144, q:.70, edge:2400, pdfEdge:1800, hint:'Good balance of size and sharpness.'},
-  sharp:    {label:'Sharp',    dpi:200, q:.82, edge:3200, pdfEdge:2600, hint:'Sharper pages and photos — good for printing.'}
+  sharp:    {label:'Sharp',    dpi:200, q:.82, edge:3200, pdfEdge:2600, hint:'Sharper pages and photos — good for printing.'},
+  hd:       {label:'1080p',    dpi:144, q:.80, edge:1920, pdfEdge:1920, hint:'Photos sized for 1080p screens (1920 px longest side). Videos always become 1080p MP4.'}
 };
+// v1.5: videos are always made 1080p (1920×1080 or smaller) H.264 MP4 — plays smoothly on tablets like the Fire
+const MB_URL = 'https://cdn.jsdelivr.net/npm/mediabunny@1.66.7/+esm';
+let mbLoad = null;
+const getMB = () => mbLoad || (mbLoad = import(MB_URL).catch(e => { mbLoad = null; throw e; }));
+setTimeout(() => getMB().catch(() => {}), 300); // pre-load the video engine so the first video starts straight away
 const MODES = {
   keep: {label:'Keep text', hint:'Shrinks the pictures inside — text stays selectable and searchable.'},
   flat: {label:'Flatten pages', hint:'Redraws pages as images — smallest for scans, but text can’t be searched.'}
@@ -214,7 +221,7 @@ window.addEventListener('focus', checkUpdate);
 document.addEventListener('visibilitychange', () => { if (!document.hidden) checkUpdate(); });
 setInterval(checkUpdate, 15 * 60000);
 setTimeout(checkUpdate, 1500);
-$('kv').innerHTML = Object.values(P).map(p => `<b>${p.label}</b><span>${p.dpi} dpi pages · photos up to ${p.edge} px · JPEG ${Math.round(p.q*100)}%</span>`).join('');
+$('kv').innerHTML = Object.values(P).map(p => `<b>${p.label}</b><span>${p.dpi} dpi pages · photos up to ${p.edge} px · JPEG ${Math.round(p.q*100)}%</span>`).join('') + '<b>Videos</b><span>Any setting: 1080p or smaller, H.264 MP4, sound kept</span>';
 
 function drawSeg() {
   $('seg').innerHTML = Object.entries(P).map(([k, p]) =>
@@ -261,7 +268,7 @@ $('seg').addEventListener('click', e => {
   if (b.dataset.k === preset) return;
   preset = b.dataset.k; drawSeg();
   try { localStorage.setItem('shrink.preset', preset); } catch (e) {}
-  redo(() => true);
+  redo(it => !isVid(it.file)); // videos are always 1080p, so they don't need redoing
 });
 // run finished (or in-progress) files again with the new settings
 function redo(which) {
@@ -291,6 +298,7 @@ const esc = s => String(s).replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>'
 const toBlob = (cv, q) => new Promise((r, j) => cv.toBlob(b => b ? r(b) : j(new Error('Could not encode image')), 'image/jpeg', q));
 const isPdf = f => f.type === 'application/pdf' || /\.pdf$/i.test(f.name);
 const isImg = f => /^image\//.test(f.type) || /\.(jpe?g|png|webp|heic)$/i.test(f.name);
+const isVid = f => /^video\//.test(f.type) || /\.(mov|mp4|m4v|avi|mkv|webm)$/i.test(f.name);
 
 const items = [], queue = [];
 let busy = false;
@@ -306,7 +314,7 @@ function addFiles(files) {
     it.row = row; it.meta = row.querySelector('.meta'); it.bar = row.querySelector('.bar i'); it.btn = row.querySelector('.save');
     it.btn.onclick = () => save(it);
     list.prepend(row); items.push(it);
-    if (!isPdf(f) && !isImg(f)) { fail(it, 'Not a PDF or photo — skipped'); continue; }
+    if (!isPdf(f) && !isImg(f) && !isVid(f)) { fail(it, 'Not a PDF, photo or video — skipped'); continue; }
     it.meta.textContent = fmt(f.size) + ' · waiting…';
     queue.push(it);
   }
@@ -320,11 +328,11 @@ async function run() {
     const it = queue.shift(), p = P[preset];
     it.working = true;
     try {
-      const blob = isPdf(it.file) ? await (mode === 'keep' ? shrinkPdfKeep(it, p) : shrinkPdf(it, p)) : await shrinkImg(it, p);
+      const blob = isVid(it.file) ? await shrinkVid(it) : isPdf(it.file) ? await (mode === 'keep' ? shrinkPdfKeep(it, p) : shrinkPdf(it, p)) : await shrinkImg(it, p);
       it.working = false;
       if (it.again) { reset(it); queue.push(it); continue; } // settings changed mid-way
-      done(it, blob, isPdf(it.file) ? '.pdf' : '.jpg');
-    } catch (e) { console.error(e); fail(it, 'Couldn’t shrink this file' + (/password|encrypt/i.test(e && e.name + e.message) ? ' — it is password-protected' : '')); }
+      done(it, blob, isVid(it.file) ? '.mp4' : isPdf(it.file) ? '.pdf' : '.jpg');
+    } catch (e) { console.error(e); fail(it, e && e.shrinkMsg ? e.shrinkMsg : 'Couldn’t shrink this file' + (/password|encrypt/i.test(e && e.name + e.message) ? ' — it is password-protected' : '')); }
     finally { it.working = false; }
   }
   busy = false; drop.classList.remove('busy'); summary();
@@ -456,6 +464,38 @@ async function shrinkImg(it, p) {
   return toBlob(cv, p.q);
 }
 
+// video: re-encode to 1080p (or smaller) H.264 MP4, at most 30 frames a second; sound copied or re-encoded to AAC
+const vErr = m => Object.assign(new Error(m), {shrinkMsg: m});
+async function shrinkVid(it) {
+  prog(it, 0, 'loading video engine…');
+  let MB;
+  try { MB = await getMB(); } catch (e) { throw vErr('Couldn’t load the video engine — check the internet connection'); }
+  if (typeof VideoEncoder === 'undefined') throw vErr('This browser can’t make videos — use Chrome or a recent Safari');
+  const {Input, Output, Conversion, BlobSource, ALL_FORMATS, Mp4OutputFormat, BufferTarget, QUALITY_HIGH} = MB;
+  const input = new Input({formats: ALL_FORMATS, source: new BlobSource(it.file)});
+  const vt = await input.getPrimaryVideoTrack();
+  if (!vt) throw vErr('No picture found in this video');
+  const dw = typeof vt.getDisplayWidth === 'function' ? await vt.getDisplayWidth() : vt.displayWidth;
+  const dh = typeof vt.getDisplayHeight === 'function' ? await vt.getDisplayHeight() : vt.displayHeight;
+  const sc = Math.min(1, 1920 / Math.max(dw, dh), 1080 / Math.min(dw, dh));
+  const w = Math.max(2, Math.round(dw * sc / 2) * 2);
+  const video = {codec: 'avc', width: w, quality: QUALITY_HIGH, forceTranscode: true};
+  try { const st = await vt.computePacketStats(120); if (st && st.averagePacketRate > 31) video.frameRate = 30; } catch (e) {}
+  let output = new Output({format: new Mp4OutputFormat({fastStart: 'in-memory'}), target: new BufferTarget()});
+  let conv = await Conversion.init({input, output, video, audio: {codec: 'aac'}});
+  if (!conv.isValid) { // sound couldn't be converted: try copying it as it is, then without sound
+    output = new Output({format: new Mp4OutputFormat({fastStart: 'in-memory'}), target: new BufferTarget()});
+    conv = await Conversion.init({input, output, video});
+    if (!conv.isValid) throw vErr('This browser can’t convert this video');
+  }
+  const noSound = conv.discardedTracks.some(d => d.track && d.track.type === 'audio');
+  prog(it, 0, `making ${w}×${Math.round(dh * w / dw / 2) * 2}…`);
+  conv.onProgress = f => prog(it, f, `making 1080p… ${Math.round(f * 100)}%`);
+  await conv.execute();
+  it.vnote = noSound ? ' · no sound (couldn’t convert it)' : '';
+  return new Blob([output.target.buffer], {type: 'video/mp4'});
+}
+
 function done(it, blob, ext) {
   it.bar.style.width = '100%'; it.ext = ext;
   if (blob.size >= it.file.size * 0.97) {
@@ -464,7 +504,7 @@ function done(it, blob, ext) {
   } else {
     it.out = blob;
     const pct = Math.round((1 - blob.size / it.file.size) * 100);
-    it.meta.innerHTML = `${fmt(it.file.size)} → <b>${fmt(blob.size)}</b><span class="pct">−${pct}%</span>`;
+    it.meta.innerHTML = `${fmt(it.file.size)} → <b>${fmt(blob.size)}</b><span class="pct">−${pct}%</span>` + esc(it.vnote || '');
   }
   nameIt(it);
   it.btn.disabled = false;
