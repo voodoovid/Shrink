@@ -220,13 +220,15 @@ main.wrap{display:block;padding-top:20px}
 .hist[open] summary h2::before,.help[open] summary::before{transform:rotate(45deg)}
 .hist:not([open]) .sec{margin-bottom:0}
 .hist:not([open]) .ha{display:none}
-.hrow{display:grid;grid-template-columns:auto 1fr auto;gap:0 12px;align-items:center;padding:9px 16px;border-top:1px solid var(--line);cursor:default}
+.hrow{display:grid;grid-template-columns:auto 1fr auto auto;gap:0 12px;align-items:center;padding:9px 16px;border-top:1px solid var(--line);cursor:default}
 .hrow:hover,.hrow.ctx{background:var(--hover)}
 .hrow .hc{display:none}
 .hist.sel .hrow{cursor:pointer}.hist.sel .hc{display:block}
 .hrow.on{background:var(--acc-bg)}
 .hrow .nm{grid-column:2}
-.hrow small{grid-column:3;color:var(--mut);font-size:12px;line-height:1.35;font-variant-numeric:tabular-nums;text-align:right}
+.hrow .hp{grid-column:3;height:28px;padding:0 10px;font-size:13px}
+.hist.sel .hp{display:none}
+.hrow small{grid-column:4;color:var(--mut);font-size:12px;line-height:1.35;font-variant-numeric:tabular-nums;text-align:right}
 .menu{position:fixed;z-index:40;min-width:180px;padding:4px;border-radius:10px;border:1px solid var(--line);background:var(--card);box-shadow:var(--sh2)}
 .menu button{display:block;width:100%;height:32px;padding:0 10px;border:0;border-radius:6px;background:none;text-align:left;font-size:13px}
 .menu button:hover,.menu button:focus-visible{background:var(--panel);outline:0}
@@ -515,6 +517,7 @@ footer{display:flex;justify-content:space-between;gap:6px 12px;flex-wrap:wrap;pa
       <details class="help"><summary>Searchable PDFs (OCR)</summary>
         <p>With <b>PDF text</b> set to <b>Searchable</b>, Shrink reads scanned pages and adds an invisible layer of text over them. The page looks the same, but you can search, select and copy the words. Pages that already have text are left alone.</p>
         <p>It reads printed English. Handwriting, faint scans and pages scanned sideways may come out wrong or be missed. The text layer adds a little to the file size.</p>
+        <p>On a Mac with the Shrink helper, the Mac’s own text recognition does the reading, which is much faster. Elsewhere a built-in reader takes a few seconds a page. Before reading a scan of 15 pages or more, Shrink asks whether to continue. To switch reading off, set <b>PDF text</b> to <b>Leave as is</b>.</p>
       </details>
       <details class="help"><summary>Photos</summary>
         <p>Photos come out as JPEG, WebP or PNG (Images tab › Format), and <b>Resize</b> caps the longest side. Location and camera details are always removed. iPhone HEIC photos open in any browser. In JPEG, transparent areas turn white.</p>
@@ -583,6 +586,19 @@ footer{display:flex;justify-content:space-between;gap:6px 12px;flex-wrap:wrap;pa
   </div>
 </div>
 
+<div class="scrim" id="askS">
+  <div class="dlg" role="alertdialog" aria-modal="true" aria-labelledby="askT" aria-describedby="askP" style="width:min(440px,100%)">
+    <div class="db">
+      <h2 id="askT" style="font-size:16px;margin-bottom:8px"></h2>
+      <p id="askP"></p>
+      <div class="acts" style="justify-content:flex-end">
+        <button class="ib" id="askN"></button>
+        <button class="save" id="askY"></button>
+      </div>
+    </div>
+  </div>
+</div>
+
 <div class="scrim" id="pvS">
   <div class="dlg wide" role="dialog" aria-modal="true" aria-labelledby="pvT">
     <div class="dh"><h2 id="pvT">Preview</h2><button class="ib sq" id="pvX" title="Close this window" aria-label="Close">✕</button></div>
@@ -608,9 +624,9 @@ footer{display:flex;justify-content:space-between;gap:6px 12px;flex-wrap:wrap;pa
 <script src="https://cdnjs.cloudflare.com/ajax/libs/pdf-lib/1.17.1/pdf-lib.min.js"></script>
 <script>
 {
-const VERSION = '2.3';
+const VERSION = '2.4';
 // what changed in this version, in plain words: shown after an update and in Settings (version.json carries the same list for the "ready" notice)
-const NOTES = ['Show in Finder: find a saved file from Play or Show, or by right-clicking it', 'Right-click a finished file to Play or Show it', 'Check for updates in Settings now also updates the Mac helper', 'Needs helper 1.3, which installs itself'];
+const NOTES = ['Scanned PDFs are read much faster on this Mac, using the Mac’s own text recognition (helper 1.4)', 'Before reading a big scan (15 pages or more), Shrink asks if you want to continue', 'YouTube test also checks the Mac text reader', 'Recent items you saved can be played or shown again, and found in Finder'];
 const P = {
   small:    {label:'Smallest', dpi:96,  q:.55, edge:1600, pdfEdge:1200, mp3:128, hint:'Smallest files — fine for email and reading on screen.'},
   balanced: {label:'Balanced', dpi:144, q:.70, edge:2400, pdfEdge:1800, mp3:192, hint:'Good balance of size and sharpness.'},
@@ -618,6 +634,7 @@ const P = {
   hd:       {label:'1080p',    dpi:144, q:.80, edge:1920, pdfEdge:1920, mp3:192, hint:'Photos sized for 1080p screens (1920 px longest side).'}
 };
 // v1.5: videos are always made 1080p (1920×1080 or smaller) H.264 MP4 — plays smoothly on tablets like the Fire
+// v2.4: scanned PDFs are read by the Mac's own text recognition through the helper (helper 1.4), much faster; asks before reading a big scan
 // v2.3: Show in Finder for saved files, through the helper (helper 1.3)
 // v2.2: new look (top bar, settings-style options, light/dark choice), deletable Recent list, clearer update notices, helper version in Settings
 // v2.1: YouTube MP4 video downloads (360p–4K), playlists, MP3 quality choice (helper 1.2)
@@ -1282,7 +1299,7 @@ const getTjs = () => tjsLoad || (tjsLoad = new Promise((ok, no) => {
 }));
 const getReader = i => readers[i] || (readers[i] = getTjs().then(T => T.createWorker('eng', 1, {...TOPT, errorHandler: e => console.warn(e)})).catch(e => { readers[i] = null; throw e; }));
 const warmOcr = () => getReader(0).catch(() => {});
-if (ocr === 'on') setTimeout(warmOcr, 1200); // pre-load the reader so the first scan starts straight away
+if (ocr === 'on') setTimeout(() => { if (!LOCAL) warmOcr(); }, 1200); // pre-load the reader so the first scan starts straight away (on this Mac the helper reads instead)
 
 async function doPdf(it, p, noRead) {
   const flat = mode === 'flat', read = ocr === 'on' && !noRead;
@@ -1294,6 +1311,7 @@ async function doPdf(it, p, noRead) {
   let pages;
   try { pages = await readPdf(it); }
   catch (e) {
+    if (e && e.skipRead) { it.note = ' · text not read'; return blob; }
     console.error(e);
     it.note = ' · couldn’t read the text' + (/load|fetch|network/i.test(String(e && e.message || e)) ? ' — check the internet connection' : '');
     return blob;
@@ -1307,6 +1325,33 @@ async function doPdf(it, p, noRead) {
   it.must = true;
   it.note = got ? ` · searchable (${got} page${got > 1 ? 's' : ''} read)` : ' · searchable';
   return out;
+}
+
+// on this Mac the helper reads a page with macOS's own text recognition, which is much faster than the built-in reader.
+// It gives whole lines with their boxes (fractions of the page, from the bottom left). Any trouble: fall back to the built-in reader
+const BIG_SCAN = 15; // scanned pages; from here on Shrink asks before reading
+let macOcr = null; // null: not tried yet · true: works · false: not here, use the built-in reader
+async function macRead(cv) {
+  if (!LOCAL || macOcr === false) return null;
+  try {
+    const r = await fetch('/api/ocr', {method: 'POST', headers: {'X-Shrink': '1'}, body: await toBlob(cv, .9)});
+    const j = await r.json();
+    if (!r.ok || !Array.isArray(j.lines)) throw new Error(j.error || 'no answer');
+    macOcr = true;
+    return j.lines.filter(l => l.c >= .3 && l.t.trim() && l.w > 0 && l.h > 0 && l.x >= -.01 && l.x + l.w <= 1.01 && l.y >= -.01 && l.y + l.h <= 1.01).map(l => {
+      const base = 1 - l.y - .2 * l.h; // the line's baseline, a little above the bottom of its box
+      return {t: l.t, x0: l.x, y0: base, x1: l.x + l.w, y1: base, h: l.h * .74};
+    });
+  } catch (e) { console.warn('The Mac text reader isn’t available; using the built-in one.', e); macOcr = false; return null; }
+}
+// a question the user must answer before work goes on
+function askUser(title, text, yes, no) {
+  return new Promise(done => {
+    $('askT').textContent = title; $('askP').textContent = text; $('askY').textContent = yes; $('askN').textContent = no;
+    const end = v => { $('askS').classList.remove('on'); done(v); };
+    $('askY').onclick = () => end(true); $('askN').onclick = () => end(false);
+    $('askS').classList.add('on'); $('askY').focus();
+  });
 }
 
 // find the words on every page: straight from the PDF where it has text, by OCR where it's only a picture.
@@ -1340,9 +1385,17 @@ async function readPdf(it) {
       }
       pg.cleanup();
     }
+    // a big scan takes a while: ask first (once per file)
+    if (todo.length >= BIG_SCAN && it.readOk === undefined) {
+      const mins = Math.max(1, Math.round(todo.length * 4 / 60));
+      it.readOk = await askUser('Read the text in this big scan?',
+        `${it.file.name} has ${todo.length} scanned pages. Reading them so you can search and copy the words could take a few seconds a page, about ${mins} minute${mins > 1 ? 's' : ''} in all. Do you want to continue?`,
+        'Read the text', 'Skip the text');
+    }
+    if (todo.length >= BIG_SCAN && it.readOk === false) throw Object.assign(new Error('skipped'), {skipRead: true});
     const many = Math.min(3, todo.length, Math.max(1, (navigator.hardwareConcurrency || 2) - 1));
     const lane = async k => {
-      const w = await getReader(k);
+      let w = null;
       const cv = document.createElement('canvas'), cx = cv.getContext('2d', {willReadFrequently: true});
       try {
         while (todo.length) {
@@ -1353,8 +1406,10 @@ async function readPdf(it) {
           cv.width = Math.ceil(v.width); cv.height = Math.ceil(v.height);
           cx.fillStyle = '#fff'; cx.fillRect(0, 0, cv.width, cv.height);
           await pg.render({canvasContext: cx, viewport: v}).promise;
-          const {data} = await w.recognize(cv, {}, {blocks: true, text: false});
-          const runs = [], W = cv.width, H = cv.height;
+          const mac = await macRead(cv);
+          if (!mac && !w) w = await getReader(k);
+          const {data} = mac ? {data: {}} : await w.recognize(cv, {}, {blocks: true, text: false});
+          const runs = mac || [], W = cv.width, H = cv.height;
           for (const b of data.blocks || []) for (const g of b.paragraphs) for (const ln of g.lines) {
             const bl = ln.baseline, sl = bl && bl.x1 !== bl.x0 ? (bl.y1 - bl.y0) / (bl.x1 - bl.x0) : 0;
             const at = x => bl ? bl.y0 + (x - bl.x0) * sl : ln.bbox.y1;
@@ -1714,7 +1769,7 @@ $('yt').onsubmit = async e => { e.preventDefault(); if (await addLink($('ytU').v
 $('ytU').addEventListener('input', () => ytSay(ytId($('ytU').value) ? 'Press ' + $('ytGo').textContent + ' to start.' : YT0));
 
 // the green/red YouTube test (or the setup steps, when the helper isn't here)
-const TESTS = [['hello', 'Shrink helper'], ['engine', 'YouTube engine'], ['mp3', 'MP3 maker'], ['youtube', 'YouTube connection'], ['full', 'Real video to MP3']];
+const TESTS = [['hello', 'Shrink helper'], ['engine', 'YouTube engine'], ['mp3', 'MP3 maker'], ['youtube', 'YouTube connection'], ['full', 'Real video to MP3'], ['ocr', 'Mac text reader (for scanned PDFs)']];
 let testing = false;
 function openYt() {
   $('ytT').textContent = LOCAL ? 'YouTube test' : 'Set up YouTube to MP3';
@@ -1726,7 +1781,7 @@ async function runTests() {
   if (testing) return; testing = true; $('ytRun').disabled = $('ytUp').disabled = true;
   $('lamps').innerHTML = TESTS.map(([k, n]) => `<div class="lamp" id="t-${k}"><i></i><b>${n}</b><span>Waiting…</span></div>`).join('');
   $('ytSum').textContent = 'Testing…';
-  let good = 0;
+  let good = 0, ocrOk = null;
   for (const [k] of TESTS) {
     const l = $('t-' + k), s = l.querySelector('span');
     l.className = 'lamp run'; s.textContent = 'Checking…';
@@ -1736,9 +1791,11 @@ async function runTests() {
       ok = k === 'hello' ? !!r.helper : r.ok; txt = k === 'hello' ? 'Running, version ' + r.helper : r.text;
     } catch (e) { txt = e.shrinkMsg ? 'Not answering. Run the setup line in Terminal again' : 'It stopped with an error'; }
     l.className = 'lamp ' + (ok ? 'ok' : 'no'); s.textContent = (ok ? 'Pass. ' : 'Fail. ') + txt;
+    if (k === 'ocr') { ocrOk = ok; if (ok) macOcr = null; continue; } // not part of YouTube: counted separately
     if (ok) good++; else if (k === 'hello') break;
   }
-  $('ytSum').textContent = good === TESTS.length ? 'All green. Paste a YouTube link and press Make MP3.' : 'Something is red. Try Update engine, then run the test again.';
+  $('ytSum').textContent = (good === TESTS.length - 1 ? 'YouTube is all green. Paste a link and press the button.' : 'Something is red. Try Update engine, then run the test again.') +
+    (ocrOk === false ? ' The Mac text reader isn’t working, so scanned PDFs are read by the slower built-in reader.' : '');
   testing = false; $('ytRun').disabled = $('ytUp').disabled = false; helperState();
 }
 $('ytTest').onclick = openYt;
@@ -1787,7 +1844,7 @@ function openView(it) {
   $('pvB').className = 'pv ' + k; $('pvB').replaceChildren(el);
   $('pvT').textContent = it.outName; $('pvM').className = 'hint'; $('pvM').textContent = fmt(it.out.size) + (it.kept ? ' · original kept' : '');
   $('pvO').hidden = k !== 'pdf'; $('pvO').href = viewUrl;
-  $('pvSave').textContent = it.saved ? 'Saved ✓' : 'Save'; $('pvF').hidden = !canReveal();
+  $('pvSave').textContent = it.saved ? 'Saved ✓' : 'Save'; $('pvSave').hidden = !!it.recent; $('pvF').hidden = !canReveal();
   $('pvS').classList.add('on'); $('pvX').focus();
 }
 function closeView() {
@@ -1823,9 +1880,15 @@ const HKEY = 'shrink.history';
 const hLoad = () => { try { return JSON.parse(localStorage.getItem(HKEY)) || []; } catch (e) { return []; } };
 function remember(it) {
   const h = hLoad();
-  h.unshift({n: it.outName, k: TAG(it), a: it.yt ? 0 : it.file.size, b: it.out.size, t: Date.now()});
+  const r = {n: it.outName, k: TAG(it), a: it.yt ? 0 : it.file.size, b: it.out.size, t: Date.now()};
+  it.hk = r.t + '|' + r.n; h.unshift(r);
   try { localStorage.setItem(HKEY, JSON.stringify(h.slice(0, 200))); } catch (e) {}
   drawHist();
+}
+// once a file is saved, its Recent item remembers the name it was saved under, so it can be played or shown later
+function hSaved(it) {
+  const h = hLoad(), r = h.find(x => x.t + '|' + x.n === it.hk);
+  if (r && it.saved) { r.s = it.saved; try { localStorage.setItem(HKEY, JSON.stringify(h)); } catch (e) {} drawHist(); }
 }
 const when = t => { const d = (Date.now() - t) / 60000;
   return d < 1 ? 'just now' : d < 60 ? Math.round(d) + ' min ago' : d < 1440 ? Math.round(d / 60) + ' h ago' : new Date(t).toLocaleDateString(); };
@@ -1846,7 +1909,16 @@ function drawHist() {
   $('histX').textContent = 'Delete all'; clearTimeout(hSure); hSure = 0;
   $('histL').innerHTML = h.map(r => { const on = hSel.has(hKey(r));
     return `<div class="hrow${on ? ' on' : ''}" data-k="${esc(hKey(r))}"><input type="checkbox" class="hc"${on ? ' checked' : ''} aria-label="Select ${esc(r.n)}">` +
-      `<div class="nm" title="${esc(r.n)}"><span class="tag">${esc(r.k)}</span>${esc(r.n)}</div><small>${r.a ? fmt(r.a) + ' → ' : ''}${fmt(r.b)}<br>${when(r.t)}</small></div>`; }).join('');
+      `<div class="nm" title="${esc(r.n)}"><span class="tag">${esc(r.k)}</span>${esc(r.n)}</div>` +
+      (LOCAL && r.s ? `<button type="button" class="ib hp" title="${hAv(r) ? 'Play' : 'Show'} the saved file here">${hAv(r) ? 'Play' : 'Show'}</button>` : '') + `<small>${r.a ? fmt(r.a) + ' → ' : ''}${fmt(r.b)}<br>${when(r.t)}</small></div>`; }).join('');
+}
+const hAv = r => /\.(mp3|m4a|mp4|mov|m4v|wav)$/i.test(r.s || r.n);
+// a Recent item that was saved: the helper hands the file back, and it plays or shows like a fresh one
+async function openSaved(r) {
+  let b = null;
+  try { const a = await api('saved', {name: r.s}); if (a.ok) b = await a.blob(); } catch (e) {}
+  if (!b) return notice('Couldn’t find ' + r.s, 'It may have been moved, renamed or deleted since Shrink saved it.', [], 'OK', hideNotice, false);
+  openView({out: b, outName: r.s, saved: r.s, recent: true, btn: {}});
 }
 function hDelete(keys) { hSave(hLoad().filter(r => !keys.has(hKey(r)))); drawHist(); }
 const hAll = () => { hSel.clear(); hDelete(new Set(hMine().map(hKey))); };
@@ -1859,7 +1931,9 @@ $('histX').onclick = e => { e.preventDefault(); // asks once: the second click d
   hSure = setTimeout(() => { hSure = 0; $('histX').textContent = 'Delete all'; }, 4000);
 };
 $('histL').addEventListener('click', e => {
-  const row = e.target.closest('.hrow'); if (!row || !hMode) return;
+  const row = e.target.closest('.hrow'); if (!row) return;
+  if (e.target.closest('.hp')) { const r = hMine().find(x => hKey(x) === row.dataset.k); if (r) openSaved(r); return; }
+  if (!hMode) return;
   const k = row.dataset.k; if (hSel.has(k)) hSel.delete(k); else hSel.add(k);
   drawHist();
 });
@@ -1882,7 +1956,8 @@ window.addEventListener('scroll', closeMenu, {passive: true}); window.addEventLi
 $('histL').addEventListener('contextmenu', e => {
   const row = e.target.closest('.hrow'); if (!row) return; e.preventDefault();
   const k = row.dataset.k, many = hSel.has(k) && hSel.size > 1;
-  showMenu(e.clientX, e.clientY, [
+  const r = hMine().find(x => hKey(x) === k), open = LOCAL && r && r.s && !many ? [[hAv(r) ? 'Play' : 'Show', () => openSaved(r)], ['Show in Finder', async () => { const a = await ask('reveal', {name: r.s}).catch(() => ({})); if (!a.ok) notice('Couldn’t find ' + r.s, 'It may have been moved, renamed or deleted since Shrink saved it.', [], 'OK', hideNotice, false); }]] : [];
+  showMenu(e.clientX, e.clientY, [...open,
     many ? [`Delete ${hSel.size} selected`, () => hDelete(new Set(hSel)), true] : ['Delete', () => hDelete(new Set([k])), true],
     hMode ? ['Stop selecting', () => hSelect(false)] : ['Select several…', () => { hSel.add(k); hSelect(true); }],
     ['Delete all', hAll, true]], row);
@@ -1978,7 +2053,7 @@ async function save(it, quiet) {
     try {
       const name = destKind === 'fs' ? await saveFs(it, quiet) : await saveHelper(it);
       if (name === false) return false;
-      it.btn.textContent = 'Saved ✓'; it.btn.title = 'Saved in ' + destName + ' as ' + name; it.saved = name;
+      it.btn.textContent = 'Saved ✓'; it.btn.title = 'Saved in ' + destName + ' as ' + name; it.saved = name; hSaved(it);
       return true;
     } catch (e) { console.error(e); it.btn.textContent = 'Couldn’t save'; it.btn.title = e.shrinkMsg || 'Couldn’t save into ' + destName + '. Try choosing the folder again.'; return false; }
   }
@@ -1986,7 +2061,7 @@ async function save(it, quiet) {
   a.href = URL.createObjectURL(it.out); a.download = it.outName;
   document.body.appendChild(a); a.click(); a.remove();
   setTimeout(() => URL.revokeObjectURL(a.href), 4000);
-  it.btn.textContent = 'Saved ✓'; it.saved = it.outName; return true;
+  it.btn.textContent = 'Saved ✓'; it.saved = it.outName; hSaved(it); return true;
 }
 $('saveAll').onclick = async () => { for (const it of mine()) if (it.out && !it.failed) { if (await save(it) === false && destKind !== 'dl') break; } };
 $('clear').onclick = () => { // clears this tab's list; a file that is being worked on right now stays
