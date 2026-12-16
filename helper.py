@@ -9,7 +9,7 @@ from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from pathlib import Path
 from urllib.parse import parse_qs, urlsplit
 
-HELPER_VERSION = '1.4'
+HELPER_VERSION = '1.5'
 PORT = 8130
 SITE = os.environ.get('SHRINK_SITE', 'https://voodoovid.github.io/Shrink/')
 APP = Path(os.environ.get('SHRINK_HOME', Path.home() / 'ShrinkHelper'))
@@ -306,6 +306,44 @@ def ocr_bytes(data, ext='.jpg'):
     finally: f.unlink(missing_ok=True)
 
 
+# ---------- sizing Shrink's window ----------
+# A web page can't resize its own window, so the helper asks macOS to. The button was just pressed, so Shrink's
+# window is the front one. First the app itself is asked (Safari and Chrome understand this); if it can't,
+# System Events moves the window, which needs the Accessibility permission.
+WINDOW_SCRIPT = """
+on run argv
+  set x to (item 1 of argv) as integer
+  set y to (item 2 of argv) as integer
+  set w to (item 3 of argv) as integer
+  set h to (item 4 of argv) as integer
+  tell application "System Events" to set appName to name of first application process whose frontmost is true
+  try
+    tell application appName to set bounds of front window to {x, y, x + w, y + h}
+  on error
+    tell application "System Events"
+      tell (first application process whose frontmost is true)
+        set position of front window to {x, y}
+        set size of front window to {w, h}
+      end tell
+    end tell
+  end try
+  return "ok"
+end run
+"""
+
+
+def size_window(x, y, w, h):
+    r = subprocess.run(['/usr/bin/osascript', '-e', WINDOW_SCRIPT, str(x), str(y), str(w), str(h)], capture_output=True, text=True, encoding='utf-8', errors='replace', timeout=30)
+    if not r.returncode: return {'ok': True}
+    err = r.stderr.strip()
+    print('window:', err, file=sys.stderr, flush=True)
+    if re.search(r'assistive|-1719|-25211', err):
+        return {'error': 'macOS needs your OK first. Open System Settings › Privacy & Security › Accessibility, switch on the Shrink helper (it may be listed as python), then press the button again.'}
+    if re.search(r'-1743|not authori[sz]ed', err, re.I):
+        return {'error': 'macOS needs your OK first. Open System Settings › Privacy & Security › Automation and let the Shrink helper (it may be listed as python) control System Events, then press the button again.'}
+    return {'error': 'macOS wouldn’t resize the window.'}
+
+
 # ---------- the green/red test ----------
 def run(cmd, secs=90):
     r = subprocess.run(cmd, capture_output=True, text=True, encoding='utf-8', errors='replace', timeout=secs, env=env())
@@ -589,6 +627,12 @@ class H(BaseHTTPRequestHandler):
             kind = f and SAVED_KINDS.get(f.suffix.lower())
             if not kind: return self.send(404, {'error': 'Couldn’t find that file. It may have been moved or renamed.'})
             return self.send_file(str(f), kind)
+        if what == 'window':
+            try: x, y, w, h = (int(q.get(k, '')) for k in 'xywh')
+            except ValueError: return self.send(400, {'error': 'Bad window size'})
+            if not (-20000 <= x <= 20000 and -20000 <= y <= 20000 and 300 <= w <= 20000 and 300 <= h <= 20000): return self.send(400, {'error': 'Bad window size'})
+            try: return self.send(200, size_window(x, y, w, h))
+            except subprocess.TimeoutExpired: return self.send(200, {'error': 'macOS took too long to answer. If it is asking for permission, allow it and press the button again.'})
         if what == 'reveal': return self.send(200, reveal(q.get('name', '')))
         if what == 'pickdir':
             try: return self.send(200, pick_dir(q.get('reset') == '1'))
