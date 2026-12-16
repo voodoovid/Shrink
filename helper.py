@@ -9,7 +9,7 @@ from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from pathlib import Path
 from urllib.parse import parse_qs, urlsplit
 
-HELPER_VERSION = '1.1'
+HELPER_VERSION = '1.2'
 PORT = 8130
 SITE = os.environ.get('SHRINK_SITE', 'https://voodoovid.github.io/Shrink/')
 APP = Path(os.environ.get('SHRINK_HOME', Path.home() / 'ShrinkHelper'))
@@ -19,11 +19,14 @@ TEST_ID = 'jNQXAC9IVRw'  # "Me at the zoo", 19 seconds
 PAGES = {'index.html': 'text/html; charset=utf-8', 'version.json': 'application/json', 'manifest.json': 'application/json',
          'apple-touch-icon.png': 'image/png', 'favicon-32.png': 'image/png', 'icon-192.png': 'image/png', 'icon-512.png': 'image/png'}
 KBPS = {'128', '192', '320'}
+HEIGHTS = {'360', '480', '720', '1080', '2160'}
+LIST = re.compile(r'[\w-]{10,64}', re.A)
 ID = re.compile(r'[\w-]{11}', re.A)
 
 lock = threading.RLock()
 videos = {}     # id -> what we know about a video: stage, pct, title, error...
 mp3s = {}       # (id, kbps) -> {'pct', 'error', 'file'}
+mp4s = {}       # (id, height) -> {'stage', 'pct', 'title', 'error', 'file', 'at'}
 running = {}    # id -> the program working on it, so it can be cancelled
 busy = 0        # how many jobs or tests are under way (no restarts meanwhile)
 
@@ -180,6 +183,81 @@ def job(vid, kbps, fresh):
         return r
 
 
+# ---------- whole videos as MP4 ----------
+def fetch_mp4(vid, h, m):
+    d = WORK / vid
+    d.mkdir(parents=True, exist_ok=True)
+    key = f'{vid}:{h}'
+    # H.264 + AAC first, so it plays everywhere (QuickTime, tablets); falls back to whatever is best at that height
+    cmd = ytdlp('--progress', '--newline', '--no-simulate', '-f', 'bv*+ba/b', '-S', f'res:{h},vcodec:h264,acodec:aac,ext:mp4:m4a',
+                '--merge-output-format', 'mp4', '--match-filters', '!is_live & live_status!=?is_upcoming', '--no-mtime', '--retries', '5',
+                '--progress-template', 'download:PCT %(progress.downloaded_bytes)s %(progress.total_bytes)s %(progress.total_bytes_estimate)s %(info.format_id)s',
+                '--print', 'before_dl:META %(.{title,height})j', '-o', str(d / f'v{h}.%(ext)s'), '--', WATCH + vid)
+    with open(d / f'err{h}.txt', 'w+', encoding='utf-8') as ef:
+        p = subprocess.Popen(cmd, stdout=subprocess.PIPE, stderr=ef, text=True, encoding='utf-8', errors='replace', env=env())
+        running[key] = p
+        out, parts, last = '', 0, -1
+        for line in p.stdout:
+            if line.startswith('META '):
+                meta = json.loads(line[5:])
+                m.update(title=meta.get('title') or vid, height=meta.get('height') or 0, stage='download')
+            elif line.startswith('PCT '):
+                x = line.split()
+                n = [float(v) if v.replace('.', '', 1).isdigit() else 0 for v in x[1:4]]
+                total = n[1] or n[2]
+                if total:
+                    f = min(1, n[0] / total)
+                    if f < last - .5: parts += 1  # the sound starts after the picture: two downloads in a row
+                    last = f
+                    m['pct'] = min(.99, (parts + f) / 2) if '+' in (x[4] if len(x) > 4 else '') else f
+            else: out += line
+        p.wait()
+        running.pop(key, None)
+        ef.seek(0)
+        err = ef.read()
+    if m.get('cancel'): raise RuntimeError('Cancelled')
+    f = d / f'v{h}.mp4'
+    if p.returncode or not f.exists():
+        print(vid, err, out, file=sys.stderr, flush=True)
+        raise RuntimeError(plain(err or out))
+    m.update(file=str(f), stage='done', pct=1)
+
+
+def work_mp4(vid, h, m):
+    with Busy():
+        try: fetch_mp4(vid, h, m)
+        except Exception as e: m['error'] = str(e) or 'Couldn’t get this video'
+
+
+def vjob(vid, h, fresh):
+    with lock:
+        m = mp4s.get((vid, h))
+        if m and fresh and m.get('error'): m = None
+        if not m:
+            m = mp4s[vid, h] = {'stage': 'look', 'pct': 0, 'at': time.time()}
+            threading.Thread(target=work_mp4, args=(vid, h, m), daemon=True).start()
+        m['at'] = time.time()
+        return {'stage': m['stage'], 'pct': m['pct'], 'title': m.get('title', ''), 'height': m.get('height', 0), 'error': m.get('error')}
+
+
+def vcancel(vid, h):
+    with lock:
+        m, p = mp4s.get((vid, h)), running.get(f'{vid}:{h}')
+        if m and not m.get('file'):
+            m['cancel'], m['error'] = True, 'Cancelled'
+            if p: p.terminate()
+
+
+def playlist(lid):
+    out = run(ytdlp('--flat-playlist', '--yes-playlist', '--print', '%(id)s\t%(title)s', '--playlist-end', '200',
+                    '--', 'https://www.youtube.com/playlist?list=' + lid), 120)
+    items = []
+    for line in out.splitlines():
+        vid, _, title = line.partition('\t')
+        if ID.fullmatch(vid): items.append({'id': vid, 'title': title})
+    return items
+
+
 def cancel(vid):
     with lock:
         v, p = videos.get(vid), running.get(vid)
@@ -289,7 +367,12 @@ def caretaker():
                     with lock:
                         videos.pop(vid, None)
                         for k in [k for k in mp3s if k[0] == vid]: mp3s.pop(k)
-                    shutil.rmtree(WORK / vid, ignore_errors=True)
+                    if not any(k[0] == vid and time.time() - m['at'] < 86400 for k, m in mp4s.items()):
+                        shutil.rmtree(WORK / vid, ignore_errors=True)
+            for k, m in list(mp4s.items()):
+                if time.time() - m['at'] > 86400 and f'{k[0]}:{k[1]}' not in running:
+                    with lock: mp4s.pop(k, None)
+                    if k[0] not in videos: shutil.rmtree(WORK / k[0], ignore_errors=True)
             mark = APP / 'engine-checked'
             if not busy and (not mark.exists() or time.time() - mark.stat().st_mtime > 86400): update_engine()
         except Exception as e: print('caretaker:', e, file=sys.stderr, flush=True)
@@ -360,6 +443,14 @@ class H(BaseHTTPRequestHandler):
         self.end_headers()
         self.wfile.write(body)
 
+    def send_file(self, f, kind):
+        self.send_response(200)
+        self.send_header('Content-Type', kind)
+        self.send_header('Content-Length', str(os.path.getsize(f)))
+        self.send_header('Cache-Control', 'no-store')
+        self.end_headers()
+        with open(f, 'rb') as s: shutil.copyfileobj(s, self.wfile, 1 << 20)
+
     def do_GET(self):
         try: self.route()
         except (BrokenPipeError, ConnectionResetError): pass
@@ -424,6 +515,21 @@ class H(BaseHTTPRequestHandler):
         if what == 'update':
             try: return self.send(200, {'ok': True, 'text': 'Engine is up to date: yt-dlp ' + update_engine()})
             except Exception as e: return self.send(200, {'ok': False, 'text': 'Couldn’t update the engine: ' + str(e)[:160]})
+        if what == 'playlist':
+            lid = q.get('list', '')
+            if not LIST.fullmatch(lid): return self.send(400, {'error': 'That isn’t a YouTube playlist link'})
+            try: return self.send(200, {'items': playlist(lid)})
+            except Exception as e: return self.send(200, {'error': plain(str(e)).replace('this video', 'this playlist').replace('This video', 'This playlist')})
+        if what in ('vjob', 'vfile', 'vcancel'):
+            vid, h = q.get('id', ''), q.get('h', '')
+            if not ID.fullmatch(vid) or h not in HEIGHTS: return self.send(400, {'error': 'That isn’t a YouTube video link'})
+            if what == 'vjob': return self.send(200, vjob(vid, h, q.get('fresh') == '1'))
+            if what == 'vcancel':
+                vcancel(vid, h)
+                return self.send(200, {'ok': True})
+            f = (mp4s.get((vid, h)) or {}).get('file')
+            if not f or not os.path.exists(f): return self.send(404, {'error': 'Not ready'})
+            return self.send_file(f, 'video/mp4')
         vid, kbps = q.get('id', ''), q.get('kbps', '')
         if not ID.fullmatch(vid) or kbps not in KBPS: return self.send(400, {'error': 'That isn’t a YouTube video link'})
         if what == 'job': return self.send(200, job(vid, kbps, q.get('fresh') == '1'))
@@ -433,13 +539,7 @@ class H(BaseHTTPRequestHandler):
         if what == 'file':
             f = (mp3s.get((vid, kbps)) or {}).get('file')
             if not f or not os.path.exists(f): return self.send(404, {'error': 'Not ready'})
-            self.send_response(200)
-            self.send_header('Content-Type', 'audio/mpeg')
-            self.send_header('Content-Length', str(os.path.getsize(f)))
-            self.send_header('Cache-Control', 'no-store')
-            self.end_headers()
-            with open(f, 'rb') as s: shutil.copyfileobj(s, self.wfile, 1 << 20)
-            return
+            return self.send_file(f, 'audio/mpeg')
         self.send(404, {'error': 'Not found'})
 
 
