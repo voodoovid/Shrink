@@ -673,7 +673,7 @@ body{background-image:radial-gradient(1000px 360px at 50% -90px,light-dark(color
 {
 const VERSION = '2.11';
 // what changed in this version, in plain words: shown after an update and in Settings (version.json carries the same list for the "ready" notice)
-const NOTES = ['Shrink is now called Shrink Studio'];
+const NOTES = ['Shrink is now called Shrink Studio', 'Half size in the online version now offers to open the Mac version, which can resize the window'];
 const P = {
   small:    {label:'Smallest', dpi:96,  q:.55, edge:1600, pdfEdge:1200, mp3:128, hint:{pdf:'Smallest PDF. Fine for email and screens.', img:'Smallest photo, up to 1600 px.', vid:'Smallest MP3. Fine for speech.'}},
   balanced: {label:'Balanced', dpi:144, q:.70, edge:2400, pdfEdge:1800, mp3:192, hint:{pdf:'A good mix of size and sharpness.', img:'A good mix, up to 2400 px.', vid:'Good for music.'}},
@@ -683,7 +683,7 @@ const P = {
 // v1.5: videos are always made 1080p (1920×1080 or smaller) H.264 MP4 — plays smoothly on tablets like the Fire
 // v2.7: short hover tips in a larger font under the pointer; every setting's description is about its own tab
 // v2.6: right-click a file to give it its own size or quality (it.ov holds one file's own choices)
-// v2.11: renamed Shrink Studio (title, header, app name)
+// v2.11: renamed Shrink Studio (title, header, app name); Half size on the online page offers the Mac version (127.0.0.1:8130)
 // v2.10: Half size works again (helper 1.7): helper 1.6's window script couldn't run, because it used an AppleScript word as a name
 // v2.9: colour — one hue per tab for the main action, drop area, selected tab and a wash at the top
 // v2.8: Half size only touches a browser window showing Shrink, and only while it is in front (helper 1.6)
@@ -828,7 +828,8 @@ function notice(title, sub, notes, go, onGo, later) {
   $('upd').classList.add('on');
 }
 const hideNotice = () => $('upd').classList.remove('on');
-$('updL').onclick = () => { snoozed = latest; hideNotice(); };
+const laterUpd = () => { snoozed = latest; hideNotice(); };
+$('updL').onclick = laterUpd;
 // answers 'new', 'same' or 'off' (couldn't reach the site)
 async function checkUpdate(force) {
   if (force !== true && Date.now() - lastCheck < 60000) return; lastCheck = Date.now();
@@ -2242,7 +2243,16 @@ async function setWin(k, quiet) {
   const [w, h] = half();
   const why = quiet ? await sizeWin(w, h, window.screenX, window.screenY) // on opening: lock the size where the window already is
     : await sizeWin(w, h, screen.availLeft || 0, screen.availTop || 0); // the button: top left of the screen
-  if (why) { win = 'full'; lock = null; keep('shrink.win', 'full'); drawWin(why); if (!quiet) notice('Shrink couldn’t resize the window', why, [], 'OK', hideNotice, false); return; }
+  if (why) {
+    win = 'full'; lock = null; keep('shrink.win', 'full'); drawWin(why);
+    if (quiet) return;
+    if (LOCAL) notice('Shrink couldn’t resize the window', why, [], 'OK', hideNotice, false);
+    else { // the online page can't reach the helper, but the Mac version it serves can resize: offer it (a plain link, so no permission prompt)
+      notice('Half size works in the Mac version', 'This is the online Shrink Studio, and a web page can’t resize its own window. Open the Mac version and press Half size there. If this Mac doesn’t have the Shrink helper yet, set it up first in Settings › Mac helper.', [], 'Open the Mac version', () => { location.href = 'http://127.0.0.1:8130/'; }, true);
+      $('updL').title = 'Close'; $('updL').onclick = () => { hideNotice(); $('updL').onclick = laterUpd; $('updL').title = 'Update later'; };
+    }
+    return;
+  }
   win = 'compact'; keep('shrink.win', 'compact'); drawWin();
   await new Promise(r => setTimeout(r, 350));
   lock = [outerWidth, outerHeight, w, h];
