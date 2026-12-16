@@ -1,1 +1,1 @@
-{"version": "2.11", "notes": ["Shrink is now called Shrink Studio", "Half size in the online version now offers to open the Mac version, which can resize the window"]}
+{"version": "2.12", "notes": ["Settings rebuilt in five sections: General, Saving, Mac helper, Updates and Help", "The helper test now lives in Settings › Mac helper", "New in Settings: a Save automatically switch, Clear Recent, and Reset settings"]}

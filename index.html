@@ -345,6 +345,86 @@ body{background-image:radial-gradient(1000px 360px at 50% -90px,light-dark(color
 .menu button.tick{color:var(--tab-ink)}
 .sec h2::before{content:"";display:inline-block;width:4px;height:14px;margin-right:8px;border-radius:2px;background:var(--tab);vertical-align:-2px}
 .hist summary h2::before{width:6px;height:6px;margin:0 4px 1px 2px;border-radius:0;background:none;vertical-align:0}
+/* ---- Settings: sections on the left, one pane at a time on the right ---- */
+.sdlg{flex-direction:row;width:min(780px,100%);height:min(600px,calc(100dvh - 32px))}
+.snav{flex:none;width:200px;display:flex;flex-direction:column;padding:16px 10px 14px;border-right:1px solid var(--line);background:linear-gradient(180deg,var(--tab-bg),var(--bg) 55%)}
+.snav h2{font-size:17px;padding:4px 10px 14px}
+.sn{display:flex;flex-direction:column;gap:2px;flex:1}
+.sn button{display:flex;align-items:center;gap:10px;height:40px;padding:0 10px 0 6px;border:0;border-radius:10px;background:transparent;color:var(--ink);font-size:14px;font-weight:500;text-align:left;transition:background .12s}
+.sn button:hover{background:color-mix(in srgb,var(--ink) 6%,transparent)}
+.sn button:focus-visible{outline-offset:-2px}
+.sn .ic{width:28px;height:28px;border-radius:8px;display:grid;place-items:center;flex:none;background:var(--panel);color:var(--mut);transition:background .12s,color .12s}
+.sn button[aria-selected=true]{background:var(--card);box-shadow:var(--sh1);color:var(--tab-ink)}
+.sn button[aria-selected=true] .ic{background:var(--tab);color:#fff;box-shadow:0 2px 6px var(--tab-glow)}
+.sn span{flex:1}
+.sn .dot{width:8px;height:8px;border-radius:50%;flex:none;margin-right:2px}
+.sn .dot.ok{background:var(--ok)}.sn .dot.no{background:var(--bad)}.sn .dot.new{background:var(--tab);box-shadow:0 0 0 3px var(--tab-glow)}
+.sfoot{display:flex;align-items:center;gap:7px;margin:0;padding:10px 8px 0;font-size:12px;line-height:1.35;color:var(--mut)}
+.sfoot svg{flex:none;color:var(--ok)}
+.spane{flex:1;display:flex;flex-direction:column}
+.spane .dh{border-bottom:0;padding:12px 12px 0 24px}
+.spane .dh h2{font-size:20px;letter-spacing:-.02em}
+.spane .dh .st{display:none}
+.spane .dh .ib{border-color:transparent;background:transparent;color:var(--mut)}
+.spane .dh .ib:hover{background:var(--panel);color:var(--ink)}
+.spane .db{flex:1;padding:14px 24px 24px}
+.spane section{animation:panein .18s ease}
+@keyframes panein{from{opacity:0;transform:translateY(4px)}}
+.spane .db h3{margin:22px 0 8px}
+.spane .db h3:first-child{margin-top:22px}.spane .db section>h3:first-child{margin-top:4px}
+label.qual{cursor:pointer}
+.qual>.sw{grid-area:1/2/span 2;justify-self:end}
+/* the three themes, as small pictures of the window */
+.themes{display:grid;grid-template-columns:repeat(3,1fr);gap:10px}
+.themes button{position:relative;display:grid;gap:8px;padding:8px 8px 9px;border:1px solid var(--line);border-radius:var(--r2);background:var(--card);font-size:13px;font-weight:500;color:var(--mut);text-align:center;transition:border-color .12s,color .12s}
+.themes button:hover{border-color:var(--line2);color:var(--ink)}
+.themes button::before,.themes button[data-k=auto]::after{content:"";display:block;height:58px;border-radius:7px;box-shadow:inset 0 0 0 1px rgba(128,128,128,.25);
+  background:linear-gradient(var(--hue),var(--hue)) 18px 34px/30px 8px no-repeat,linear-gradient(var(--pc),var(--pc)) 10px 22px/calc(100% - 20px) 28px no-repeat,linear-gradient(var(--pl),var(--pl)) 10px 9px/36px 5px no-repeat,var(--pb)}
+.themes button{--pb:#f1f1f3;--pc:#fff;--pl:#c9cbd0}
+.themes button[data-k=dark],.themes button[data-k=auto]::after{--pb:#0d0e0f;--pc:#26282c;--pl:#4a4d53}
+.themes button[data-k=auto]::after{position:absolute;left:8px;right:8px;top:8px;clip-path:polygon(100% 0,100% 100%,0 100%)}
+.themes button[aria-pressed=true]{border-color:var(--tab);box-shadow:0 0 0 1px var(--tab),0 4px 14px var(--tab-glow);color:var(--tab-ink);font-weight:600}
+/* an on/off switch */
+.sw{appearance:none;-webkit-appearance:none;width:42px;height:26px;margin:0;border-radius:99px;background:var(--line2);position:relative;cursor:pointer;flex:none;transition:background .15s}
+.sw::after{content:"";position:absolute;left:3px;top:3px;width:20px;height:20px;border-radius:50%;background:#fff;box-shadow:0 1px 3px rgba(0,0,0,.3);transition:transform .15s}
+.sw:checked{background:var(--tab)}.sw:checked::after{transform:translateX(16px)}
+.sw:disabled{opacity:.45;cursor:default}
+/* the save folder, and the big status cards */
+.fold,.hero{display:flex;align-items:center;gap:12px;padding:14px}
+.fold .fi{width:40px;height:40px;border-radius:10px;display:grid;place-items:center;flex:none;background:var(--tab-bg);color:var(--tab-ink)}
+.ft,.ht{flex:1;display:grid;gap:1px}
+.ft small,.ht small{font-size:13px;color:var(--mut)}
+.ft b{font-size:15px;font-weight:600;overflow-wrap:anywhere}
+.hero{border:1px solid var(--line);border-radius:var(--r2);background:linear-gradient(180deg,var(--tab-bg),var(--card) 90%)}
+.ht b{font-size:16px;font-weight:600;letter-spacing:-.01em}
+.ht em{font-style:normal;font-weight:500;color:var(--mut);font-size:13px;margin-left:4px}
+.mark.big{width:44px;height:44px;border-radius:12px}
+.hl2{width:44px;height:44px;border-radius:12px;display:grid;place-items:center;flex:none;background:var(--panel)}
+.hl2 i{width:14px;height:14px;border-radius:50%;background:var(--line2)}
+.hero.ok .hl2{background:var(--acc-bg)}.hero.ok .hl2 i{background:var(--ok);box-shadow:0 0 0 5px color-mix(in srgb,var(--ok) 22%,transparent)}
+.hero.no .hl2{background:var(--bad-bg)}.hero.no .hl2 i{background:var(--bad);box-shadow:0 0 0 5px color-mix(in srgb,var(--bad) 22%,transparent)}
+.adds{display:flex;flex-wrap:wrap;gap:6px;list-style:none;padding:0!important;margin:10px 0 0!important}
+.adds li{margin:0!important;padding:3px 10px;border-radius:99px;background:var(--panel);font-size:12px!important;font-weight:500;color:var(--ink)!important}
+.lamps .lamp{padding:7px 14px;margin-top:-1px;border-top:1px solid var(--line);border-bottom:0}
+.db .lead{font-size:14px;color:var(--ink);margin:4px 0 14px}
+.help .hd{width:8px;height:8px;border-radius:50%;background:var(--th,var(--line2));flex:none;order:-1;margin-right:2px}
+.help summary::before{order:1;margin-left:auto}
+.spane .kv{grid-template-columns:minmax(0,112px) 1fr;gap:8px 14px}
+.spane .db .news{margin:0}
+@media(max-width:640px){
+  .sdlg{flex-direction:column;height:calc(100dvh - 24px - env(safe-area-inset-top))}
+  .spane{display:contents}
+  .spane .dh{order:-1;padding:12px 10px 4px 20px}
+  .spane .dh .pt{display:none}.spane .dh .st{display:inline}
+  .snav{width:auto;padding:0 12px 10px;border-right:0;border-bottom:1px solid var(--line);background:none}
+  .snav h2,.sfoot{display:none}
+  .sn{flex-direction:row;gap:4px;overflow-x:auto;scrollbar-width:none}
+  .sn button{flex:none;height:36px;padding:0 12px 0 4px;gap:7px;font-size:13px}
+  .spane .db{padding:14px 16px calc(20px + env(safe-area-inset-bottom))}
+  .themes button::before,.themes button[data-k=auto]::after{height:48px}
+  .fold{flex-wrap:wrap}.fold .ft{flex:1 1 60%}
+  .hero{flex-wrap:wrap}
+}
 </style>
 </head>
 <body>
@@ -381,7 +461,7 @@ body{background-image:radial-gradient(1000px 360px at 50% -90px,light-dark(color
   <div class="ytm">
   <div class="yth">
     <h2>YouTube</h2>
-    <button class="ib pill" type="button" id="ytTest" title="Set up or test the helper"><i></i><span>YouTube test</span></button>
+    <button class="ib pill" type="button" id="ytTest" title="Set up or test the helper"><i></i><span>Mac helper</span></button>
   </div>
   <div class="ytgo">
     <input class="in" id="ytU" type="url" inputmode="url" autocomplete="off" spellcheck="false" placeholder="Paste a YouTube video or playlist link" aria-label="YouTube link" title="Paste a link">
@@ -511,106 +591,170 @@ body{background-image:radial-gradient(1000px 360px at 50% -90px,light-dark(color
 </main>
 
 <div class="scrim" id="scrim">
-  <div class="dlg" role="dialog" aria-modal="true" aria-labelledby="dlgT">
-    <div class="dh"><h2 id="dlgT">Settings</h2><button class="ib sq" id="close" title="Close" aria-label="Close">✕</button></div>
-    <div class="db">
-      <h3>Look</h3>
-      <div class="set">
-        <div class="qual">
-          <span>Theme</span>
-          <div class="seg" id="segTh" role="group" aria-label="Theme"></div>
-          <p class="hint" id="thhint"></p>
-        </div>
-      </div>
-      <div class="set" style="margin-top:8px">
-        <div class="qual">
-          <span>Window</span>
-          <div class="seg" id="segW" role="group" aria-label="Window size"></div>
-          <p class="hint" id="whint"></p>
-        </div>
-      </div>
-      <h3>Saving</h3>
-      <div class="set">
-        <div class="qual">
-          <span>Folder</span>
-          <button class="ib" id="destB2" title="Choose where files are saved">Choose folder…</button>
-          <button class="lnk" id="destR" title="Save to Downloads again" hidden>Use Downloads</button>
-          <p class="hint" id="destN2"></p>
-        </div>
-        <div class="qual">
-          <span>Name ending</span>
-          <div class="seg" id="seg2" role="group" aria-label="Name ending"></div>
-          <p class="hint" id="nhint"></p>
-        </div>
-      </div>
-      <h3>Version and updates</h3>
-      <div class="set">
-        <div class="vr"><span>Shrink <b id="ver2"></b><small id="updH" role="status">Updates itself when the list is empty.</small></span><button class="ib" id="updC" title="Checks Shrink and the helper">Check for updates</button></div>
-        <div class="vr"><span>Mac helper <b id="helpV"></b><small id="helpH">Checking…</small></span><button class="ib" id="helpB" title="Set up or test the helper">Test</button></div>
-      </div>
-      <p style="margin:14px 0 0"><b id="newsT">What’s new</b></p>
-      <ul class="news" id="newsL"></ul>
-      <h3>How it works</h3>
-      <details class="help"><summary>About Shrink</summary>
-        <p>Drop a PDF, photo or video and Shrink makes a smaller copy straight away. Drop an M4A or other audio file and it becomes an MP3. Your original file is never changed.</p>
-        <p>Nothing is uploaded — all the work happens on this computer. A YouTube link goes only to YouTube. An internet connection is needed to load the PDF, video, MP3 and reading engines.</p>
-        <p>If a file is already as small as it can get, Shrink keeps the original rather than making it bigger.</p>
-      </details>
-      <details class="help"><summary>PDFs</summary>
-        <p><b>Keep text</b> shrinks only the pictures inside the PDF. Text stays selectable and searchable, like Preview's Reduce File Size but with your quality setting. Savings are smaller on PDFs that are mostly text.</p>
-        <p><b>Flatten pages</b> redraws every page as a compressed image. It gives the biggest savings on scans, but text in the new copy can't be selected or searched unless <b>PDF text</b> is set to Searchable.</p>
-        <p><b>Combine &amp; edit pages</b> merges PDFs, reorders, turns or removes pages, and splits them into single pages. <b>Target size</b> aims for a file size.</p>
-      </details>
-      <details class="help"><summary>Searchable PDFs (OCR)</summary>
-        <p>With <b>PDF text</b> set to <b>Searchable</b>, Shrink reads scanned pages and adds an invisible layer of text over them. The page looks the same, but you can search, select and copy the words. Pages that already have text are left alone.</p>
-        <p>It reads printed English. Handwriting, faint scans and pages scanned sideways may come out wrong or be missed. The text layer adds a little to the file size.</p>
-        <p>On a Mac with the Shrink helper, the Mac’s own text recognition does the reading, which is much faster. Elsewhere a built-in reader takes a few seconds a page. Before reading a scan of 15 pages or more, Shrink asks whether to continue. To switch reading off, set <b>PDF text</b> to <b>Leave as is</b>.</p>
-      </details>
-      <details class="help"><summary>Photos</summary>
-        <p>Photos come out as JPEG, WebP or PNG (Images tab › Format), and <b>Resize</b> caps the longest side. Location and camera details are always removed. iPhone HEIC photos open in any browser. In JPEG, transparent areas turn white.</p>
-      </details>
-      <details class="help"><summary>Video, GIF and MP3</summary>
-        <p>Videos come out as H.264 MP4 at up to 30 frames a second, at the <b>Size</b> you pick: Original, 1080p, 720p, 480p, or a target file size in MB. <b>Mute</b> removes the sound. Press <b>Trim</b> on a video in the list to keep just part of it. A long video can take a few minutes.</p>
-        <p>GIFs are silent, 10 frames a second and up to 60 seconds long.</p>
-        <p>Audio files always become MP3. For videos, set <b>Make</b> to <b>MP3 audio</b> to keep just the sound. Song title, artist and artwork are kept when the file has them. Copy-protected files (such as old iTunes .m4p purchases) can't be converted.</p>
-      </details>
-      <details class="help"><summary>YouTube</summary>
-        <p>Open the <b>YouTube</b> tab, choose <b>MP3 audio</b> or <b>MP4 video</b>, paste a link and press the button. MP3s get the title, channel and picture; pick 128, 192 or 320 kbps. Videos come as MP4 at up to the size you pick. A playlist link adds every video in it (up to 200). It works on a Mac that has the small Shrink helper, because a web page can't fetch from YouTube by itself. Press the helper button on the YouTube tab to set it up or check it.</p>
-        <p>The helper runs only on your Mac, starts by itself and keeps itself up to date. YouTube's sound is about 128 to 160 kbps to begin with, so 320 makes a bigger file but not a better one. YouTube's terms don't allow downloading without permission, so use it for your own videos or ones you're allowed to copy.</p>
-      </details>
-      <details class="help"><summary>Quality settings</summary>
-        <div class="kv" id="kv"></div>
-      </details>
+  <div class="dlg sdlg" role="dialog" aria-modal="true" aria-labelledby="dlgT">
+    <div class="snav">
+      <h2 id="dlgT">Settings</h2>
+      <div class="sn" id="snav" role="tablist" aria-orientation="vertical" aria-label="Settings sections"></div>
+      <p class="sfoot"><svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="5" y="11" width="14" height="9" rx="2"/><path d="M8 11V8a4 4 0 0 1 8 0v3"/></svg>Files never leave this computer.</p>
     </div>
-  </div>
-</div>
+    <div class="spane">
+      <div class="dh"><h2><span class="pt" id="paneT">General</span><span class="st">Settings</span></h2><button class="ib sq" id="close" title="Close" aria-label="Close">✕</button></div>
+      <div class="db" id="sdb">
 
-<div class="scrim" id="ytS">
-  <div class="dlg" role="dialog" aria-modal="true" aria-labelledby="ytT">
-    <div class="dh"><h2 id="ytT">YouTube test</h2><button class="ib sq" id="ytX" title="Close" aria-label="Close">✕</button></div>
-    <div class="db" id="ytLive" hidden>
-      <div id="lamps"></div>
-      <p id="ytSum" role="status" style="margin-top:14px"></p>
-      <div class="acts">
-        <button class="save" id="ytRun" title="Test again">Run test again</button>
-        <button class="ib" id="ytUp" title="Fixes most YouTube failures">Update engine</button>
+      <section id="pane-gen" role="tabpanel" aria-labelledby="sn-gen">
+        <h3>Theme</h3>
+        <div class="themes" id="segTh" role="group" aria-label="Theme"></div>
+        <p class="hint" id="thhint" hidden></p>
+        <h3>Window</h3>
+        <div class="set">
+          <div class="qual">
+            <span>Size</span>
+            <div class="seg" id="segW" role="group" aria-label="Window size"></div>
+            <p class="hint" id="whint"></p>
+          </div>
+        </div>
+        <h3>Start over</h3>
+        <div class="set">
+          <div class="qual">
+            <span>Reset settings</span>
+            <button class="ib" id="resetB" title="Asks first">Reset…</button>
+            <p class="hint">Back to how Shrink started. Files and Recent stay.</p>
+          </div>
+        </div>
+      </section>
+
+      <section id="pane-save" role="tabpanel" aria-labelledby="sn-save" hidden>
+        <h3>Where</h3>
+        <div class="set">
+          <div class="fold">
+            <span class="fi" aria-hidden="true"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 7a2 2 0 0 1 2-2h4l2 2h8a2 2 0 0 1 2 2v8a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"/></svg></span>
+            <div class="ft"><small>Files are saved to</small><b id="destN2">Downloads</b></div>
+            <button class="lnk" id="destR" title="Save to Downloads again" hidden>Use Downloads</button>
+            <button class="ib" id="destB2" title="Choose where files are saved">Choose folder…</button>
+          </div>
+          <label class="qual" for="auto2">
+            <span>Save automatically</span>
+            <input type="checkbox" class="sw" id="auto2" role="switch">
+            <p class="hint" id="autoH"></p>
+          </label>
+        </div>
+        <p class="hint" id="destH2" style="margin-top:8px"></p>
+        <h3>Names</h3>
+        <div class="set">
+          <div class="qual">
+            <span>Name ending</span>
+            <div class="seg" id="seg2" role="group" aria-label="Name ending"></div>
+            <p class="hint" id="nhint"></p>
+          </div>
+        </div>
+        <h3>Recent</h3>
+        <div class="set">
+          <div class="qual">
+            <span>Recent list</span>
+            <button class="ib" id="histAll" title="Asks first. Files stay.">Clear…</button>
+            <p class="hint" id="histAllN"></p>
+          </div>
+        </div>
+      </section>
+
+      <section id="pane-helper" role="tabpanel" aria-labelledby="sn-helper" hidden>
+        <div class="hero" id="helpS">
+          <span class="hl2" aria-hidden="true"><i></i></span>
+          <div class="ht"><b><span id="helpT">Mac helper</span> <em id="helpV"></em></b><small id="helpH">Checking…</small></div>
+          <button class="save" id="ytRun" title="Checks each part, about a minute" hidden>Run test</button>
+        </div>
+        <ul class="adds" aria-label="What the helper adds">
+          <li>YouTube to MP3 and MP4</li><li>Fast reading of scans</li><li>Save folder in any browser</li><li>Show in Finder</li><li>Half size window</li>
+        </ul>
+        <div id="ytLive" hidden>
+          <h3>Test</h3>
+          <div class="set lamps" id="lamps"></div>
+          <p id="ytSum" role="status" style="margin-top:12px"></p>
+          <div class="acts" style="margin-top:10px">
+            <button class="ib" id="ytUp" title="Fixes most YouTube failures">Update engine</button>
+          </div>
+        </div>
+        <div id="ytSet" hidden>
+          <h3>Already set up?</h3>
+          <div class="acts" style="margin:0"><a class="save" href="http://127.0.0.1:8130/" id="ytOpen" title="Open the Mac version">Open Shrink on this Mac</a></div>
+          <h3>First time, once</h3>
+          <ol>
+            <li>Open <b>Terminal</b> (press ⌘ Space, type Terminal).</li>
+            <li>Paste this line and press Return:</li>
+          </ol>
+          <code class="cmd" id="ytCmd">curl -fsSL https://voodoovid.github.io/Shrink/helper.sh | bash</code>
+          <button class="ib" id="ytCopy" title="Copy this line">Copy line</button>
+          <ol start="3" style="margin-top:14px">
+            <li>In about a minute Shrink opens and tests itself, green or red.</li>
+            <li>In Safari, choose <b>File › Add to Dock</b>. Use that icon from then on.</li>
+          </ol>
+        </div>
+      </section>
+
+      <section id="pane-upd" role="tabpanel" aria-labelledby="sn-upd" hidden>
+        <div class="hero">
+          <span class="mark big" aria-hidden="true"><svg width="24" height="24" viewBox="0 0 20 20"><path d="M3 3l4.5 4.5M7.5 3.5v4h-4M17 17l-4.5-4.5M12.5 16.5v-4h4" stroke="#fff" stroke-width="2.2" fill="none" stroke-linecap="round" stroke-linejoin="round"/></svg></span>
+          <div class="ht"><b>Shrink Studio <span id="ver2"></span></b><small id="updH" role="status">Updates itself when the list is empty.</small></div>
+          <button class="save" id="updNow" title="Reloads Shrink. Clears the list." hidden>Update now</button>
+          <button class="ib" id="updC" title="Checks Shrink and the helper">Check for updates</button>
+        </div>
+        <div class="set" id="helpU" style="margin-top:8px" hidden>
+          <div class="vr"><span>Mac helper <b id="helpV2"></b><small>Keeps itself and the YouTube engine up to date.</small></span></div>
+        </div>
+        <h3 id="newsT">What’s new</h3>
+        <ul class="news" id="newsL"></ul>
+        <details class="help" style="margin-top:16px"><summary>Earlier versions</summary>
+          <div class="kv" id="oldL"></div>
+        </details>
+      </section>
+
+      <section id="pane-help" role="tabpanel" aria-labelledby="sn-help" hidden>
+        <p class="lead">Drop a file and Shrink makes a smaller copy. The original is never changed, and nothing is uploaded.</p>
+        <details class="help" data-t="pdf" style="--th:#d9480f"><summary><i class="hd"></i>PDF</summary>
+          <div class="kv">
+            <b>Keep text</b><span>Shrinks only the pictures. Text stays selectable. Saves less on PDFs that are mostly text.</span>
+            <b>Flatten pages</b><span>Turns each page into a picture. Smallest for scans. Text can’t be selected unless PDF text is Searchable.</span>
+            <b>Searchable</b><span>Reads scanned pages and adds invisible text, so you can search and copy. Printed English only. Asks first at 15 pages or more. Much faster with the Mac helper.</span>
+            <b>Target size</b><span>Lowers quality until the PDF fits the size you type.</span>
+            <b>Combine &amp; edit</b><span>Merge PDFs, reorder, turn or remove pages, or split into single pages.</span>
+          </div>
+        </details>
+        <details class="help" data-t="img" style="--th:#2563eb"><summary><i class="hd"></i>Images</summary>
+          <div class="kv">
+            <b>Format</b><span>JPEG, WebP or PNG. iPhone HEIC photos work too. In JPEG, see-through areas turn white.</span>
+            <b>Resize</b><span>Caps the longest side.</span>
+            <b>Privacy</b><span>Location and camera details are always removed.</span>
+          </div>
+        </details>
+        <details class="help" data-t="vid" style="--th:#7c3aed"><summary><i class="hd"></i>Video &amp; audio</summary>
+          <div class="kv">
+            <b>MP4 video</b><span>H.264, up to 30 frames a second, at the Size you pick. Mute removes the sound. A long video can take a few minutes.</span>
+            <b>Trim</b><span>Press Trim on a video in the list to keep just part of it.</span>
+            <b>GIF</b><span>Silent, 10 frames a second, up to 60 seconds.</span>
+            <b>MP3 audio</b><span>Audio files always become MP3. Title, artist and artwork are kept. Copy-protected files (old iTunes .m4p) can’t be converted.</span>
+          </div>
+        </details>
+        <details class="help" data-t="yt" style="--th:#e11d48"><summary><i class="hd"></i>YouTube</summary>
+          <div class="kv">
+            <b>How</b><span>Pick MP3 or MP4, paste a link, press the button. A playlist link adds every video, up to 200.</span>
+            <b>Needs</b><span>The Mac helper, because a web page can’t fetch from YouTube by itself. See Settings › Mac helper.</span>
+            <b>Quality</b><span>YouTube’s sound is about 128 to 160 kbps, so 320 is bigger but not better.</span>
+            <b>Fair use</b><span>YouTube’s terms don’t allow downloading without permission. Use it for your own videos or ones you may copy.</span>
+          </div>
+        </details>
+        <details class="help"><summary><i class="hd"></i>What Quality means</summary>
+          <div class="kv" id="kv"></div>
+        </details>
+        <details class="help"><summary><i class="hd"></i>Good to know</summary>
+          <div class="kv">
+            <b>Already small</b><span>If a file can’t get smaller, Shrink keeps the original instead of making it bigger.</span>
+            <b>Internet</b><span>Needed once to load the PDF, video and reading engines. A YouTube link goes only to YouTube.</span>
+            <b>One file</b><span>Right-click a file in the list to give it its own size or quality.</span>
+          </div>
+        </details>
+      </section>
+
       </div>
-    </div>
-    <div class="db" id="ytSet" hidden>
-      <p>YouTube links need the small Shrink helper on your Mac. You only do this once.</p>
-      <h3>Already set up?</h3>
-      <div class="acts" style="margin:0"><a class="save" href="http://127.0.0.1:8130/" id="ytOpen" title="Open the Mac version">Open Shrink on this Mac</a></div>
-      <h3>First time</h3>
-      <ol>
-        <li>Open <b>Terminal</b> on your Mac (press ⌘ Space and type Terminal).</li>
-        <li>Paste this line and press Return:</li>
-      </ol>
-      <code class="cmd" id="ytCmd">curl -fsSL https://voodoovid.github.io/Shrink/helper.sh | bash</code>
-      <button class="ib" id="ytCopy" title="Copy this line">Copy line</button>
-      <ol start="3" style="margin-top:14px">
-        <li>In about a minute Shrink opens in your browser and tests itself, green or red.</li>
-        <li>In Safari, choose <b>File › Add to Dock</b>. Use that icon from then on.</li>
-      </ol>
     </div>
   </div>
 </div>
@@ -671,9 +815,12 @@ body{background-image:radial-gradient(1000px 360px at 50% -90px,light-dark(color
 <script src="https://cdnjs.cloudflare.com/ajax/libs/pdf-lib/1.17.1/pdf-lib.min.js"></script>
 <script>
 {
-const VERSION = '2.11';
+const VERSION = '2.12';
 // what changed in this version, in plain words: shown after an update and in Settings (version.json carries the same list for the "ready" notice)
-const NOTES = ['Shrink is now called Shrink Studio', 'Half size in the online version now offers to open the Mac version, which can resize the window'];
+const NOTES = ['Settings rebuilt in five sections: General, Saving, Mac helper, Updates and Help', 'The helper test now lives in Settings › Mac helper', 'New in Settings: a Save automatically switch, Clear Recent, and Reset settings'];
+// earlier versions, one line each: shown in Settings › Updates
+const OLDER = [['2.11', 'Renamed Shrink Studio'], ['2.10', 'Half size works again'], ['2.9', 'Colour: each tab has its own'], ['2.8', 'Half size only touches Shrink’s own window'], ['2.7', 'Short hover tips under the pointer'], ['2.6', 'Right-click a file to change its size'],
+  ['2.5', 'Half size window'], ['2.4', 'Much faster reading of scanned PDFs on a Mac'], ['2.3', 'Show in Finder'], ['2.2', 'New look, in light and dark'], ['2.1', 'YouTube video and playlists'], ['2.0', 'Combine and edit PDF pages; photo formats']];
 const P = {
   small:    {label:'Smallest', dpi:96,  q:.55, edge:1600, pdfEdge:1200, mp3:128, hint:{pdf:'Smallest PDF. Fine for email and screens.', img:'Smallest photo, up to 1600 px.', vid:'Smallest MP3. Fine for speech.'}},
   balanced: {label:'Balanced', dpi:144, q:.70, edge:2400, pdfEdge:1800, mp3:192, hint:{pdf:'A good mix of size and sharpness.', img:'A good mix, up to 2400 px.', vid:'Good for music.'}},
@@ -683,6 +830,7 @@ const P = {
 // v1.5: videos are always made 1080p (1920×1080 or smaller) H.264 MP4 — plays smoothly on tablets like the Fire
 // v2.7: short hover tips in a larger font under the pointer; every setting's description is about its own tab
 // v2.6: right-click a file to give it its own size or quality (it.ov holds one file's own choices)
+// v2.12: Settings rebuilt as five panes (General, Saving, Mac helper, Updates, Help); the helper test moved into it
 // v2.11: renamed Shrink Studio (title, header, app name); Half size on the online page offers the Mac version (127.0.0.1:8130)
 // v2.10: Half size works again (helper 1.7): helper 1.6's window script couldn't run, because it used an AppleScript word as a name
 // v2.9: colour — one hue per tab for the main action, drop area, selected tab and a wash at the top
@@ -838,7 +986,7 @@ async function checkUpdate(force) {
     if (!r.ok) return 'off';
     const j = await r.json(), v = String(j.version || '');
     if (!/^\d+(\.\d+)*$/.test(v) || !newer(v, VERSION)) return 'same';
-    latest = v;
+    latest = v; drawUpd();
     // nothing in the list: update straight away (a note then says what changed); otherwise ask, so no work is lost
     if (force !== true && !items.length && !busy && !bpages.length) { goLatest(); return 'new'; }
     if (force === true || snoozed !== v) {
@@ -872,7 +1020,8 @@ try {
 } catch (e) {}
 $('newsT').textContent = 'What’s new in ' + VERSION;
 $('newsL').replaceChildren(...NOTES.map(t => Object.assign(document.createElement('li'), {textContent: t})));
-$('kv').innerHTML = Object.values(P).map(p => `<b>${p.label}</b><span>${p.dpi} dpi pages · photos up to ${p.edge} px · JPEG ${Math.round(p.q*100)}% · MP3 ${p.mp3} kbps</span>`).join('') + '<b>Videos</b><span>Set on the Video &amp; audio tab: size, sound and trim</span>';
+$('oldL').innerHTML = OLDER.map(([v, t]) => `<b>${v}</b><span>${t}</span>`).join('');
+$('kv').innerHTML = Object.values(P).map(p => `<b>${p.label}</b><span>PDF pages ${p.dpi} dpi · photos up to ${p.edge} px · JPEG ${Math.round(p.q*100)}% · MP3 ${p.mp3} kbps</span>`).join('');
 
 function drawSeg() { // on the Video & audio tab this is the MP3 quality: three bitrates (1080p and Balanced are both 192)
   const v = tab === 'vid', t = P.small.hint[tab] ? tab : 'pdf', cur = v && preset === 'hd' ? 'balanced' : preset;
@@ -1710,10 +1859,12 @@ function done(it, blob, ext) {
 // ---------- YouTube to MP3: the Shrink helper on this Mac does the fetching ----------
 const LOCAL = ['127.0.0.1', 'localhost'].includes(location.hostname) && location.port === '8130';
 const api = (what, q) => fetch('/api/' + what + '?' + new URLSearchParams(q || {}), {headers: {'X-Shrink': '1'}, cache: 'no-store'});
-const NOHELP = 'The Shrink helper isn’t answering — press YouTube test';
+const NOHELP = 'The Shrink helper isn’t answering. Open Settings › Mac helper.';
 async function ask(what, q) {
   let r; try { r = await api(what, q); } catch (e) { throw vErr(NOHELP); }
-  return r.json();
+  const j = await r.json();
+  if (j && typeof j.error === 'string') j.error = j.error.replace('Open the YouTube test and press', 'Open Settings › Mac helper and press'); // the test moved into Settings
+  return j;
 }
 function ytUrl(t) {
   t = String(t).trim();
@@ -1828,18 +1979,15 @@ $('yt').onsubmit = async e => { e.preventDefault(); if (await addLink($('ytU').v
 // a pasted link only fills the box: nothing starts until the button is pressed
 $('ytU').addEventListener('input', () => ytSay(ytId($('ytU').value) ? 'Press ' + $('ytGo').textContent + ' to start.' : YT0));
 
-// the green/red YouTube test (or the setup steps, when the helper isn't here)
+// the green/red helper test, in Settings › Mac helper (or the setup steps, when the helper isn't here)
 const TESTS = [['hello', 'Shrink helper'], ['engine', 'YouTube engine'], ['mp3', 'MP3 maker'], ['youtube', 'YouTube connection'], ['full', 'Real video to MP3'], ['ocr', 'Mac text reader (for scanned PDFs)']];
 let testing = false;
-function openYt() {
-  $('ytT').textContent = LOCAL ? 'YouTube test' : 'Set up YouTube to MP3';
-  $('ytLive').hidden = !LOCAL; $('ytSet').hidden = LOCAL;
-  $('ytS').classList.add('on'); $('ytX').focus();
-  if (LOCAL) runTests();
-}
+const drawLamps = () => { $('lamps').innerHTML = TESTS.map(([k, n]) => `<div class="lamp" id="t-${k}"><i></i><b>${n}</b><span>Not tested yet</span></div>`).join(''); };
+drawLamps(); $('ytSum').textContent = 'Run test checks each part. It takes about a minute.';
+function openYt() { openSet('helper'); if (LOCAL) runTests(); }
 async function runTests() {
   if (testing) return; testing = true; $('ytRun').disabled = $('ytUp').disabled = true;
-  $('lamps').innerHTML = TESTS.map(([k, n]) => `<div class="lamp" id="t-${k}"><i></i><b>${n}</b><span>Waiting…</span></div>`).join('');
+  drawLamps(); for (const l of $('lamps').children) l.querySelector('span').textContent = 'Waiting…';
   $('ytSum').textContent = 'Testing…';
   let good = 0, ocrOk = null;
   for (const [k] of TESTS) {
@@ -1870,11 +2018,6 @@ $('ytCopy').onclick = async () => {
   catch (e) { getSelection().selectAllChildren($('ytCmd')); $('ytCopy').textContent = 'Press ⌘C to copy'; }
   setTimeout(() => { $('ytCopy').textContent = 'Copy line'; }, 2500);
 };
-const closeYt = () => $('ytS').classList.remove('on');
-$('ytX').onclick = closeYt;
-$('ytS').onclick = e => { if (e.target === $('ytS')) closeYt(); };
-document.addEventListener('keydown', e => { if (e.key === 'Escape') closeYt(); });
-if (LOCAL && new URLSearchParams(location.search).get('test')) { setTab('yt'); openYt(); }
 
 function fail(it, msg) { if (it.pbtn) it.pbtn.hidden = true; it.row.classList.add('bad'); it.meta.className = 'meta err'; it.meta.textContent = msg; it.bar.parentNode.style.display = 'none'; it.btn.style.display = 'none'; it.failed = true; counts(); }
 
@@ -1982,6 +2125,10 @@ async function openSaved(r) {
 }
 function hDelete(keys) { hSave(hLoad().filter(r => !keys.has(hKey(r)))); drawHist(); }
 const hAll = () => { hSel.clear(); hDelete(new Set(hMine().map(hKey))); };
+function drawHistAll() { const n = hLoad().length; $('histAllN').textContent = n ? n + (n === 1 ? ' file' : ' files') + ' remembered on this computer.' : 'Empty.'; $('histAll').disabled = !n; }
+$('histAll').onclick = async () => { const n = hLoad().length;
+  if (!await askUser('Clear the Recent list?', `Forgets all ${n} on every tab. The saved files stay where they are.`, 'Clear', 'Cancel')) return;
+  hSel.clear(); hSave([]); drawHist(); drawHistAll(); };
 const hSelect = on => { hMode = on; if (!on) hSel.clear(); $('hist').open = true; drawHist(); };
 $('histS').onclick = e => { e.preventDefault(); hSelect(!hMode); };
 $('histD').onclick = e => { e.preventDefault(); hMode = false; hDelete(new Set(hSel)); };
@@ -2073,9 +2220,10 @@ const idb = (mode, fn) => new Promise((ok, no) => {
 function drawDest() {
   const on = destKind !== 'dl';
   $('destN').textContent = on ? destName : 'Downloads';
-  $('destN2').textContent = on ? 'Saving to ' + destName : 'Saving to your Downloads folder.';
-  $('destR').hidden = !on; $('autoL').hidden = !on; $('auto').checked = auto;
-  $('destH').textContent = !LOCAL && !canFs ? 'This browser always saves to Downloads. To pick a folder, use Chrome, or open Shrink on this Mac (Settings › Mac helper).' : '';
+  $('destN2').textContent = on ? destName : 'Downloads';
+  $('destR').hidden = !on; $('autoL').hidden = !on; $('auto').checked = $('auto2').checked = auto;
+  $('auto2').disabled = !on; $('autoH').textContent = !on ? 'Choose a folder first.' : auto ? 'Each file is saved as it finishes.' : 'You press Save on each file.';
+  $('destH').textContent = $('destH2').textContent = !LOCAL && !canFs ? 'This browser always saves to Downloads. To pick a folder, use Chrome, or open Shrink on this Mac (Settings › Mac helper).' : '';
   $('destB').hidden = $('destB2').hidden = !LOCAL && !canFs;
 }
 async function loadDest() {
@@ -2086,21 +2234,22 @@ async function loadDest() {
   drawDest();
 }
 async function chooseDest() {
+  const say = t => { say($('destH2').textContent = t); };
   try {
     if (LOCAL) {
       const v = await ask('hello');
-      if (newer('1.1', String(v.helper || '0'))) { $('destH').textContent = 'The Shrink helper is updating itself. Try again in a minute.'; return; }
-      $('destH').textContent = 'Choose a folder in the window that opens (it may be behind this one).';
+      if (newer('1.1', String(v.helper || '0'))) { say('The Shrink helper is updating itself. Try again in a minute.'); return; }
+      say('Choose a folder in the window that opens (it may be behind this one).');
       const r = await ask('pickdir');
-      $('destH').textContent = '';
-      if (r.error) { $('destH').textContent = r.error; return; }
+      say('');
+      if (r.error) { say(r.error); return; }
       if (r.path) { destKind = 'helper'; destName = r.name; }
     } else if (canFs) {
       const h = await showDirectoryPicker({id: 'shrink', mode: 'readwrite', startIn: 'downloads'});
       await idb('readwrite', st => st.put(h, 'dir'));
       destKind = 'fs'; destDir = h; destName = h.name;
     }
-  } catch (e) { if (e && e.name !== 'AbortError') { console.error(e); $('destH').textContent = 'Couldn’t use that folder.'; return; } }
+  } catch (e) { if (e && e.name !== 'AbortError') { console.error(e); say('Couldn’t use that folder.'); return; } }
   drawDest();
 }
 async function resetDest() {
@@ -2109,7 +2258,7 @@ async function resetDest() {
 }
 $('destB').onclick = $('destB2').onclick = chooseDest;
 $('destR').onclick = resetDest;
-$('auto').onchange = () => { auto = $('auto').checked; try { localStorage.setItem('shrink.auto', auto ? '1' : '0'); } catch (e) {} };
+$('auto').onchange = $('auto2').onchange = e => { auto = e.target.checked; keep('shrink.auto', auto ? '1' : '0'); drawDest(); };
 loadDest();
 
 async function saveFs(it, quiet) {
@@ -2186,12 +2335,51 @@ pick.onchange = () => { addFiles([...pick.files], editing()); pick.value = ''; }
   document.documentElement.addEventListener('mouseleave', hide);
 }
 
-// settings / about pop-up
+// settings: five panes (General, Saving, Mac helper, Updates, Help), one showing at a time
 const scrim = $('scrim');
-$('gear').onclick = () => { scrim.classList.add('on'); $('close').focus(); helperState(); };
-$('close').onclick = () => scrim.classList.remove('on');
-scrim.onclick = e => { if (e.target === scrim) scrim.classList.remove('on'); };
-document.addEventListener('keydown', e => { if (e.key === 'Escape') scrim.classList.remove('on'); });
+const PANES = {
+  gen:    {label: 'General', icon: '<path d="M4 7h9M17 7h3M4 17h3M11 17h9"/><circle cx="15" cy="7" r="2"/><circle cx="9" cy="17" r="2"/>'},
+  save:   {label: 'Saving', icon: '<path d="M3 7a2 2 0 0 1 2-2h4l2 2h8a2 2 0 0 1 2 2v8a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"/>'},
+  helper: {label: 'Mac helper', icon: '<rect x="4" y="5" width="16" height="11" rx="2"/><path d="M2 20h20"/>'},
+  upd:    {label: 'Updates', icon: '<path d="M20 11a8 8 0 0 0-14.3-4.5L4 8.5M4 4v4.5h4.5M4 13a8 8 0 0 0 14.3 4.5l1.7-2M20 20v-4.5h-4.5"/>'},
+  help:   {label: 'Help', icon: '<circle cx="12" cy="12" r="9"/><path d="M9.6 9.3a2.5 2.5 0 1 1 3.6 2.3c-.8.5-1.2 1-1.2 1.9M12 17h.01"/>'}
+};
+let pane = 'gen';
+$('snav').innerHTML = Object.entries(PANES).map(([k, p]) =>
+  `<button role="tab" id="sn-${k}" data-k="${k}" aria-controls="pane-${k}"><i class="ic"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${p.icon}</svg></i><span>${p.label}</span><i class="dot"></i></button>`).join('');
+function setPane(k, focus) {
+  pane = k; $('paneT').textContent = PANES[k].label;
+  for (const b of $('snav').children) { const on = b.dataset.k === k; b.setAttribute('aria-selected', on); b.tabIndex = on ? 0 : -1; $('pane-' + b.dataset.k).hidden = !on; if (on) { if (focus) b.focus(); b.scrollIntoView({block: 'nearest', inline: 'nearest'}); } }
+  $('sdb').scrollTop = 0;
+  if (k === 'help') for (const d of $('pane-help').querySelectorAll('details')) d.open = d.dataset.t === tab; // this tab's help is already open
+  if (k === 'save') drawHistAll();
+}
+function openSet(k) { setPane(typeof k === 'string' && PANES[k] ? k : pane); scrim.classList.add('on'); $('sn-' + pane).focus(); helperState(); drawUpd(); }
+const closeSet = () => scrim.classList.remove('on');
+$('snav').addEventListener('click', e => { const b = e.target.closest('button'); if (b) setPane(b.dataset.k); });
+$('snav').addEventListener('keydown', e => {
+  const ks = Object.keys(PANES), i = ks.indexOf(pane);
+  const j = /^Arrow(Down|Right)$/.test(e.key) ? i + 1 : /^Arrow(Up|Left)$/.test(e.key) ? i - 1 : e.key === 'Home' ? 0 : e.key === 'End' ? ks.length - 1 : null;
+  if (j === null) return; e.preventDefault(); setPane(ks[(j + ks.length) % ks.length], true);
+});
+$('gear').onclick = openSet;
+$('close').onclick = closeSet;
+scrim.onclick = e => { if (e.target === scrim) closeSet(); };
+document.addEventListener('keydown', e => { if (e.key === 'Escape' && !$('askS').classList.contains('on')) closeSet(); });
+// Updates pane: a waiting version gets its own button, and a dot beside Updates
+function drawUpd() {
+  const has = !!latest && newer(latest, VERSION);
+  $('updNow').hidden = !has; $('sn-upd').querySelector('.dot').className = 'dot' + (has ? ' new' : '');
+  if (has) $('updH').textContent = 'Shrink ' + latest + ' is ready to install.';
+}
+$('updNow').onclick = goLatest;
+// back to how Shrink started: every remembered choice goes, the Recent list stays
+$('resetB').onclick = async () => {
+  if (!await askUser('Reset all settings?', 'Theme, window, save folder, name ending and every tab’s options go back to how Shrink started. Recent stays.' + (items.length ? ' The list on screen is cleared.' : ''), 'Reset', 'Cancel')) return;
+  await resetDest();
+  try { for (const k of Object.keys(localStorage)) if (k.startsWith('shrink.') && k !== HKEY && k !== 'shrink.seen') localStorage.removeItem(k); } catch (e) {}
+  location.reload();
+};
 
 // theme: follow the device, or always light or dark
 const THEMES = {auto: {label: 'Auto', hint: 'Matches this device.'}, light: {label: 'Light', hint: 'Always light.'}, dark: {label: 'Dark', hint: 'Always dark.'}};
@@ -2281,13 +2469,16 @@ drawWin();
 
 // the Mac helper: is it here, and which version (shown on the YouTube tab and in Settings)
 async function helperState(note) {
-  const set = (cls, pill, v, line) => { $('ytTest').className = 'ib pill ' + cls; $('ytTest').querySelector('span').textContent = pill; $('helpV').textContent = v; $('helpH').textContent = line; };
-  if (!LOCAL) { $('helpB').textContent = 'Set up'; return set('', 'Set up helper', '', 'Not used on this page. It’s only needed for YouTube.'); }
-  try { const r = await ask('hello'); if (!r.helper) throw 0; set('ok', 'Helper ready', r.helper, 'Running on this Mac.' + (typeof note === 'string' ? note : ' It keeps itself up to date.')); }
-  catch (e) { set('no', 'Helper not answering', '', 'Not answering. Press Test to see what’s wrong.'); }
+  const set = (cls, pill, title, v, line) => { $('ytTest').className = 'ib pill ' + cls; $('ytTest').querySelector('span').textContent = pill;
+    $('helpS').className = 'hero ' + cls; $('sn-helper').querySelector('.dot').className = 'dot ' + cls;
+    $('helpT').textContent = title; $('helpV').textContent = $('helpV2').textContent = v; $('helpH').textContent = line; $('helpU').hidden = !v; };
+  $('ytLive').hidden = $('ytRun').hidden = !LOCAL; $('ytSet').hidden = LOCAL;
+  if (!LOCAL) return set('', 'Set up helper', 'Not on this page', '', 'A small program for your Mac. Only YouTube needs it.');
+  try { const r = await ask('hello'); if (!r.helper) throw 0; set('ok', 'Helper ready', 'Running', r.helper, 'On this Mac.' + (typeof note === 'string' ? note : ' Keeps itself up to date.')); }
+  catch (e) { set('no', 'Helper not answering', 'Not answering', '', 'Press Run test to see what’s wrong.'); }
 }
-$('helpB').onclick = () => { scrim.classList.remove('on'); openYt(); };
 helperState();
+if (LOCAL && new URLSearchParams(location.search).get('test')) { setTab('yt'); openYt(); }
 window.shrinkReady = true;
 
 }
