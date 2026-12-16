@@ -9,7 +9,7 @@ from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from pathlib import Path
 from urllib.parse import parse_qs, urlsplit
 
-HELPER_VERSION = '1.0'
+HELPER_VERSION = '1.1'
 PORT = 8130
 SITE = os.environ.get('SHRINK_SITE', 'https://voodoovid.github.io/Shrink/')
 APP = Path(os.environ.get('SHRINK_HOME', Path.home() / 'ShrinkHelper'))
@@ -296,6 +296,54 @@ def caretaker():
         time.sleep(600)
 
 
+# ---------- saving into a folder the user picks (any browser can use this) ----------
+SETTINGS = APP / 'settings.json'
+
+
+def settings():
+    try: return json.loads(SETTINGS.read_text())
+    except Exception: return {}
+
+
+def save_dir():
+    d = settings().get('save_dir')
+    return Path(d) if d and Path(d).is_dir() else None
+
+
+def pick_dir(reset=False):
+    s = settings()
+    if reset: s.pop('save_dir', None)
+    else:
+        start = save_dir() or Path.home() / 'Downloads'
+        script = ('activate\n'
+                  f'POSIX path of (choose folder with prompt "Where should Shrink save files?" default location POSIX file {json.dumps(str(start))})')
+        r = subprocess.run(['osascript', '-e', script], capture_output=True, text=True, timeout=600)
+        if r.returncode: return {}  # cancelled
+        s['save_dir'] = r.stdout.strip().rstrip('/') or '/'
+    SETTINGS.write_text(json.dumps(s))
+    return dir_info()
+
+
+def dir_info():
+    d = save_dir()
+    return {'path': str(d), 'name': d.name or str(d)} if d else {}
+
+
+def clean_name(name):
+    name = re.sub(r'[\x00-\x1f/\\:]+', '-', name).strip().lstrip('.')[:200]
+    return name or 'Shrink file'
+
+
+def unique(d, name):
+    p = d / name
+    stem, ext = os.path.splitext(name)
+    n = 2
+    while p.exists():
+        p = d / f'{stem} {n}{ext}'
+        n += 1
+    return p
+
+
 # ---------- the local web server ----------
 class H(BaseHTTPRequestHandler):
     protocol_version = 'HTTP/1.1'
@@ -316,6 +364,39 @@ class H(BaseHTTPRequestHandler):
         try: self.route()
         except (BrokenPipeError, ConnectionResetError): pass
 
+    def do_POST(self):
+        try: self.route_post()
+        except (BrokenPipeError, ConnectionResetError): pass
+
+    def route_post(self):
+        port = self.server.server_address[1]
+        if self.headers.get('Host') not in (f'127.0.0.1:{port}', f'localhost:{port}'): return self.send(403, {'error': 'This computer only'})
+        if self.headers.get('X-Shrink') != '1': return self.send(403, {'error': 'Shrink only'})
+        u = urlsplit(self.path)
+        q = {k: x[0] for k, x in parse_qs(u.query).items()}
+        if u.path != '/api/save': return self.send(404, {'error': 'Not found'})
+        d = save_dir()
+        if not d: return self.send(400, {'error': 'Choose a folder first'})
+        try: left = int(self.headers.get('Content-Length', ''))
+        except ValueError: return self.send(411, {'error': 'No file was sent'})
+        dest = unique(d, clean_name(q.get('name', '')))
+        part = dest.with_name('.' + dest.name + '.part')
+        try:
+            with open(part, 'wb') as f:
+                while left > 0:
+                    chunk = self.rfile.read(min(left, 1 << 20))
+                    if not chunk: raise ConnectionError('cut off')
+                    f.write(chunk)
+                    left -= len(chunk)
+            dest = unique(d, dest.name)  # in case another save took the name meanwhile
+            part.replace(dest)
+        except Exception as e:
+            part.unlink(missing_ok=True)
+            print('save:', e, file=sys.stderr, flush=True)
+            self.close_connection = True
+            return self.send(500, {'error': 'Couldn’t save into ' + d.name})
+        return self.send(200, {'name': dest.name})
+
     def route(self):
         port = self.server.server_address[1]
         if self.headers.get('Host') not in (f'127.0.0.1:{port}', f'localhost:{port}'): return self.send(403, {'error': 'This computer only'})
@@ -332,6 +413,11 @@ class H(BaseHTTPRequestHandler):
         if self.headers.get('X-Shrink') != '1': return self.send(403, {'error': 'Shrink only'})
         what = u.path[5:]
         if what == 'hello': return self.send(200, {'helper': HELPER_VERSION})
+        if what == 'savedir': return self.send(200, dir_info())
+        if what == 'pickdir':
+            try: return self.send(200, pick_dir(q.get('reset') == '1'))
+            except subprocess.TimeoutExpired: return self.send(200, {})
+            except Exception as e: return self.send(200, {'error': 'Couldn’t open the folder picker: ' + str(e)[:120]})
         if what == 'test':
             ok, txt = test(q.get('name', ''))
             return self.send(200, {'ok': ok, 'text': txt})
