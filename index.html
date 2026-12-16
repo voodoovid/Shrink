@@ -82,6 +82,8 @@ header h1{font-size:16px;letter-spacing:-.02em}
 .tabs button:focus-visible{outline-offset:-4px;border-radius:10px}
 .tabs svg{flex:none;opacity:.85}
 .tabs .sm{display:none}
+#winB.on{color:var(--ink)}#winB.on .wi{fill:currentColor}
+@media(pointer:coarse),(max-width:640px){#winB{display:none}}
 .tabs b{min-width:18px;height:18px;padding:0 5px;border-radius:99px;background:var(--acc);color:var(--card);font-size:11px;line-height:18px;font-weight:600}
 @media(max-width:640px){
   header{flex-wrap:wrap;height:auto;gap:0 8px}
@@ -280,6 +282,12 @@ footer{display:flex;justify-content:space-between;gap:6px 12px;flex-wrap:wrap;pa
 .lamp b{font-weight:500}
 .lamp span{grid-column:2;font-size:13px;color:var(--mut);overflow-wrap:anywhere}
 .cmd{display:block;padding:12px 14px;border-radius:var(--r1);background:var(--panel);font:12px/1.5 ui-monospace,Menlo,monospace;overflow-wrap:anywhere;user-select:all;-webkit-user-select:all;margin:0 0 10px}
+.dlg.wide{width:min(880px,100%)}
+.pv{display:grid;place-items:center;min-height:120px;border-radius:var(--r1);background:var(--panel);overflow:hidden}
+.pv img,.pv video{display:block;max-width:100%;max-height:62dvh}
+.pv.image{background:repeating-conic-gradient(var(--panel) 0 25%,var(--card) 0 50%) 0 0/16px 16px}
+.pv iframe{display:block;width:100%;height:64dvh;border:0;background:#fff}
+.pv audio{width:calc(100% - 32px);margin:28px 16px}
 .trimv{width:100%;max-height:46dvh;border-radius:var(--r1);background:#000;display:block}
 .tr{display:grid;grid-template-columns:auto 1fr auto;gap:8px 10px;align-items:center;margin-top:14px}
 .tr label{font-size:13px;font-weight:500;color:var(--mut);width:40px}
@@ -299,6 +307,7 @@ footer{display:flex;justify-content:space-between;gap:6px 12px;flex-wrap:wrap;pa
     <h1>Shrink</h1>
   </div>
   <div class="tabs" id="tabs" role="tablist" aria-label="What to work on"></div>
+  <button class="ib sq bare" id="winB" aria-label="Compact window"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="4" width="18" height="16" rx="2.5"/><rect class="wi" x="3" y="4" width="10" height="9" rx="2.5"/></svg></button>
   <button class="ib sq bare" id="gear" title="Settings and about — theme, save folder, updates and how things work" aria-label="Settings"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.7 1.7 0 0 0 .3 1.8l.1.1a2 2 0 1 1-2.8 2.8l-.1-.1a1.7 1.7 0 0 0-1.8-.3 1.7 1.7 0 0 0-1 1.5V21a2 2 0 1 1-4 0v-.1a1.7 1.7 0 0 0-1.1-1.5 1.7 1.7 0 0 0-1.8.3l-.1.1a2 2 0 1 1-2.8-2.8l.1-.1a1.7 1.7 0 0 0 .3-1.8 1.7 1.7 0 0 0-1.5-1H3a2 2 0 1 1 0-4h.1a1.7 1.7 0 0 0 1.5-1.1 1.7 1.7 0 0 0-.3-1.8l-.1-.1a2 2 0 1 1 2.8-2.8l.1.1a1.7 1.7 0 0 0 1.8.3H9a1.7 1.7 0 0 0 1-1.5V3a2 2 0 1 1 4 0v.1a1.7 1.7 0 0 0 1 1.5 1.7 1.7 0 0 0 1.8-.3l.1-.1a2 2 0 1 1 2.8 2.8l-.1.1a1.7 1.7 0 0 0-.3 1.8V9a1.7 1.7 0 0 0 1.5 1H21a2 2 0 1 1 0 4h-.1a1.7 1.7 0 0 0-1.5 1z"/></svg></button>
 </header>
 </div></div>
@@ -422,8 +431,8 @@ footer{display:flex;justify-content:space-between;gap:6px 12px;flex-wrap:wrap;pa
 <div class="sec tools" id="tools">
   <h2 id="sum">Results</h2>
   <div>
-    <button class="ib" id="clear" title="Remove every file from this list (your originals are untouched)">Clear list</button>
-    <button class="save" id="saveAll" title="Save every finished file, one after another">Save all</button>
+    <button class="ib" id="clear" title="Remove this tab’s files from the list (your originals are untouched)">Clear list</button>
+    <button class="save" id="saveAll" title="Save every finished file on this tab, one after another">Save all</button>
   </div>
 </div>
 <div class="list" id="list" aria-live="polite"></div>
@@ -433,7 +442,7 @@ footer{display:flex;justify-content:space-between;gap:6px 12px;flex-wrap:wrap;pa
     <div class="ha">
       <button type="button" class="lnk red" id="histD" hidden title="Delete the ticked items from this list">Delete selected</button>
       <button type="button" class="lnk" id="histS" title="Tick several items to delete them together">Select</button>
-      <button type="button" class="lnk" id="histX" title="Delete every item from this list (your files are untouched)">Delete all</button>
+      <button type="button" class="lnk" id="histX" title="Delete every item from this tab’s Recent list (your files are untouched)">Delete all</button>
     </div>
   </summary>
   <div class="hl" id="histL"></div>
@@ -462,6 +471,13 @@ footer{display:flex;justify-content:space-between;gap:6px 12px;flex-wrap:wrap;pa
           <span>Theme</span>
           <div class="seg" id="segTh" role="group" aria-label="Theme"></div>
           <p class="hint" id="thhint"></p>
+        </div>
+      </div>
+      <div class="set" style="margin-top:8px">
+        <div class="qual">
+          <span>Window</span>
+          <div class="seg" id="segW" role="group" aria-label="Window size"></div>
+          <p class="hint" id="whint"></p>
         </div>
       </div>
       <h3>Saving</h3>
@@ -567,6 +583,20 @@ footer{display:flex;justify-content:space-between;gap:6px 12px;flex-wrap:wrap;pa
   </div>
 </div>
 
+<div class="scrim" id="pvS">
+  <div class="dlg wide" role="dialog" aria-modal="true" aria-labelledby="pvT">
+    <div class="dh"><h2 id="pvT">Preview</h2><button class="ib sq" id="pvX" title="Close this window" aria-label="Close">✕</button></div>
+    <div class="db">
+      <div class="pv" id="pvB"></div>
+      <div class="acts" style="align-items:center">
+        <button class="save" id="pvSave" title="Save this file">Save</button>
+        <a class="ib" id="pvO" target="_blank" rel="noopener" title="Open this PDF in a new tab" hidden>Open in a new tab</a>
+        <span class="hint" id="pvM" style="margin-left:auto"></span>
+      </div>
+    </div>
+  </div>
+</div>
+
 <script type="importmap">{"imports":{
 "mediabunny":"https://cdn.jsdelivr.net/npm/mediabunny@1.66.7/dist/bundles/mediabunny.min.mjs",
 "@mediabunny/mp3-encoder":"https://cdn.jsdelivr.net/npm/@mediabunny/mp3-encoder@1.66.7/dist/bundles/mediabunny-mp3-encoder.min.mjs",
@@ -579,7 +609,7 @@ footer{display:flex;justify-content:space-between;gap:6px 12px;flex-wrap:wrap;pa
 {
 const VERSION = '2.2';
 // what changed in this version, in plain words: shown after an update and in Settings (version.json carries the same list for the "ready" notice)
-const NOTES = ['A cleaner, calmer look on every page, in light and dark', 'Recent: right-click to delete, Select to delete several, or Delete all', 'Update notices say what changed, and Settings shows the helper version', 'Choose Light, Dark or Auto in Settings'];
+const NOTES = ['A cleaner, calmer look on every page, in light and dark', 'Each tab has its own file list and its own Recent list', 'Recent: right-click to delete, Select to delete several, or Delete all', 'Play or Show any finished file before saving it', 'Compact window: half the screen, with room beside it to drag files in', 'Update notices say what changed, and Settings shows the helper version', 'Choose Light, Dark or Auto in Settings'];
 const P = {
   small:    {label:'Smallest', dpi:96,  q:.55, edge:1600, pdfEdge:1200, mp3:128, hint:'Smallest files — fine for email and reading on screen.'},
   balanced: {label:'Balanced', dpi:144, q:.70, edge:2400, pdfEdge:1800, mp3:192, hint:'Good balance of size and sharpness.'},
@@ -697,7 +727,7 @@ function setTab(k, focus) {
     $('pick').accept = t.accept;
   }
   for (const r of document.querySelectorAll('[data-tabs]')) r.hidden = !r.dataset.tabs.split(' ').includes(k);
-  if (k === 'vid' && window.shrinkReady) drawVid(); if (k === 'yt' && window.shrinkReady) drawYt();
+  if (window.shrinkReady) { if (k === 'vid') drawVid(); if (k === 'yt') drawYt(); showTools(); summary(); hMode = false; hSel.clear(); drawHist(); }
   const ed = k === 'pdf' && ptool === 'edit';
   $('board').hidden = !ed || !bpages.length;
   if (ed) { $('dropT').textContent = 'Drop PDFs to combine or edit'; $('dropS').textContent = 'Their pages appear below. Reorder, turn, remove, then make one PDF or split it.'; }
@@ -884,7 +914,7 @@ function redo(which, retry) {
 }
 function reset(it) {
   it.out = null; it.kept = false; it.again = false; it.failed = false;
-  it.meta.className = 'meta'; it.row.classList.remove('ok', 'bad'); it.bar.parentNode.style.display = it.btn.style.display = '';
+  it.meta.className = 'meta'; it.row.classList.remove('ok', 'bad'); if (it.pbtn) it.pbtn.hidden = true; it.bar.parentNode.style.display = it.btn.style.display = '';
   it.btn.disabled = true; it.btn.textContent = 'Save'; it.btn.title = 'Save the new copy of this file';
   it.bar.style.width = '0'; it.meta.textContent = size(it) + ' · waiting…';
 }
@@ -905,7 +935,8 @@ const isAud = f => /^audio\//.test(f.type) || /\.(m4a|m4b|m4p|aac|wav|aiff?|flac
 const isVid = f => !isAud(f) && (/^video\//.test(f.type) || /\.(mov|mp4|m4v|avi|mkv|webm)$/i.test(f.name));
 
 const size = it => it.yt ? 'YouTube' : fmt(it.file.size);
-const kindOf = it => it.yt ? 'yt' : isPdf(it.file) ? 'pdf' : isImg(it.file) ? 'img' : 'vid';
+const kindOf = it => it.yt ? 'yt' : isPdf(it.file) ? 'pdf' : isImg(it.file) ? 'img' : isVid(it.file) || isAud(it.file) ? 'vid' : it.kind; // a file Shrink can't use stays on the tab it was dropped on
+const mine = () => items.filter(it => kindOf(it) === tab); // the files that belong to the open tab
 const TAG = it => it.yt ? 'YouTube' : isPdf(it.file) ? 'PDF' : isImg(it.file) ? 'Photo' : isAud(it.file) ? 'Audio' : isVid(it.file) ? 'Video' : 'File';
 function setName(it, text) {
   const nm = it.row.querySelector('.nm');
@@ -919,10 +950,14 @@ function counts() { // how many files of each kind are still being worked on, sh
 const items = [], queue = [];
 let busy = false;
 // the results heading shows only when there's a list, and the drop area steps back to a slim bar
-function showTools() { $('tools').style.display = items.length ? 'flex' : 'none'; document.body.classList.toggle('has', items.length > 0); }
+function showTools() {
+  for (const it of items) it.row.hidden = kindOf(it) !== tab; // each tab lists only its own files
+  const n = mine().length;
+  $('tools').style.display = n ? 'flex' : 'none'; list.hidden = !n; document.body.classList.toggle('has', n > 0);
+}
 
 function makeRow(f) {
-    const it = {file: f, out: null, name: f.name};
+    const it = {file: f, out: null, name: f.name, kind: tab};
     const row = document.createElement('div');
     row.className = 'row';
     row.innerHTML = `<div class="nm"></div><div class="meta"></div><div class="act"><button class="save" disabled title="Save the new copy of this file">Save</button></div><div class="bar"><i></i></div>`;
@@ -944,7 +979,10 @@ function addFiles(files, toBoard) {
     it.meta.textContent = fmt(f.size) + ' · waiting…';
     queue.push(it);
   }
-  showTools();
+  // files for another tab were dropped here: go to where they are listed
+  const ks = files.map(f => isPdf(f) ? 'pdf' : isImg(f) ? 'img' : isVid(f) || isAud(f) ? 'vid' : tab);
+  if (ks.length && !ks.includes(tab)) setTab(ks[0]);
+  showTools(); summary();
   counts(); run();
 }
 
@@ -1540,7 +1578,7 @@ function done(it, blob, ext) {
     const pct = Math.round((1 - blob.size / it.file.size) * 100);
     it.meta.innerHTML = `${fmt(it.file.size)} → <b>${fmt(blob.size)}</b><span class="pct">−${pct}%</span>` + esc((it.vnote || '') + it.note);
   }
-  nameIt(it); it.row.classList.add('ok');
+  nameIt(it); it.row.classList.add('ok'); viewBtn(it);
   it.btn.disabled = false;
   counts(); remember(it);
   if (auto && destKind !== 'dl') save(it, true);
@@ -1596,7 +1634,7 @@ function addYt(id, title) {
   it.row = row; it.meta = row.querySelector('.meta'); it.bar = row.querySelector('.bar i'); it.btn = row.querySelector('.save');
   setName(it, title || 'youtu.be/' + id);
   it.btn.onclick = () => it.out ? save(it) : ytStop(it);
-  list.prepend(row); items.push(it);
+  list.prepend(row); items.push(it); row.hidden = tab !== 'yt';
   reset(it); ytBtn(it);
   queue.push(it);
   if (kind === 'mp3') ask('job', {id, kbps: tag, fresh: 1}).catch(() => {}); // start fetching now, even if other files are ahead of it
@@ -1618,7 +1656,7 @@ async function addLink(text, choice) {
     if (!addYt(id)) { ytSay('That video is already in the list.'); return true; }
     ytSay(YT0);
   }
-  showTools();
+  showTools(); summary();
   counts(); run();
   return true;
 }
@@ -1633,7 +1671,7 @@ function askList(text) {
 function ytBtn(it) { it.btn.disabled = false; it.btn.textContent = 'Cancel'; it.btn.title = 'Stop getting this video'; }
 function ytStop(it) {
   it.stop = true;
-  if (it.ykind === 'mp4') ask('vcancel', {id: it.yt, h: it.ytag}).catch(() => {}); else ask('cancel', {id: it.yt, kbps: 192}).catch(() => {});
+  if (it.ykind === 'mp4') ask('vcancel', {id: it.yt, h: it.ytag}).catch(() => {}); else ask('cancel', {id: it.yt, kbps: it.ytag}).catch(() => {});
   const i = queue.indexOf(it); if (i >= 0) { queue.splice(i, 1); fail(it, 'Cancelled'); }
 }
 async function ytGet(it) {
@@ -1713,13 +1751,46 @@ $('ytS').onclick = e => { if (e.target === $('ytS')) closeYt(); };
 document.addEventListener('keydown', e => { if (e.key === 'Escape') closeYt(); });
 if (LOCAL && new URLSearchParams(location.search).get('test')) { setTab('yt'); openYt(); }
 
-function fail(it, msg) { it.row.classList.add('bad'); it.meta.className = 'meta err'; it.meta.textContent = msg; it.bar.parentNode.style.display = 'none'; it.btn.style.display = 'none'; it.failed = true; counts(); }
+function fail(it, msg) { if (it.pbtn) it.pbtn.hidden = true; it.row.classList.add('bad'); it.meta.className = 'meta err'; it.meta.textContent = msg; it.bar.parentNode.style.display = 'none'; it.btn.style.display = 'none'; it.failed = true; counts(); }
 
 function summary() {
-  const ok = items.filter(i => i.out && !i.kept && i.out.size < i.file.size);
+  const ok = mine().filter(i => i.out && !i.kept && i.out.size < i.file.size);
   const a = ok.reduce((s, i) => s + i.file.size, 0), b = ok.reduce((s, i) => s + i.out.size, 0);
   $('sum').textContent = ok.length ? `Saved ${fmt(a - b)} across ${ok.length} file${ok.length > 1 ? 's' : ''}` : 'Results';
 }
+
+// ---------- Play / Show: look at or listen to what was made, before saving it ----------
+const viewKind = it => { const t = it.out.type || '', n = it.outName || '';
+  return /^video\//.test(t) || /\.(mp4|mov|m4v|webm)$/i.test(n) ? 'video' : /^audio\//.test(t) || /\.(mp3|m4a|wav|aac|flac|ogg)$/i.test(n) ? 'audio' : /pdf/.test(t) || /\.pdf$/i.test(n) ? 'pdf' : 'image'; };
+function viewBtn(it) {
+  if (!it.pbtn) { it.pbtn = document.createElement('button'); it.pbtn.className = 'ib'; it.pbtn.onclick = () => openView(it); it.btn.before(it.pbtn); }
+  const k = viewKind(it), av = k === 'video' || k === 'audio';
+  it.pbtn.textContent = av ? 'Play' : 'Show'; it.pbtn.hidden = false;
+  it.pbtn.title = av ? 'Play the new ' + (k === 'video' ? 'video' : 'recording') + ' here' : 'Look at the new ' + (k === 'pdf' ? 'PDF' : 'picture') + ' here';
+}
+let viewUrl = null, viewIt = null;
+function openView(it) {
+  if (!it.out) return;
+  closeView(); viewIt = it; viewUrl = URL.createObjectURL(it.out);
+  const k = viewKind(it), el = document.createElement(k === 'pdf' ? 'iframe' : k === 'image' ? 'img' : k);
+  if (k === 'video' || k === 'audio') { el.controls = true; el.autoplay = true; el.playsInline = true; }
+  if (k === 'image') el.alt = it.outName; if (k === 'pdf') el.title = it.outName;
+  el.src = viewUrl;
+  $('pvB').className = 'pv ' + k; $('pvB').replaceChildren(el);
+  $('pvT').textContent = it.outName; $('pvM').textContent = fmt(it.out.size) + (it.kept ? ' · original kept' : '');
+  $('pvO').hidden = k !== 'pdf'; $('pvO').href = viewUrl;
+  $('pvSave').textContent = 'Save';
+  $('pvS').classList.add('on'); $('pvX').focus();
+}
+function closeView() {
+  $('pvS').classList.remove('on'); $('pvB').replaceChildren(); // taking the player away stops the sound
+  if (viewUrl) { const u = viewUrl; setTimeout(() => URL.revokeObjectURL(u), 60000); } // a PDF opened in a new tab still needs it for a moment
+  viewUrl = viewIt = null;
+}
+$('pvX').onclick = closeView;
+$('pvS').onclick = e => { if (e.target === $('pvS')) closeView(); };
+$('pvSave').onclick = async () => { const it = viewIt; if (it && await save(it)) $('pvSave').textContent = 'Saved ✓'; };
+document.addEventListener('keydown', e => { if (e.key === 'Escape' && viewIt) closeView(); });
 
 // ---------- recent history: what was made, kept on this computer ----------
 const HKEY = 'shrink.history';
@@ -1727,17 +1798,19 @@ const hLoad = () => { try { return JSON.parse(localStorage.getItem(HKEY)) || [];
 function remember(it) {
   const h = hLoad();
   h.unshift({n: it.outName, k: TAG(it), a: it.yt ? 0 : it.file.size, b: it.out.size, t: Date.now()});
-  try { localStorage.setItem(HKEY, JSON.stringify(h.slice(0, 50))); } catch (e) {}
+  try { localStorage.setItem(HKEY, JSON.stringify(h.slice(0, 200))); } catch (e) {}
   drawHist();
 }
 const when = t => { const d = (Date.now() - t) / 60000;
   return d < 1 ? 'just now' : d < 60 ? Math.round(d) + ' min ago' : d < 1440 ? Math.round(d / 60) + ' h ago' : new Date(t).toLocaleDateString(); };
 const hSave = h => { try { localStorage.setItem(HKEY, JSON.stringify(h)); } catch (e) {} };
 const hKey = r => r.t + '|' + r.n;
+const hTab = r => ({PDF: 'pdf', Photo: 'img', YouTube: 'yt'})[r.k] || 'vid';
+const hMine = () => hLoad().filter(r => hTab(r) === tab); // each tab has its own Recent list
 const hSel = new Set(); // ticked items, while Select is on
 let hMode = false, hSure = 0;
 function drawHist() {
-  const h = hLoad(), keys = new Set(h.map(hKey));
+  const h = hMine(), keys = new Set(h.map(hKey));
   for (const k of [...hSel]) if (!keys.has(k)) hSel.delete(k);
   if (!h.length) hMode = false;
   $('hist').hidden = !h.length; $('hist').classList.toggle('sel', hMode);
@@ -1750,13 +1823,13 @@ function drawHist() {
       `<div class="nm" title="${esc(r.n)}"><span class="tag">${esc(r.k)}</span>${esc(r.n)}</div><small>${r.a ? fmt(r.a) + ' → ' : ''}${fmt(r.b)}<br>${when(r.t)}</small></div>`; }).join('');
 }
 function hDelete(keys) { hSave(hLoad().filter(r => !keys.has(hKey(r)))); drawHist(); }
-const hAll = () => { hSel.clear(); try { localStorage.removeItem(HKEY); } catch (e) {} drawHist(); };
+const hAll = () => { hSel.clear(); hDelete(new Set(hMine().map(hKey))); };
 const hSelect = on => { hMode = on; if (!on) hSel.clear(); $('hist').open = true; drawHist(); };
 $('histS').onclick = e => { e.preventDefault(); hSelect(!hMode); };
 $('histD').onclick = e => { e.preventDefault(); hMode = false; hDelete(new Set(hSel)); };
 $('histX').onclick = e => { e.preventDefault(); // asks once: the second click deletes
   if (hSure) return hAll();
-  $('histX').textContent = `Delete all ${hLoad().length}? Click again`;
+  $('histX').textContent = `Delete all ${hMine().length}? Click again`;
   hSure = setTimeout(() => { hSure = 0; $('histX').textContent = 'Delete all'; }, 4000);
 };
 $('histL').addEventListener('click', e => {
@@ -1886,8 +1959,11 @@ async function save(it, quiet) {
   setTimeout(() => URL.revokeObjectURL(a.href), 4000);
   it.btn.textContent = 'Saved ✓'; return true;
 }
-$('saveAll').onclick = async () => { for (const it of items) if (it.out && !it.failed) { if (await save(it) === false && destKind !== 'dl') break; } };
-$('clear').onclick = () => { if (busy) return; items.length = 0; list.innerHTML = ''; showTools(); counts(); summary(); };
+$('saveAll').onclick = async () => { for (const it of mine()) if (it.out && !it.failed) { if (await save(it) === false && destKind !== 'dl') break; } };
+$('clear').onclick = () => { // clears this tab's list; a file that is being worked on right now stays
+  for (const it of mine()) { if (it.working) continue; const q = queue.indexOf(it); if (q >= 0) queue.splice(q, 1); items.splice(items.indexOf(it), 1); it.row.remove(); }
+  showTools(); counts(); summary();
+};
 
 // drop and pick
 // drop anywhere on the page, on any tab: each file goes to the right engine
@@ -1921,6 +1997,39 @@ function drawTheme() {
 $('segTh').addEventListener('click', e => { const b = e.target.closest('button'); if (!b) return; theme = b.dataset.k; keep('shrink.theme', theme); drawTheme(); });
 matchMedia('(prefers-color-scheme: dark)').addEventListener('change', drawTheme);
 drawTheme();
+
+// window size: Compact makes Shrink about half the screen wide and half high, so there's room beside it to drag files in
+const WINS = {full: {label: 'Full', hint: 'Shrink fills its window as usual.'}, compact: {label: 'Compact', hint: 'About half the screen wide and half high, leaving room beside it to drag files in.'}};
+let win = 'full';
+try { if (localStorage.getItem('shrink.win') === 'compact') win = 'compact'; } catch (e) {}
+const half = () => [Math.max(520, Math.round(screen.availWidth / 2)), Math.max(420, Math.round(screen.availHeight / 2))];
+const isHalf = () => { const [w, h] = half(); return Math.abs(outerWidth - w) < 60 && Math.abs(outerHeight - h) < 60; };
+function drawWin(note) {
+  drawOpt('segW', 'whint', WINS, win); if (note) $('whint').textContent = note;
+  $('winB').classList.toggle('on', win === 'compact');
+  $('winB').title = win === 'compact' ? 'Back to a full-size window' : 'Compact window: half the screen, with room beside it to drag files in';
+}
+// only a window of its own (the Dock app, or the small window Shrink opened) can resize itself; a browser tab can't
+const ownWin = () => window.name === 'shrink-compact' || matchMedia('(display-mode: standalone)').matches || matchMedia('(display-mode: minimal-ui)').matches;
+function setWin(k) {
+  const [w, h] = k === 'compact' ? half() : [screen.availWidth, screen.availHeight];
+  const x = (screen.availLeft || 0) + (k === 'compact' ? screen.availWidth - w : 0), y = screen.availTop || 0;
+  if (!ownWin()) { // a browser tab: open Shrink in its own small window instead
+    if (k !== 'compact') return;
+    const pop = window.open(location.pathname, 'shrink-compact', `popup,width=${w},height=${h},left=${x},top=${y}`);
+    return drawWin(pop ? 'Opened Shrink in a compact window.' : 'The browser blocked the small window. Allow pop-ups for Shrink, or resize this window by hand.');
+  }
+  win = k; keep('shrink.win', k);
+  try { window.resizeTo(w, h); window.moveTo(x, y); } catch (e) {}
+  drawWin();
+  if (k === 'compact') setTimeout(() => { if (!isHalf()) drawWin('This window can’t resize itself. Drag its corner to about half the screen.'); }, 400);
+}
+if (!ownWin()) win = 'full';
+else if (window.name === 'shrink-compact') win = 'compact';
+else if (win === 'compact' && !isHalf()) { try { const [w, h] = half(); window.resizeTo(w, h); } catch (e) {} }
+$('segW').addEventListener('click', e => { const b = e.target.closest('button'); if (b && b.dataset.k !== win) setWin(b.dataset.k); });
+$('winB').onclick = () => setWin(win === 'compact' ? 'full' : 'compact');
+drawWin();
 
 // the Mac helper: is it here, and which version (shown on the YouTube tab and in Settings)
 async function helperState() {
