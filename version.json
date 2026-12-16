@@ -1,1 +1,1 @@
-{"version": "2.4", "notes": ["Scanned PDFs are read much faster on this Mac, using the Mac’s own text recognition (helper 1.4)", "Before reading a big scan (15 pages or more), Shrink asks if you want to continue", "YouTube test also checks the Mac text reader", "Recent items you saved can be played or shown again, and found in Finder"]}
+{"version": "2.5", "notes": ["Half size now resizes this window and keeps it at half the screen, instead of opening a second window", "It works through the Mac helper (1.5). The first time, macOS may ask you to allow it"]}
