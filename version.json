@@ -1,1 +1,1 @@
-{"version": "2.8", "notes": ["Half size only ever resizes the Shrink window, and only while Shrink is in front. It no longer asks to control other apps"]}
+{"version": "2.9", "notes": ["A more colourful look: each tab has its own colour, in light and dark"]}

@@ -16,7 +16,8 @@
 <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600&display=swap" rel="stylesheet">
 <style>
 /* VOICE: a quiet, exact utility — one job, done well. Reads like a native Mac tool, not a toy.
-   COLOUR and TYPE: neutral greys, black ink, one mint accent used sparingly (mark, progress, savings); Inter throughout.
+   COLOUR and TYPE: neutral greys and black ink for the content; each tab has its own colour (PDF orange, Images blue, Video violet,
+   YouTube red) that carries the main action, the drop area, the selected tab and a soft wash at the top; green means done or saved. Inter throughout.
    SYSTEM: 4px spacing steps; three radii (8 controls, 12 cards, 16 pop-ups); one control height (--h);
    three buttons: .save (the main action), .ib (everything else), .lnk (in-line text action).
    LAYOUT: top bar with tabs, the drop area (or the YouTube card), options list, save folder, results, recent. */
@@ -305,6 +306,45 @@ footer{display:flex;justify-content:space-between;gap:6px 12px;flex-wrap:wrap;pa
   .db{padding-bottom:calc(20px + env(safe-area-inset-bottom))}
   .upd{left:16px;right:16px;width:auto}
 }
+/* ---- colour: one hue per tab ---- */
+:root{--hue:#d9480f}
+:root[data-tab=img]{--hue:#2563eb}:root[data-tab=vid]{--hue:#7c3aed}:root[data-tab=yt]{--hue:#e11d48}
+:root{--tab:var(--hue);--tab-ink:light-dark(color-mix(in srgb,var(--hue) 88%,#000),color-mix(in srgb,var(--hue) 58%,#fff));
+  --tab-bg:light-dark(color-mix(in srgb,var(--hue) 7%,#fff),color-mix(in srgb,var(--hue) 15%,#141517));
+  --tab-line:light-dark(color-mix(in srgb,var(--hue) 40%,#fff),color-mix(in srgb,var(--hue) 55%,#141517));
+  --tab-glow:color-mix(in srgb,var(--hue) 30%,transparent)}
+body{background-image:radial-gradient(1000px 360px at 50% -90px,light-dark(color-mix(in srgb,var(--hue) 14%,transparent),color-mix(in srgb,var(--hue) 22%,transparent)),transparent 72%);background-repeat:no-repeat}
+:focus-visible{outline-color:var(--tab-ink)}
+.save{border-color:var(--tab);background:var(--tab);color:#fff;box-shadow:0 1px 2px var(--tab-glow)}
+.save:hover{opacity:1;filter:brightness(.92)}
+.row .act .save{box-shadow:none;filter:none}
+.in:focus-visible{border-color:var(--tab);box-shadow:0 0 0 3px var(--tab-glow)}
+.chk input,.hc{accent-color:var(--tab)}
+.lnk{color:var(--tab-ink);text-decoration-color:var(--tab-line)}
+.mark{background:linear-gradient(135deg,#34d399,#059669);box-shadow:0 2px 6px rgba(5,150,105,.35)}
+.mark path{stroke:#fff}
+#tab-pdf{--th:#d9480f}#tab-img{--th:#2563eb}#tab-vid{--th:#7c3aed}#tab-yt{--th:#e11d48}
+.tabs svg{opacity:1;color:light-dark(var(--th),color-mix(in srgb,var(--th) 62%,#fff))}
+.tabs button[aria-selected=true]{color:var(--tab-ink)}
+.tabs button[aria-selected=true]::after{background:var(--tab);height:3px;border-radius:3px 3px 0 0}
+.tabs b{background:var(--tab);color:#fff}
+#winB.on{color:var(--tab-ink)}
+.seg button[aria-pressed=true]{color:var(--tab-ink)}
+.drop{border-color:var(--tab-line);background:linear-gradient(180deg,var(--tab-bg),var(--card) 90%)}
+.drop:hover{border-color:var(--tab)}
+.drop.over{border-color:var(--tab);background:var(--tab-bg)}
+.drop .art,.drop.over .art{background:var(--tab);color:#fff;box-shadow:0 6px 16px var(--tab-glow)}
+.drop .pickb{border-color:var(--tab);background:var(--tab);color:#fff;font-weight:600}
+.drop:hover .pickb{background:var(--tab);filter:brightness(.92)}
+.dropall div{border-color:var(--tab);background:var(--tab-bg)}
+.ytm{background:linear-gradient(180deg,var(--tab-bg),var(--card) 90%)}
+.dest svg{color:var(--tab-ink)}
+.pg.over{outline-color:var(--tab)}
+.pg .no{background:var(--tab);color:#fff}
+.hrow.on{background:var(--tab-bg)}
+.menu button.tick{color:var(--tab-ink)}
+.sec h2::before{content:"";display:inline-block;width:4px;height:14px;margin-right:8px;border-radius:2px;background:var(--tab);vertical-align:-2px}
+.hist summary h2::before{width:6px;height:6px;margin:0 4px 1px 2px;border-radius:0;background:none;vertical-align:0}
 </style>
 </head>
 <body>
@@ -631,9 +671,9 @@ footer{display:flex;justify-content:space-between;gap:6px 12px;flex-wrap:wrap;pa
 <script src="https://cdnjs.cloudflare.com/ajax/libs/pdf-lib/1.17.1/pdf-lib.min.js"></script>
 <script>
 {
-const VERSION = '2.8';
+const VERSION = '2.9';
 // what changed in this version, in plain words: shown after an update and in Settings (version.json carries the same list for the "ready" notice)
-const NOTES = ['Half size only ever resizes the Shrink window, and only while Shrink is in front. It no longer asks to control other apps'];
+const NOTES = ['A more colourful look: each tab has its own colour, in light and dark'];
 const P = {
   small:    {label:'Smallest', dpi:96,  q:.55, edge:1600, pdfEdge:1200, mp3:128, hint:{pdf:'Smallest PDF. Fine for email and screens.', img:'Smallest photo, up to 1600 px.', vid:'Smallest MP3. Fine for speech.'}},
   balanced: {label:'Balanced', dpi:144, q:.70, edge:2400, pdfEdge:1800, mp3:192, hint:{pdf:'A good mix of size and sharpness.', img:'A good mix, up to 2400 px.', vid:'Good for music.'}},
@@ -643,6 +683,7 @@ const P = {
 // v1.5: videos are always made 1080p (1920×1080 or smaller) H.264 MP4 — plays smoothly on tablets like the Fire
 // v2.7: short hover tips in a larger font under the pointer; every setting's description is about its own tab
 // v2.6: right-click a file to give it its own size or quality (it.ov holds one file's own choices)
+// v2.9: colour — one hue per tab for the main action, drop area, selected tab and a wash at the top
 // v2.8: Half size only touches a browser window showing Shrink, and only while it is in front (helper 1.6)
 // v2.5: Half size resizes and holds this window through the helper (helper 1.5); it no longer opens a second window
 // v2.4: scanned PDFs are read by the Mac's own text recognition through the helper (helper 1.4), much faster; asks before reading a big scan
@@ -746,7 +787,7 @@ try { const t = localStorage.getItem('shrink.tab'); if (TABS[t]) tab = t; } catc
 $('tabs').innerHTML = Object.entries(TABS).map(([k, t]) =>
   `<button role="tab" id="tab-${k}" data-k="${k}" aria-controls="drop" title="${t.label}"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${t.icon}</svg><span class="lg">${t.label}</span><span class="sm">${t.short || t.label}</span><b hidden></b></button>`).join('');
 function setTab(k, focus) {
-  tab = k;
+  tab = k; document.documentElement.dataset.tab = k; // the tab's colour
   try { localStorage.setItem('shrink.tab', k); } catch (e) {}
   for (const b of $('tabs').children) { const on = b.dataset.k === k; b.setAttribute('aria-selected', on); b.tabIndex = on ? 0 : -1; if (on && focus) b.focus(); }
   const t = TABS[k];
