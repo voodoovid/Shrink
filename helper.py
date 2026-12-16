@@ -9,7 +9,7 @@ from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from pathlib import Path
 from urllib.parse import parse_qs, urlsplit
 
-HELPER_VERSION = '1.5'
+HELPER_VERSION = '1.6'
 PORT = 8130
 SITE = os.environ.get('SHRINK_SITE', 'https://voodoovid.github.io/Shrink/')
 APP = Path(os.environ.get('SHRINK_HOME', Path.home() / 'ShrinkHelper'))
@@ -310,18 +310,60 @@ def ocr_bytes(data, ext='.jpg'):
 # A web page can't resize its own window, so the helper asks macOS to. The button was just pressed, so Shrink's
 # window is the front one. First the app itself is asked (Safari and Chrome understand this); if it can't,
 # System Events moves the window, which needs the Accessibility permission.
+# Only ever a browser window that is showing Shrink. The app in front must be a known browser, and its front window must
+# carry the page's title or sit exactly where the page says its own window is; anything else is left alone ("skip").
+# No Apple event is sent to an app that is not on this list, so macOS never asks to let the helper control another app.
+BROWSERS = ['com.apple.Safari', 'com.apple.SafariTechnologyPreview', 'com.google.Chrome', 'org.chromium.Chromium', 'com.brave.Browser',
+            'com.microsoft.edgemac', 'company.thebrowser.Browser', 'com.vivaldi.Vivaldi', 'com.operasoftware.Opera', 'org.mozilla.firefox',
+            'com.kagi.kagimacOS', 'app.zen-browser.zen', 'com.duckduckgo.macos.browser']
 WINDOW_SCRIPT = """
+on closeTo(a, b)
+  return (a - b) < 13 and (b - a) < 13
+end closeTo
+
+on isShrink(nm, t, bx, by, bw, bh, ox, oy, ow, oh)
+  if t is "" and ow < 0 then return true
+  if t is not "" and nm is not missing value and (nm as text) contains t then return true
+  if ow < 0 then return false
+  return my closeTo(bx, ox) and my closeTo(by, oy) and my closeTo(bw, ow) and my closeTo(bh, oh)
+end isShrink
+
 on run argv
   set x to (item 1 of argv) as integer
   set y to (item 2 of argv) as integer
   set w to (item 3 of argv) as integer
   set h to (item 4 of argv) as integer
-  tell application "System Events" to set appName to name of first application process whose frontmost is true
+  set t to item 5 of argv
+  set ox to (item 6 of argv) as integer
+  set oy to (item 7 of argv) as integer
+  set ow to (item 8 of argv) as integer
+  set oh to (item 9 of argv) as integer
+  set AppleScript's text item delimiters to ","
+  set known to text items of (item 10 of argv)
+  set AppleScript's text item delimiters to ""
+  tell application "System Events" to set bid to bundle identifier of (first application process whose frontmost is true)
+  if bid is missing value then return "skip"
+  set bid to bid as text
+  set good to false
+  repeat with k in known
+    set kt to k as text
+    if bid is kt or bid starts with (kt & ".") then set good to true
+  end repeat
+  if not good then return "skip"
   try
-    tell application appName to set bounds of front window to {x, y, x + w, y + h}
+    tell application id bid
+      set nm to name of front window
+      set bb to bounds of front window
+    end tell
+    if not (my isShrink(nm, t, item 1 of bb, item 2 of bb, (item 3 of bb) - (item 1 of bb), (item 4 of bb) - (item 2 of bb), ox, oy, ow, oh)) then return "skip"
+    tell application id bid to set bounds of front window to {x, y, x + w, y + h}
   on error
     tell application "System Events"
-      tell (first application process whose frontmost is true)
+      tell (first application process whose bundle identifier is bid)
+        set nm to name of front window
+        set pos to position of front window
+        set sz to size of front window
+        if not (my isShrink(nm, t, item 1 of pos, item 2 of pos, item 1 of sz, item 2 of sz, ox, oy, ow, oh)) then return "skip"
         set position of front window to {x, y}
         set size of front window to {w, h}
       end tell
@@ -332,15 +374,18 @@ end run
 """
 
 
-def size_window(x, y, w, h):
-    r = subprocess.run(['/usr/bin/osascript', '-e', WINDOW_SCRIPT, str(x), str(y), str(w), str(h)], capture_output=True, text=True, encoding='utf-8', errors='replace', timeout=30)
-    if not r.returncode: return {'ok': True}
+def size_window(x, y, w, h, title='', at=(-1, -1, -1, -1)):
+    args = [str(x), str(y), str(w), str(h), title[:80], *map(str, at), ','.join(BROWSERS)]
+    r = subprocess.run(['/usr/bin/osascript', '-e', WINDOW_SCRIPT, *args], capture_output=True, text=True, encoding='utf-8', errors='replace', timeout=30)
+    if not r.returncode:
+        if r.stdout.strip() == 'skip': return {'skip': True, 'error': 'Shrink wasn’t the window in front, so nothing was resized. Click the Shrink window and press the button again.'}
+        return {'ok': True}
     err = r.stderr.strip()
     print('window:', err, file=sys.stderr, flush=True)
     if re.search(r'assistive|-1719|-25211', err):
         return {'error': 'macOS needs your OK first. Open System Settings › Privacy & Security › Accessibility, switch on the Shrink helper (it may be listed as python), then press the button again.'}
     if re.search(r'-1743|not authori[sz]ed', err, re.I):
-        return {'error': 'macOS needs your OK first. Open System Settings › Privacy & Security › Automation and let the Shrink helper (it may be listed as python) control System Events, then press the button again.'}
+        return {'error': 'macOS needs your OK first. Open System Settings › Privacy & Security › Automation and let the Shrink helper (it may be listed as python) control your browser, then press the button again.'}
     return {'error': 'macOS wouldn’t resize the window.'}
 
 
@@ -631,7 +676,11 @@ class H(BaseHTTPRequestHandler):
             try: x, y, w, h = (int(q.get(k, '')) for k in 'xywh')
             except ValueError: return self.send(400, {'error': 'Bad window size'})
             if not (-20000 <= x <= 20000 and -20000 <= y <= 20000 and 300 <= w <= 20000 and 300 <= h <= 20000): return self.send(400, {'error': 'Bad window size'})
-            try: return self.send(200, size_window(x, y, w, h))
+            try: at = tuple(int(q.get(k, '')) for k in ('ox', 'oy', 'ow', 'oh'))
+            except ValueError: at = (-1, -1, -1, -1)
+            if not all(-20000 <= v <= 20000 for v in at) or at[2] < 1: at = (-1, -1, -1, -1)
+            title = re.sub(r'[^\w .,&-]', '', q.get('t', ''))
+            try: return self.send(200, size_window(x, y, w, h, title, at))
             except subprocess.TimeoutExpired: return self.send(200, {'error': 'macOS took too long to answer. If it is asking for permission, allow it and press the button again.'})
         if what == 'reveal': return self.send(200, reveal(q.get('name', '')))
         if what == 'pickdir':
