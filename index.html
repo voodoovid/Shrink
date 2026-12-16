@@ -113,6 +113,54 @@ header h1{font-size:28px;flex:1}
 @media(min-width:601px){.qual>span{width:90px}}
 </style>
 <div class="opts" id="opts">
+<div class="qual" data-tabs="pdf">
+  <span>Do</span>
+  <div class="seg" id="segT" role="group" aria-label="PDF tool"></div>
+  <p class="hint" id="thint"></p>
+</div>
+<style>
+.board{margin:16px 0 0;padding:14px;border:1px solid var(--line);border-radius:18px;background:var(--panel)}
+.bh{display:flex;flex-wrap:wrap;align-items:center;gap:8px 10px;margin-bottom:12px}
+.bh h2{font-size:20px;flex:1 1 auto}
+.bh label{display:inline-flex;align-items:center;gap:6px;font-size:14px;cursor:pointer}
+.pages{display:grid;grid-template-columns:repeat(auto-fill,minmax(132px,1fr));gap:12px}
+.pg{position:relative;display:grid;gap:6px;padding:8px;border:1px solid var(--line);border-radius:12px;background:var(--bg);cursor:grab;user-select:none}
+.pg.drag{opacity:.4}.pg.over{outline:3px solid var(--ink);outline-offset:2px}
+.pg .th{display:grid;place-items:center;aspect-ratio:3/4;background:var(--panel);border-radius:6px;overflow:hidden}
+.pg canvas{max-width:100%;max-height:100%;box-shadow:0 1px 3px rgba(0,0,0,.2);transition:transform .2s;background:#fff}
+.pg small{font-size:12px;color:var(--mut);overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.pg .pb{display:flex;gap:4px;justify-content:space-between}
+.pg .pb button{flex:1;height:32px;border:1px solid var(--line);border-radius:8px;background:var(--bg);font-size:14px;padding:0}
+.pg .pb button:hover{background:var(--panel)}
+.pg .no{position:absolute;z-index:1;top:12px;left:12px;padding:0 7px;border-radius:6px;background:var(--ink);color:var(--bg);font-size:12px;font-weight:600}
+</style>
+<div class="board" id="board" hidden>
+  <div class="bh">
+    <h2 id="bT">Pages</h2>
+    <label title="Run the new PDF through Shrink with the settings below"><input type="checkbox" id="bShrink"> Shrink it too</label>
+    <button class="ib" id="bClr" title="Remove every page from the board (your files are untouched)">Clear</button>
+    <button class="ib" id="bEach" title="Make a separate PDF of every page">Each page separately</button>
+    <button class="save" id="bOne" title="Make one PDF of these pages, in this order">Make one PDF</button>
+  </div>
+  <div class="pages" id="pages" aria-live="polite"></div>
+  <p class="hint" id="bH" style="margin-top:10px">Drag pages to reorder them. ↻ turns a page, ✕ removes it.</p>
+</div>
+<div class="qual" data-tabs="pdf">
+  <span>Target</span>
+  <div class="seg" id="segPT" role="group" aria-label="PDF target size"></div>
+  <label class="mb" id="pmbL" hidden><input id="pmb" type="number" min="0.1" max="2000" step="0.1" inputmode="decimal" aria-label="PDF target size in MB"> MB</label>
+  <p class="hint" id="pthint"></p>
+</div>
+<div class="qual" data-tabs="img">
+  <span>Format</span>
+  <div class="seg" id="segF" role="group" aria-label="Photo format"></div>
+  <p class="hint" id="fhint"></p>
+</div>
+<div class="qual" data-tabs="img">
+  <span>Resize</span>
+  <div class="seg" id="segR" role="group" aria-label="Photo size"></div>
+  <p class="hint" id="rhint"></p>
+</div>
 <div class="qual" data-tabs="pdf img vid yt">
   <span>Quality</span>
   <div class="seg" id="seg" role="group" aria-label="Quality"></div>
@@ -256,7 +304,8 @@ footer{display:flex;justify-content:space-between;gap:12px;flex-wrap:wrap;paddin
       <h3>Good to know</h3>
       <ul>
         <li>If a file is already as small as it can get, Shrink keeps the original rather than making it bigger.</li>
-        <li>Photos come out as JPEG; transparent areas turn white.</li>
+        <li>Photos come out as JPEG, WebP or PNG (Images tab › Format), and <b>Resize</b> caps the longest side. Location and camera details are always removed. iPhone HEIC photos open in any browser. In JPEG, transparent areas turn white.</li>
+        <li>On the PDF tab, <b>Combine &amp; edit pages</b> merges PDFs, reorders, turns or removes pages, and splits them into single pages. <b>Target</b> aims for a file size.</li>
         <li>Videos come out as H.264 MP4 at up to 30 frames a second, at the <b>Size</b> you pick: Original, 1080p, 720p, 480p, or a target file size in MB. <b>Mute</b> removes the sound. Press <b>Trim</b> on a video in the list to keep just part of it. A long video can take a few minutes.</li>
         <li>GIFs are silent, 10 frames a second and up to 60 seconds long.</li>
         <li>Nothing is uploaded — all the work happens on this computer. A YouTube link goes only to YouTube.</li>
@@ -336,13 +385,14 @@ footer{display:flex;justify-content:space-between;gap:12px;flex-wrap:wrap;paddin
 <script type="importmap">{"imports":{
 "mediabunny":"https://cdn.jsdelivr.net/npm/mediabunny@1.66.7/dist/bundles/mediabunny.min.mjs",
 "@mediabunny/mp3-encoder":"https://cdn.jsdelivr.net/npm/@mediabunny/mp3-encoder@1.66.7/dist/bundles/mediabunny-mp3-encoder.min.mjs",
-"gifenc":"https://cdn.jsdelivr.net/npm/gifenc@1.0.3/dist/gifenc.esm.js"}}</script>
+"gifenc":"https://cdn.jsdelivr.net/npm/gifenc@1.0.3/dist/gifenc.esm.js",
+"heic-to":"https://cdn.jsdelivr.net/npm/heic-to@1.6.7/dist/heic-to.js"}}</script>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.min.js"></script>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js"></script>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/pdf-lib/1.17.1/pdf-lib.min.js"></script>
 <script>
 {
-const VERSION = '1.9';
+const VERSION = '2.0';
 const P = {
   small:    {label:'Smallest', dpi:96,  q:.55, edge:1600, pdfEdge:1200, mp3:128, hint:'Smallest files — fine for email and reading on screen.'},
   balanced: {label:'Balanced', dpi:144, q:.70, edge:2400, pdfEdge:1800, mp3:192, hint:'Good balance of size and sharpness.'},
@@ -350,6 +400,7 @@ const P = {
   hd:       {label:'1080p',    dpi:144, q:.80, edge:1920, pdfEdge:1920, mp3:192, hint:'Photos sized for 1080p screens (1920 px longest side).'}
 };
 // v1.5: videos are always made 1080p (1920×1080 or smaller) H.264 MP4 — plays smoothly on tablets like the Fire
+// v2.0: PDF combine/reorder/turn/remove/split, PDF target size; photos to JPEG/WebP/PNG, resize, HEIC in any browser
 // v1.9: video size picker (Original/1080p/720p/480p/target MB), mute, trim, GIF
 // v1.8: tabs (PDF, Images, Video & audio, YouTube); a YouTube link waits for Make MP3; drop anywhere; recent history; choose a save folder
 // v1.7: YouTube link to MP3, through the small Shrink helper on this Mac (helper.sh, helper.py)
@@ -388,6 +439,31 @@ const SOUNDS = {
   keep: {label:'Keep', hint:'Sound is kept.'},
   mute: {label:'Mute', hint:'Sound is removed.'}
 };
+const PTOOLS = {
+  shrink: {label:'Shrink', hint:'PDFs shrink the moment they land.'},
+  edit:   {label:'Combine & edit pages', hint:'Drop PDFs to merge them, reorder, turn or remove pages, or split them into single pages.'}
+};
+const PTARGET = {
+  off: {label:'Off', hint:'Uses the Quality setting.'},
+  mb:  {label:'Target size', hint:'Tries lower quality steps until the PDF fits, keeping it as sharp as possible.'}
+};
+const IFMT = {
+  jpg:  {label:'JPEG', hint:'Smallest for photos, plays everywhere. Location and camera details are removed.', type:'image/jpeg', ext:'.jpg'},
+  webp: {label:'WebP', hint:'Smaller than JPEG at the same look; keeps transparency. Location details are removed.', type:'image/webp', ext:'.webp'},
+  png:  {label:'PNG', hint:'Lossless and keeps transparency, but much bigger. Location details are removed.', type:'image/png', ext:'.png'}
+};
+const IRES = {
+  auto: {label:'By quality', hint:'Longest side set by the Quality setting.'},
+  3840: {label:'4K', hint:'Longest side at most 3840 px.'},
+  2048: {label:'2048', hint:'Longest side at most 2048 px.'},
+  1280: {label:'1280', hint:'Longest side at most 1280 px. Good for email and the web.'},
+  800:  {label:'800', hint:'Longest side at most 800 px. Thumbnails and forms.'}
+};
+let ptarget = 'off', pdfMb = 2, ifmt = 'jpg', ires = 'auto';
+try {
+  const a = localStorage.getItem('shrink.ptool'), b = localStorage.getItem('shrink.ptarget'), c = +localStorage.getItem('shrink.pmb'), d = localStorage.getItem('shrink.ifmt'), e = localStorage.getItem('shrink.ires');
+  if (PTOOLS[a]) ptool = a; if (PTARGET[b]) ptarget = b; if (c > 0) pdfMb = c; if (IFMT[d]) ifmt = d; if (IRES[e]) ires = e;
+} catch (e) {}
 let vsize = '1080', gsize = '480', sound = 'keep', targetMb = 25;
 try {
   const a = localStorage.getItem('shrink.vsize'), b = localStorage.getItem('shrink.gsize'), c = localStorage.getItem('shrink.sound'), d = +localStorage.getItem('shrink.mb');
@@ -413,7 +489,7 @@ const TABS = {
   vid: {label: 'Video & audio', title: 'Drop videos or audio', sub: 'Drop one or many. Videos shrink, or become a GIF or MP3 (choose below); audio becomes MP3.', accept: 'video/*,.mov,.mp4,.m4v,' + AUD},
   yt:  {label: 'YouTube'}
 };
-let tab = 'pdf';
+let tab = 'pdf', ptool = 'shrink';
 try { const t = localStorage.getItem('shrink.tab'); if (TABS[t]) tab = t; } catch (e) {}
 $('tabs').innerHTML = Object.entries(TABS).map(([k, t]) =>
   `<button role="tab" id="tab-${k}" data-k="${k}" aria-controls="drop">${t.label}<b hidden></b></button>`).join('');
@@ -429,7 +505,11 @@ function setTab(k, focus) {
     $('pick').accept = t.accept;
   }
   for (const r of document.querySelectorAll('[data-tabs]')) r.hidden = !r.dataset.tabs.split(' ').includes(k);
+  const ed = k === 'pdf' && ptool === 'edit';
+  $('board').hidden = !ed || !bpages.length;
+  if (ed) { $('dropT').textContent = 'Drop PDFs to combine or edit'; $('dropS').textContent = 'Their pages appear below. Reorder, turn, remove, then make one PDF or split it. Or click to choose.'; }
 }
+const bpages = [], bsrcs = [];
 $('tabs').addEventListener('click', e => { const b = e.target.closest('button'); if (b) setTab(b.dataset.k); });
 $('tabs').addEventListener('keydown', e => {
   const ks = Object.keys(TABS), i = ks.indexOf(tab);
@@ -499,6 +579,13 @@ function drawVid() {
   drawOpt('seg7', 'snhint', SOUNDS, sound);
 }
 drawVid();
+function drawPdfImg() {
+  drawOpt('segT', 'thint', PTOOLS, ptool); drawOpt('segPT', 'pthint', PTARGET, ptarget);
+  drawOpt('segF', 'fhint', IFMT, ifmt); drawOpt('segR', 'rhint', IRES, ires);
+  $('pmbL').hidden = ptarget !== 'mb'; $('pmb').value = pdfMb;
+  if (tab === 'pdf') setTab('pdf');
+}
+setTimeout(drawPdfImg);
 const keep = (k, v) => { try { localStorage.setItem(k, v); } catch (e) {} };
 $('seg6').addEventListener('click', e => {
   const b = e.target.closest('button'); if (!b) return;
@@ -509,6 +596,15 @@ $('seg6').addEventListener('click', e => {
 $('seg7').addEventListener('click', e => {
   const b = e.target.closest('button'); if (!b || b.dataset.k === sound) return;
   sound = b.dataset.k; keep('shrink.sound', sound); drawVid(); redo(it => isVid(it.file));
+});
+const onSeg = (id, get, set) => $(id).addEventListener('click', e => { const b = e.target.closest('button'); if (b && b.dataset.k !== get()) { set(b.dataset.k); drawPdfImg(); } });
+onSeg('segT', () => ptool, k => { ptool = k; keep('shrink.ptool', k); });
+onSeg('segPT', () => ptarget, k => { ptarget = k; keep('shrink.ptarget', k); if (k === 'mb') setTimeout(() => $('pmb').focus()); redo(it => isPdf(it.file) && !it.made); });
+onSeg('segF', () => ifmt, k => { ifmt = k; keep('shrink.ifmt', k); redo(it => isImg(it.file)); });
+onSeg('segR', () => ires, k => { ires = k; keep('shrink.ires', k); redo(it => isImg(it.file)); });
+$('pmb').addEventListener('change', () => {
+  const v = Math.round(+$('pmb').value * 10) / 10; if (!(v > 0) || v === pdfMb) { $('pmb').value = pdfMb; return; }
+  pdfMb = v; keep('shrink.pmb', v); if (ptarget === 'mb') redo(it => isPdf(it.file) && !it.made);
 });
 $('mb').addEventListener('change', () => {
   const v = Math.round(+$('mb').value); if (!(v > 0) || v === targetMb) { $('mb').value = targetMb; return; }
@@ -541,6 +637,7 @@ $('seg2').addEventListener('click', e => {
   items.forEach(it => { if (it.out) { nameIt(it); it.btn.textContent = 'Save'; } });
 });
 function nameIt(it) {
+  if (it.fixedName) { it.outName = it.fixedName; it.btn.title = 'Save as ' + it.outName; return; }
   const base = it.file.name.replace(/\.[^.]+$/, '');
   const ext = it.kept ? (it.file.name.match(/\.[^.]+$/) || [''])[0] : it.ext;
   // a new MP3 can't clash with the original's name, so it needs no ending
@@ -557,7 +654,7 @@ $('seg').addEventListener('click', e => {
 // run finished (or in-progress) files again with the new settings
 function redo(which, retry) {
   for (const it of items) {
-    if (!which(it)) continue;
+    if (!which(it) || it.made) continue;
     if (it.failed) { if (retry) { reset(it); queue.push(it); } continue; }
     if (it.working) { it.again = true; continue; }
     if (queue.includes(it)) continue; // still waiting: it will use the new settings
@@ -602,8 +699,7 @@ function counts() { // how many files of each kind are still being worked on, sh
 const items = [], queue = [];
 let busy = false;
 
-function addFiles(files) {
-  for (const f of files) {
+function makeRow(f) {
     const it = {file: f, out: null, name: f.name};
     const row = document.createElement('div');
     row.className = 'row';
@@ -616,6 +712,12 @@ function addFiles(files) {
       row.querySelector('.act').prepend(it.tbtn);
     }
     list.prepend(row); items.push(it);
+    return it;
+}
+function addFiles(files, toBoard) {
+  if (toBoard) { const pdfs = files.filter(isPdf); if (pdfs.length) addToBoard(pdfs); files = files.filter(f => !isPdf(f)); if (!files.length) return; }
+  for (const f of files) {
+    const it = makeRow(f);
     if (!isPdf(f) && !isImg(f) && !isVid(f) && !isAud(f)) { fail(it, 'Not a PDF, photo, video or audio file — skipped'); continue; }
     it.meta.textContent = fmt(f.size) + ' · waiting…';
     queue.push(it);
@@ -631,10 +733,10 @@ async function run() {
     it.working = true; it.note = ''; it.must = false; it.vnote = '';
     const toMp3 = it.yt || isAud(it.file) || (isVid(it.file) && vmode === 'mp3'), toGif = !toMp3 && isVid(it.file) && vmode === 'gif';
     try {
-      const blob = it.yt ? await ytMp3(it, p) : toMp3 ? await makeMp3(it, p) : toGif ? await makeGif(it) : isVid(it.file) ? await shrinkVid(it) : isPdf(it.file) ? await doPdf(it, p) : await shrinkImg(it, p);
+      const blob = it.yt ? await ytMp3(it, p) : toMp3 ? await makeMp3(it, p) : toGif ? await makeGif(it) : isVid(it.file) ? await shrinkVid(it) : isPdf(it.file) ? (ptarget === 'mb' && !it.made ? await pdfToTarget(it, p) : await doPdf(it, p)) : await shrinkImg(it, p);
       it.working = false;
       if (it.again) { reset(it); queue.push(it); continue; } // settings changed mid-way
-      done(it, blob, toMp3 ? '.mp3' : toGif ? '.gif' : isVid(it.file) ? '.mp4' : isPdf(it.file) ? '.pdf' : '.jpg');
+      done(it, blob, toMp3 ? '.mp3' : toGif ? '.gif' : isVid(it.file) ? '.mp4' : isPdf(it.file) ? '.pdf' : IFMT[ifmt].ext);
     } catch (e) { it.working = false; if (it.again) { reset(it); queue.push(it); continue; } console.error(e); fail(it, e && e.shrinkMsg ? e.shrinkMsg : (toMp3 ? 'Couldn’t convert this file' : 'Couldn’t shrink this file') + (/password|encrypt/i.test(e && e.name + e.message) ? ' — it is password-protected' : '')); }
     finally { it.working = false; }
   }
@@ -753,21 +855,152 @@ async function recompress(ctx, o, p) {
   return ctx.stream(jpg, dict);
 }
 
+let heicLoad = null;
+const getHeic = () => heicLoad || (heicLoad = import('heic-to').catch(e => { heicLoad = null; throw e; }));
 async function shrinkImg(it, p) {
   prog(it, .2, 'reading…');
   let bmp;
   try { bmp = await createImageBitmap(it.file); }
-  catch (e) { throw new Error('This photo format can’t be opened here'); }
-  const sc = Math.min(1, p.edge / Math.max(bmp.width, bmp.height));
+  catch (e) {
+    if (!/\.hei[cf]$/i.test(it.file.name) && !/hei[cf]/i.test(it.file.type)) throw vErr('This photo format can’t be opened here');
+    prog(it, .25, 'opening HEIC…'); // Chrome can't open iPhone photos by itself
+    try { bmp = await (await getHeic()).heicTo({blob: it.file, type: 'bitmap'}); }
+    catch (e2) { console.error(e2); throw vErr('Couldn’t open this HEIC photo — check the internet connection, or try Safari'); }
+  }
+  const f = IFMT[ifmt], edge = ires === 'auto' ? p.edge : +ires;
+  const sc = Math.min(1, edge / Math.max(bmp.width, bmp.height));
   const cv = document.createElement('canvas');
   cv.width = Math.round(bmp.width * sc); cv.height = Math.round(bmp.height * sc);
   const cx = cv.getContext('2d');
-  cx.fillStyle = '#fff'; cx.fillRect(0, 0, cv.width, cv.height);
+  if (ifmt === 'jpg') { cx.fillStyle = '#fff'; cx.fillRect(0, 0, cv.width, cv.height); } // JPEG has no see-through parts
   cx.drawImage(bmp, 0, 0, cv.width, cv.height);
   bmp.close && bmp.close();
   prog(it, .7, 'compressing…');
-  return toBlob(cv, p.q);
+  const same = (ifmt === 'jpg' && /\.jpe?g$/i.test(it.file.name)) || (ifmt === 'webp' && /\.webp$/i.test(it.file.name)) || (ifmt === 'png' && /\.png$/i.test(it.file.name));
+  if (!same || ires !== 'auto') it.must = true; // a new format or a size you picked: always hand it over
+  it.vnote = ` · ${cv.width}×${cv.height}` + (same ? '' : ' · ' + f.label);
+  const blob = await new Promise((r, j) => cv.toBlob(b => b ? r(b) : j(new Error('Could not encode image')), f.type, ifmt === 'png' ? undefined : p.q));
+  if (blob.type !== f.type) throw vErr('This browser can’t make ' + f.label + ' files — choose JPEG');
+  cv.width = cv.height = 0;
+  return blob;
 }
+
+// PDF to a target size: step the quality down until it fits
+async function pdfToTarget(it, p) {
+  const goal = pdfMb * 1048576;
+  if (it.file.size <= goal) { it.note = ` · already under ${pdfMb} MB`; return it.file; }
+  const L = [P.sharp, P.balanced, P.small, {dpi: 96, q: .45, edge: 1400, pdfEdge: 1000}, {dpi: 72, q: .4, edge: 1100, pdfEdge: 800}, {dpi: 60, q: .32, edge: 900, pdfEdge: 640}];
+  const at = Math.max(0, L.indexOf(p));
+  let best = null, step = null;
+  for (let i = at; i < L.length; i++) {
+    it.note = '';
+    const b = await doPdf(it, L[i], true);
+    if (it.again) return b;
+    if (!best || b.size < best.size) { best = b; step = L[i]; }
+    if (b.size <= goal) break;
+    prog(it, 0, `still ${fmt(b.size)}, trying smaller…`);
+  }
+  if (ocr === 'on') best = await doPdf(it, step);
+  it.must = true;
+  it.note += best.size <= goal ? ` · under ${pdfMb} MB` : ` · couldn’t get under ${pdfMb} MB${mode === 'keep' ? ' — try PDF mode Flatten pages' : ''}`;
+  return best;
+}
+
+// ---------- combine & edit pages ----------
+let bdrag = null;
+async function addToBoard(files) {
+  if (!window.pdfjsLib || !window.PDFLib) { $('bH').textContent = 'The PDF engine didn’t load — check the internet connection.'; return; }
+  $('board').hidden = false;
+  for (const f of files) {
+    const si = bsrcs.length, src = {file: f, lib: null};
+    bsrcs.push(src);
+    let doc;
+    try { doc = await pdfjsLib.getDocument({data: new Uint8Array(await f.arrayBuffer()), worker: pdfWorker, isEvalSupported: false}).promise; }
+    catch (e) { console.error(e); $('bH').textContent = f.name + ' couldn’t be opened' + (/password/i.test(e && e.name + e.message) ? ' — it is password-protected' : '') + '.'; continue; }
+    const start = bpages.length;
+    for (let i = 0; i < doc.numPages; i++) bpages.push({s: si, i, rot: 0, name: f.name.replace(/\.pdf$/i, '')});
+    drawBoard();
+    for (let i = 0; i < doc.numPages; i++) { // thumbnails fill in one by one
+      try {
+        const pg = await doc.getPage(i + 1), v1 = pg.getViewport({scale: 1}), v = pg.getViewport({scale: 220 / Math.max(v1.width, v1.height)});
+        const cv = document.createElement('canvas'); cv.width = Math.ceil(v.width); cv.height = Math.ceil(v.height);
+        await pg.render({canvasContext: cv.getContext('2d'), viewport: v}).promise;
+        const bp = bpages.find(b => b.s === si && b.i === i); if (bp) { bp.thumb = cv; drawBoard(); }
+        pg.cleanup();
+      } catch (e) { console.warn(e); }
+    }
+    doc.destroy();
+  }
+}
+function drawBoard() {
+  const n = new Set(bpages.map(b => b.s)).size;
+  $('bT').textContent = bpages.length ? `${bpages.length} page${bpages.length > 1 ? 's' : ''} from ${n} file${n > 1 ? 's' : ''}` : 'No pages';
+  $('bOne').disabled = $('bEach').disabled = !bpages.length;
+  const box = $('pages'); box.innerHTML = '';
+  bpages.forEach((b, k) => {
+    const el = document.createElement('div'); el.className = 'pg'; el.draggable = true; el.dataset.k = k;
+    el.innerHTML = `<span class="no">${k + 1}</span><div class="th"></div><small></small><div class="pb"><button data-a="l" title="Move this page earlier" aria-label="Move earlier">‹</button><button data-a="r" title="Turn this page a quarter to the right" aria-label="Turn">↻</button><button data-a="x" title="Remove this page" aria-label="Remove">✕</button><button data-a="n" title="Move this page later" aria-label="Move later">›</button></div>`;
+    el.querySelector('small').textContent = `${b.name} · p${b.i + 1}`;
+    el.querySelector('small').title = el.querySelector('small').textContent;
+    if (b.thumb) { b.thumb.style.transform = `rotate(${b.rot}deg)`; el.querySelector('.th').append(b.thumb); }
+    box.append(el);
+  });
+}
+$('pages').addEventListener('click', e => {
+  const btn = e.target.closest('button'); if (!btn) return;
+  const k = +btn.closest('.pg').dataset.k, a = btn.dataset.a;
+  if (a === 'r') bpages[k].rot = (bpages[k].rot + 90) % 360;
+  if (a === 'x') bpages.splice(k, 1);
+  if (a === 'l' && k > 0) bpages.splice(k - 1, 0, bpages.splice(k, 1)[0]);
+  if (a === 'n' && k < bpages.length - 1) bpages.splice(k + 1, 0, bpages.splice(k, 1)[0]);
+  drawBoard();
+});
+$('pages').addEventListener('dragstart', e => { const el = e.target.closest('.pg'); if (!el) return; bdrag = +el.dataset.k; el.classList.add('drag'); e.dataTransfer.effectAllowed = 'move'; e.dataTransfer.setData('text/x-shrink-page', el.dataset.k); });
+$('pages').addEventListener('dragover', e => { if (bdrag === null) return; e.preventDefault(); const el = e.target.closest('.pg');
+  for (const x of $('pages').querySelectorAll('.over')) if (x !== el) x.classList.remove('over'); if (el) el.classList.add('over'); });
+$('pages').addEventListener('drop', e => { if (bdrag === null) return; e.preventDefault(); const el = e.target.closest('.pg');
+  if (el) { const to = +el.dataset.k; bpages.splice(to, 0, bpages.splice(bdrag, 1)[0]); } bdrag = null; drawBoard(); });
+$('pages').addEventListener('dragend', () => { bdrag = null; drawBoard(); });
+$('bClr').onclick = () => { bpages.length = 0; bsrcs.length = 0; drawBoard(); $('board').hidden = true; };
+async function buildPdf(sel) {
+  const {PDFDocument, degrees} = PDFLib, out = await PDFDocument.create();
+  const got = new Map(); // copy each file's pages in one go, so pictures they share are stored once
+  for (const si of new Set(sel.map(b => b.s))) {
+    const src = bsrcs[si];
+    if (!src.lib) src.lib = PDFDocument.load(new Uint8Array(await src.file.arrayBuffer()), {updateMetadata: false});
+    const want = sel.filter(b => b.s === si), pgs = await out.copyPages(await src.lib, want.map(b => b.i));
+    want.forEach((b, j) => got.set(b, pgs[j]));
+  }
+  for (const b of sel) {
+    const pg = got.get(b);
+    pg.setRotation(degrees((pg.getRotation().angle + b.rot) % 360));
+    out.addPage(pg);
+  }
+  return new File([await out.save()], 'page.pdf', {type: 'application/pdf'});
+}
+function addMade(file, name) { // a new PDF from the board: straight into the list, or through Shrink
+  const f = new File([file], name, {type: 'application/pdf'});
+  if ($('bShrink').checked) { addFiles([f]); return; }
+  const it = makeRow(f); $('tools').style.display = 'flex';
+  it.made = true; it.must = true; it.fixedName = name; done(it, f, '.pdf'); it.meta.innerHTML = `<b>${fmt(f.size)}</b> · new PDF`;
+}
+$('bOne').onclick = async () => {
+  $('bOne').disabled = true; $('bH').textContent = 'Making the PDF…';
+  try {
+    const names = [...new Set(bpages.map(b => b.name))];
+    addMade(await buildPdf(bpages), (names.length > 1 ? names[0] + ' combined' : names[0] + ' edited') + '.pdf');
+    $('bH').textContent = 'Done — it’s in the list below.';
+  } catch (e) { console.error(e); $('bH').textContent = 'Couldn’t make the PDF' + (/encrypt/i.test(e && e.message) ? ' — one of the files is password-protected' : '') + '.'; }
+  $('bOne').disabled = false;
+};
+$('bEach').onclick = async () => {
+  $('bEach').disabled = true; $('bH').textContent = 'Splitting…';
+  try {
+    for (let k = 0; k < bpages.length; k++) addMade(await buildPdf([bpages[k]]), `${bpages[k].name} p${bpages[k].i + 1}.pdf`);
+    $('bH').textContent = `Done — ${bpages.length} PDFs are in the list below. Save all saves them in one go.`;
+  } catch (e) { console.error(e); $('bH').textContent = 'Couldn’t split the PDF.'; }
+  $('bEach').disabled = false;
+};
 
 // ---------- searchable PDFs (OCR) ----------
 const TJS = 'https://cdn.jsdelivr.net/npm/tesseract.js@7.0.0/dist/';
@@ -783,8 +1016,8 @@ const getReader = i => readers[i] || (readers[i] = getTjs().then(T => T.createWo
 const warmOcr = () => getReader(0).catch(() => {});
 if (ocr === 'on') setTimeout(warmOcr, 1200); // pre-load the reader so the first scan starts straight away
 
-async function doPdf(it, p) {
-  const flat = mode === 'flat', read = ocr === 'on';
+async function doPdf(it, p, noRead) {
+  const flat = mode === 'flat', read = ocr === 'on' && !noRead;
   it.span = read ? .5 : 0; // the first half of the bar is shrinking, the second half is reading
   let blob;
   try { blob = await (flat ? shrinkPdf(it, p) : shrinkPdfKeep(it, p)); } finally { it.span = 0; }
@@ -1330,15 +1563,16 @@ $('clear').onclick = () => { if (busy) return; items.length = 0; list.innerHTML 
 
 // drop and pick
 // drop anywhere on the page, on any tab: each file goes to the right engine
-['dragenter', 'dragover'].forEach(t => window.addEventListener(t, e => { e.preventDefault(); drop.classList.add('over'); $('dropall').classList.add('on'); }));
+['dragenter', 'dragover'].forEach(t => window.addEventListener(t, e => { e.preventDefault(); if (bdrag) return; drop.classList.add('over'); $('dropall').classList.add('on'); }));
 ['dragleave', 'drop'].forEach(t => window.addEventListener(t, e => { e.preventDefault(); if (t === 'drop' || !e.relatedTarget) { drop.classList.remove('over'); $('dropall').classList.remove('on'); } }));
-window.addEventListener('drop', e => { const d = e.dataTransfer; if (!d) return;
-  if (d.files.length) return addFiles([...d.files]);
+window.addEventListener('drop', e => { const d = e.dataTransfer; if (!d || bdrag) return;
+  if (d.files.length) return addFiles([...d.files], editing());
   const t = (d.getData('text/uri-list') || d.getData('text/plain') || '').split('\n')[0]; // a link dragged from the browser
   if (t && ytId(t)) { setTab('yt'); $('ytU').value = t.trim(); ytSay('Press Make MP3 to start.'); $('ytGo').focus(); } });
 drop.onclick = () => pick.click();
 drop.onkeydown = e => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); pick.click(); } };
-pick.onchange = () => { addFiles([...pick.files]); pick.value = ''; };
+const editing = () => tab === 'pdf' && ptool === 'edit';
+pick.onchange = () => { addFiles([...pick.files], editing()); pick.value = ''; };
 
 // settings / about pop-up
 const scrim = $('scrim');
