@@ -5,181 +5,373 @@
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <title>Shrink</title>
 <meta name="description" content="Drag and drop PDFs, photos and videos to make them smaller, make scanned PDFs searchable, and turn M4A, video or a YouTube link into MP3. Runs on your computer; nothing is uploaded.">
-<meta name="theme-color" content="#b8f5d0">
+<meta name="theme-color" content="#f5f5f6">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-title" content="Shrink">
 <link rel="apple-touch-icon" href="apple-touch-icon.png">
 <link rel="icon" type="image/png" sizes="32x32" href="favicon-32.png">
 <link rel="manifest" href="manifest.json">
+<script>try { const t = localStorage.getItem('shrink.theme'); if (t === 'light' || t === 'dark') document.documentElement.dataset.theme = t; } catch (e) {}</script>
 <link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600&family=Space+Grotesk:wght@600;700&display=swap" rel="stylesheet">
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600&display=swap" rel="stylesheet">
 <style>
-/* VOICE: a quiet, exact utility — one job, done well.
-   IDEA: a press that squeezes a sheet flat; the drop target is the press bed.
-   PICTURE: the big drop zone with a sheet between two closing jaws.
-   COLOUR and TYPE: black and white plus one mint field; Space Grotesk titles, Inter body.
-   LAYOUT: header, drop zone (the picture), quality switch, results list, footer. */
-:root{color-scheme:light dark;--bg:light-dark(#ffffff,#0b0b0c);--ink:light-dark(#0b0b0c,#f2f2f2);--mut:light-dark(#5b5f66,#a3a7ad);--line:light-dark(#e4e6ea,#26292d);--panel:light-dark(#f6f7f8,#141618);--mint:#b8f5d0;--mintink:light-dark(#0b0b0c,#b8f5d0);--bad:light-dark(#b42318,#ff8a80)}
+/* VOICE: a quiet, exact utility — one job, done well. Reads like a native Mac tool, not a toy.
+   COLOUR and TYPE: neutral greys, black ink, one mint accent used sparingly (mark, progress, savings); Inter throughout.
+   SYSTEM: 4px spacing steps; three radii (8 controls, 12 cards, 16 pop-ups); one control height (--h);
+   three buttons: .save (the main action), .ib (everything else), .lnk (in-line text action).
+   LAYOUT: top bar with tabs, the drop area (or the YouTube card), options list, save folder, results, recent. */
+:root{color-scheme:light dark;
+  --bg:light-dark(#f5f5f6,#0d0e0f);--card:light-dark(#ffffff,#17181a);--panel:light-dark(#ececee,#232528);--raise:light-dark(#ffffff,#3a3d42);--hover:light-dark(#f3f3f4,#1e2022);
+  --ink:light-dark(#111214,#f2f3f4);--mut:light-dark(#62666d,#9da2a9);--line:light-dark(#e3e4e6,#292b2e);--line2:light-dark(#cfd1d4,#3c3f44);
+  --mint:#b8f5d0;--acc:light-dark(#12854a,#7fe3ab);--acc-bg:light-dark(#ecfbf2,#11241a);
+  --pri:light-dark(#111214,#f2f3f4);--pri-ink:light-dark(#ffffff,#111214);
+  --ok:light-dark(#12854a,#6fe0a0);--warn:#f4b942;--bad:light-dark(#b42318,#ff8a80);--bad-bg:light-dark(#fef4f3,#231312);
+  --r1:8px;--r2:12px;--r3:16px;--h:36px;
+  --sh1:0 1px 2px rgba(0,0,0,.1),0 0 0 .5px rgba(0,0,0,.06);--sh2:0 8px 28px rgba(0,0,0,.16),0 0 0 .5px rgba(0,0,0,.08);--sh3:0 24px 64px rgba(0,0,0,.32)}
 :root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+@media (pointer:coarse){:root{--h:44px}}
 *{box-sizing:border-box;min-width:0}
-body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.55 Inter,system-ui,-apple-system,sans-serif;overflow-x:clip;padding-top:env(safe-area-inset-top);padding-left:env(safe-area-inset-left);padding-right:env(safe-area-inset-right)}
-h1,h2{font-family:"Space Grotesk",Inter,system-ui,sans-serif;margin:0;line-height:1.05;text-wrap:balance}
-button{font:inherit;color:inherit;cursor:pointer}
-button:focus-visible,.drop:focus-visible{outline:3px solid var(--ink);outline-offset:3px}
-.wrap{max-width:860px;margin:0 auto;padding:0 max(4vw,16px)}
+[hidden]{display:none!important}
+body{margin:0;background:var(--bg);color:var(--ink);font:14px/1.5 Inter,system-ui,-apple-system,"Segoe UI",sans-serif;font-feature-settings:"cv11","ss01";-webkit-font-smoothing:antialiased;-webkit-text-size-adjust:100%;overflow-x:clip}
+h1,h2,h3{margin:0;font-weight:600;line-height:1.25;letter-spacing:-.015em}
+p{margin:0}
+button,input{font:inherit;color:inherit}
+button{cursor:pointer;-webkit-tap-highlight-color:transparent}
+:focus-visible{outline:2px solid var(--ink);outline-offset:2px}
+.wrap{max-width:800px;margin:0 auto;padding:0 max(env(safe-area-inset-left),env(safe-area-inset-right),20px)}
+@media(max-width:600px){.wrap{padding:0 max(env(safe-area-inset-left),env(safe-area-inset-right),16px)}}
 @media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
-</style>
-</head>
-<body>
-<style>
-header{display:flex;align-items:center;gap:12px;padding:18px 0 14px;app-region:drag}
-header button{app-region:no-drag}
-.mark{width:34px;height:34px;border-radius:9px;background:var(--mint);display:grid;place-items:center;flex:none}
-header h1{font-size:28px;flex:1}
-.ib{height:44px;min-width:44px;padding:0 14px;border-radius:10px;border:1px solid var(--line);background:var(--bg);display:inline-flex;align-items:center;gap:8px;font-weight:500;font-size:15px}
-.ib:hover{background:var(--panel)}
+
+/* ---- buttons and fields ---- */
+.save,.ib{height:var(--h);padding:0 14px;border-radius:var(--r1);display:inline-flex;align-items:center;justify-content:center;gap:8px;font-weight:500;font-size:14px;white-space:nowrap;text-decoration:none;transition:background .12s,border-color .12s,opacity .12s}
+.save{border:1px solid var(--pri);background:var(--pri);color:var(--pri-ink);font-weight:600}
+.save:hover{opacity:.86}
+.ib{border:1px solid var(--line2);background:var(--card);color:var(--ink)}
+.ib:hover{background:var(--hover)}
+.save:disabled,.ib:disabled{opacity:.38;cursor:default}
 .ib svg{flex:none}
-</style>
-<div class="wrap">
-<header>
-  <div class="mark" aria-hidden="true"><svg width="20" height="20" viewBox="0 0 20 20"><path d="M3 3l4.5 4.5M7.5 3.5v4h-4M17 17l-4.5-4.5M12.5 16.5v-4h4" stroke="#0b0b0c" stroke-width="2" fill="none" stroke-linecap="round" stroke-linejoin="round"/></svg></div>
-  <h1>Shrink</h1>
-  <button class="ib" id="gear" title="Settings and about — quality details, privacy and version" aria-label="Settings"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.7 1.7 0 0 0 .3 1.8l.1.1a2 2 0 1 1-2.8 2.8l-.1-.1a1.7 1.7 0 0 0-1.8-.3 1.7 1.7 0 0 0-1 1.5V21a2 2 0 1 1-4 0v-.1a1.7 1.7 0 0 0-1.1-1.5 1.7 1.7 0 0 0-1.8.3l-.1.1a2 2 0 1 1-2.8-2.8l.1-.1a1.7 1.7 0 0 0 .3-1.8 1.7 1.7 0 0 0-1.5-1H3a2 2 0 1 1 0-4h.1a1.7 1.7 0 0 0 1.5-1.1 1.7 1.7 0 0 0-.3-1.8l-.1-.1a2 2 0 1 1 2.8-2.8l.1.1a1.7 1.7 0 0 0 1.8.3H9a1.7 1.7 0 0 0 1-1.5V3a2 2 0 1 1 4 0v.1a1.7 1.7 0 0 0 1 1.5 1.7 1.7 0 0 0 1.8-.3l.1-.1a2 2 0 1 1 2.8 2.8l-.1.1a1.7 1.7 0 0 0-.3 1.8V9a1.7 1.7 0 0 0 1.5 1H21a2 2 0 1 1 0 4h-.1a1.7 1.7 0 0 0-1.5 1z"/></svg></button>
-</header>
+.ib.sq{width:var(--h);padding:0}
+.ib.bare{border-color:transparent;background:transparent;color:var(--mut)}
+.ib.bare:hover{background:var(--panel);color:var(--ink)}
+.lnk{border:0;background:none;padding:4px 2px;color:var(--ink);font-weight:500;font-size:13px;text-decoration:underline;text-decoration-color:var(--line2);text-underline-offset:3px}
+.lnk:hover{text-decoration-color:currentColor}
+.lnk.red{color:var(--bad)}
+.lnk:disabled{opacity:.4;cursor:default}
+.in{height:var(--h);padding:0 12px;border:1px solid var(--line2);border-radius:var(--r1);background:var(--card);color:var(--ink);font-variant-numeric:tabular-nums}
+.in::placeholder{color:var(--mut)}
+.in:focus-visible{outline-offset:0;border-color:var(--ink)}
+.hint{font-size:13px;line-height:1.45;color:var(--mut)}
+.hint.err{color:var(--bad)}
+.card{border:1px solid var(--line);border-radius:var(--r2);background:var(--card)}
+.chk{display:inline-flex;align-items:center;gap:8px;font-size:14px;cursor:pointer}
+.chk input,.hc{width:16px;height:16px;margin:0;accent-color:var(--pri);flex:none}
 
-<style>
-.tabs{display:flex;gap:4px;padding:4px;margin:0 0 14px;border:1px solid var(--line);border-radius:14px;background:var(--panel);overflow-x:auto;scrollbar-width:none}
-.tabs button{flex:1 0 auto;height:44px;padding:0 16px;border:0;border-radius:10px;background:transparent;color:var(--mut);font-weight:600;font-size:15px;display:inline-flex;align-items:center;justify-content:center;gap:8px}
+/* ---- top bar: name, tabs, settings ---- */
+.top{position:sticky;top:0;z-index:5;padding-top:env(safe-area-inset-top);background:color-mix(in srgb,var(--bg) 82%,transparent);-webkit-backdrop-filter:saturate(1.6) blur(16px);backdrop-filter:saturate(1.6) blur(16px);border-bottom:1px solid var(--line)}
+header{display:flex;align-items:center;gap:8px;height:52px;app-region:drag}
+header button{app-region:no-drag}
+.brand{display:flex;align-items:center;gap:10px;flex:none}
+.mark{width:26px;height:26px;border-radius:7px;background:var(--mint);display:grid;place-items:center;flex:none}
+header h1{font-size:16px;letter-spacing:-.02em}
+.tabs{flex:1;display:flex;justify-content:center;gap:4px;align-self:stretch}
+.tabs button{position:relative;padding:0 12px;border:0;background:transparent;color:var(--mut);font-weight:500;font-size:14px;display:inline-flex;align-items:center;justify-content:center;gap:7px;transition:color .12s}
+.tabs button::after{content:"";position:absolute;left:10px;right:10px;bottom:-1px;height:2px;border-radius:2px 2px 0 0;background:transparent;transition:background .12s}
 .tabs button:hover{color:var(--ink)}
-.tabs button[aria-selected=true]{background:var(--bg);color:var(--ink);box-shadow:0 1px 3px rgba(0,0,0,.12)}
-.tabs button:focus-visible{outline:3px solid var(--ink);outline-offset:-3px}
-.tabs b{min-width:20px;height:20px;padding:0 6px;border-radius:99px;background:var(--mint);color:#0b0b0c;font-size:12px;line-height:20px}
-.drop{position:relative;display:grid;place-items:center;text-align:center;gap:10px;min-height:clamp(230px,36vh,340px);border-radius:18px;background:var(--mint);color:#0b0b0c;padding:28px 20px;cursor:pointer;overflow:hidden;transition:transform .15s ease}
-.drop.over{transform:scale(.985)}
-.drop .art{width:min(260px,60vw);height:auto}
-.drop .jaw{transition:transform .25s ease}
-.drop.over .jt{transform:translateY(10px)}.drop.over .jb{transform:translateY(-10px)}
-.drop h2{font-size:clamp(24px,4vw,32px)}
-.drop p{margin:0;color:#24302a;font-size:16px}
-.drop.busy .art{animation:press 1.1s ease-in-out infinite}
-@keyframes press{50%{transform:scaleY(.94)}}
-.dropall{position:fixed;inset:0;z-index:30;display:none;place-items:center;background:rgba(184,245,208,.92);color:#0b0b0c;pointer-events:none}
+.tabs button[aria-selected=true]{color:var(--ink)}
+.tabs button[aria-selected=true]::after{background:var(--ink)}
+.tabs button:focus-visible{outline-offset:-4px;border-radius:10px}
+.tabs svg{flex:none;opacity:.85}
+.tabs .sm{display:none}
+.tabs b{min-width:18px;height:18px;padding:0 5px;border-radius:99px;background:var(--acc);color:var(--card);font-size:11px;line-height:18px;font-weight:600}
+@media(max-width:640px){
+  header{flex-wrap:wrap;height:auto;gap:0 8px}
+  .brand{height:48px;flex:1}
+  .tabs{order:3;flex:1 1 100%;gap:0;height:42px}
+  .tabs button{flex:1;padding:0 2px;font-size:13px;gap:5px}
+  .tabs button::after{left:6px;right:6px}
+  .tabs .lg{display:none}.tabs .sm{display:inline}
+  .tabs svg{display:none}
+}
+main.wrap{display:block;padding-top:20px}
+
+/* ---- option rows, like a settings list: label and hint on the left, choices on the right ---- */
+.qual{display:grid;grid-template-columns:1fr auto;gap:0 20px;align-items:center}
+.qual>span{grid-area:1/1;font-weight:500}
+.qual>.hint{grid-area:2/1}
+.qual>.hint:empty{display:none}
+.qual>:is(.seg,.ib){grid-area:1/2/span 2;justify-self:end}
+.qual>:is(.mb,.lnk){grid-area:3/2;justify-self:end;margin-top:8px}
+.seg{display:inline-flex;border-radius:9px;padding:2px;background:var(--panel)}
+.seg button{height:calc(var(--h) - 4px);padding:0 12px;border:0;border-radius:7px;background:transparent;font-size:13px;font-weight:500;color:var(--mut);white-space:nowrap;transition:color .12s,background .12s}
+.seg button:hover{color:var(--ink)}
+.seg button[aria-pressed=true]{background:var(--raise);color:var(--ink);box-shadow:var(--sh1)}
+.seg button:focus-visible{outline-offset:-2px}
+.mb{display:inline-flex;align-items:center;gap:6px;color:var(--mut)}
+.mb .in{width:84px}
+.mode{display:flex;flex-wrap:wrap;align-items:center;gap:8px 14px;margin:0 0 12px}
+.opts{margin:12px 0 0;overflow:hidden}
+.opts .qual{padding:12px 16px;margin-top:-1px;border-top:1px solid var(--line);min-height:60px}
+@media(max-width:640px){
+  .qual{grid-template-columns:1fr}
+  .qual>.hint{grid-area:3/1;margin-top:6px}
+  .qual>:is(.seg,.ib){grid-area:2/1;justify-self:stretch;margin-top:8px}
+  .qual>:is(.mb,.lnk){grid-area:4/1;justify-self:start}
+  .qual>.seg{display:flex;overflow-x:auto;scrollbar-width:none}.qual>.seg button{flex:1 0 auto;padding:0 10px}
+  .mode .seg{display:flex;width:100%}.mode .seg button{flex:1}
+}
+
+/* ---- the drop area ---- */
+.drop{position:relative;display:grid;place-items:center;text-align:center;min-height:clamp(200px,30vh,260px);border-radius:var(--r2);border:1.5px dashed var(--line2);background:var(--card);padding:28px 20px;cursor:pointer;transition:border-color .15s,background .15s}
+.drop:hover{border-color:var(--mut)}
+.drop.over{border-color:var(--acc);border-style:solid;background:var(--acc-bg)}
+.drop:focus-visible{outline-offset:3px}
+.drop .di{display:grid;justify-items:center;gap:4px;max-width:480px}
+.drop .art{width:44px;height:44px;border-radius:12px;background:var(--panel);color:var(--ink);display:grid;place-items:center;margin-bottom:10px;transition:background .15s,color .15s}
+.drop.over .art{background:var(--acc);color:var(--card)}
+.drop.busy .art svg{animation:nudge 1.2s ease-in-out infinite}
+@keyframes nudge{50%{transform:translateY(3px)}}
+.drop h2{font-size:17px}
+.drop p{color:var(--mut)}
+.drop .pickb{margin-top:14px;height:var(--h);padding:0 14px;border-radius:var(--r1);border:1px solid var(--line2);background:var(--card);display:inline-flex;align-items:center;font-weight:500}
+.drop:hover .pickb{background:var(--hover)}
+/* once there are files in the list the drop area steps back to a slim bar */
+.has .drop{min-height:0;padding:14px 16px;text-align:left}
+.has .drop .di{grid-template-columns:auto 1fr auto;justify-items:start;align-items:center;gap:0 14px;max-width:none;width:100%}
+.has .drop .art{grid-row:1/span 2;margin:0;width:40px;height:40px}
+.has .drop h2{font-size:14px;grid-column:2;align-self:end}.has .drop p{font-size:13px;grid-column:2;align-self:start}
+.has .drop .pickb{grid-column:3;grid-row:1/span 2;margin:0}
+@media(max-width:640px){.has .drop p{display:none}.has .drop h2{grid-row:1/span 2;align-self:center}}
+.dropall{position:fixed;inset:0;z-index:30;display:none;place-items:center;padding:20px;background:color-mix(in srgb,var(--bg) 88%,transparent);-webkit-backdrop-filter:blur(8px);backdrop-filter:blur(8px);pointer-events:none}
 .dropall.on{display:grid}
-.dropall div{padding:28px 36px;border:3px dashed #0b0b0c;border-radius:22px;font:700 clamp(22px,4vw,32px)/1.2 "Space Grotesk",Inter,sans-serif;text-align:center}
-</style>
-<div class="tabs" id="tabs" role="tablist" aria-label="What to work on"></div>
-<div class="drop" id="drop" tabindex="0" role="button" aria-label="Drop files here or choose files">
-  <div>
-    <svg class="art" viewBox="0 0 260 150" aria-hidden="true">
-      <g class="jaw jt"><rect x="30" y="8" width="200" height="22" rx="6" fill="#0b0b0c"/><rect x="118" y="0" width="24" height="10" rx="3" fill="#0b0b0c"/><path d="M130 34v12m-8-6 8 8 8-8" stroke="#0b0b0c" stroke-width="3" fill="none" stroke-linecap="round"/></g>
-      <g><rect x="70" y="56" width="120" height="40" rx="4" fill="#fff" stroke="#0b0b0c" stroke-width="2.5"/><path d="M82 68h60M82 76h80M82 84h46" stroke="#0b0b0c" stroke-width="2.5" stroke-linecap="round" opacity=".55"/><path d="M170 56v12h20" fill="#e9fbf0" stroke="#0b0b0c" stroke-width="2.5" stroke-linejoin="round"/></g>
-      <g class="jaw jb"><path d="M130 116v-12m-8 6 8-8 8 8" stroke="#0b0b0c" stroke-width="3" fill="none" stroke-linecap="round"/><rect x="30" y="120" width="200" height="22" rx="6" fill="#0b0b0c"/></g>
-    </svg>
-    <h2 id="dropT">Drop PDFs</h2>
-    <p id="dropS">They shrink the moment they land. Or click to choose.</p>
-  </div>
-</div>
-<div class="dropall" id="dropall" aria-hidden="true"><div>Drop anywhere — Shrink sorts it out</div></div>
-<input type="file" id="pick" accept=".pdf,application/pdf,image/jpeg,image/png,image/webp,image/heic,video/*,.mov,.mp4,.m4v,audio/*,.m4a,.m4b,.aac,.wav,.aif,.aiff,.flac,.ogg,.opus,.mp3" multiple hidden>
+.dropall div{padding:32px 44px;border:2px dashed var(--acc);border-radius:20px;background:var(--acc-bg);font-size:20px;font-weight:600;letter-spacing:-.015em;text-align:center}
+.dropall small{display:block;margin-top:4px;font-size:14px;font-weight:400;letter-spacing:0;color:var(--mut)}
 
-<style>
-.yt{display:flex;flex-wrap:wrap;gap:8px;margin:0;padding:16px;border:1px solid var(--line);border-radius:18px;background:var(--panel)}
-.yt h2{flex:1 1 100%;font-size:24px;margin:0 0 4px}
-.yt input{flex:1 1 260px;height:48px;padding:0 14px;border:1px solid var(--line);border-radius:10px;background:var(--bg);color:var(--ink);font:inherit}
-.yt input:focus-visible{outline:3px solid var(--ink);outline-offset:1px}
-.yt .save{height:48px}
-.yt .ib{height:48px;justify-content:center}
-.yt p{flex:1 1 100%;margin:0;font-size:13px;color:var(--mut)}
-.yt p.err{color:var(--bad)}
-@media(max-width:600px){.yt input{flex-basis:100%}.yt button{flex:1 1 0;white-space:nowrap}}
-</style>
-<form class="yt" id="yt" novalidate hidden>
-  <h2>YouTube</h2>
-  <input id="ytU" type="url" inputmode="url" autocomplete="off" spellcheck="false" placeholder="Paste a YouTube video or playlist link" aria-label="YouTube link" title="Paste a YouTube video link, then press Make MP3">
-  <button class="save" type="submit" id="ytGo" title="Make an MP3 from this YouTube link, using the Quality setting below">Make MP3</button>
-  <button class="ib" type="button" id="ytTest" title="Set up the YouTube helper on this Mac, or check that every part is working">YouTube test</button>
-  <p id="ytH" role="status">Paste a video or playlist link, then press the button. For videos that are yours or that you have permission to copy.</p>
-</form>
+/* ---- YouTube card ---- */
+.yt{margin:0;overflow:hidden}
+.ytm{display:flex;flex-direction:column;gap:12px;padding:20px 16px 16px}
+.yth{display:flex;align-items:center;gap:12px}
+.yth h2{font-size:17px;flex:1}
+.pill{height:28px;padding:0 10px 0 9px;border-radius:99px;font-size:12px;gap:7px}
+.pill i{width:7px;height:7px;border-radius:50%;background:var(--line2);flex:none}
+.pill.ok i{background:var(--ok)}.pill.no i{background:var(--bad)}.pill.run i{background:var(--warn)}
+.ytgo{display:flex;gap:8px}
+.ytgo .in{flex:1;height:44px;padding:0 14px;font-size:15px}
+.ytgo .save{height:44px;padding:0 18px}
+.yt .qual{padding:12px 16px;border-top:1px solid var(--line);min-height:60px}
+@media(max-width:640px){.ytgo{flex-direction:column}.ytgo .in{flex:none;font-size:16px}}
 
-<style>
-.qual{display:flex;flex-wrap:wrap;align-items:center;gap:10px;margin:18px 0 6px}
-.qual span{color:var(--mut);font-size:14px;margin-right:2px}
-.seg{display:inline-flex;border:1px solid var(--line);border-radius:12px;padding:3px;background:var(--panel);flex-wrap:wrap}
-.seg button{height:40px;padding:0 16px;border:0;border-radius:9px;background:transparent;font-size:15px;font-weight:500;color:var(--mut)}
-.seg button[aria-pressed=true]{background:var(--bg);color:var(--ink);box-shadow:0 1px 3px rgba(0,0,0,.12)}
-.hint{font-size:13px;color:var(--mut);margin:0}
-.mb{display:inline-flex;align-items:center;gap:6px;font-size:14px;color:var(--mut)}
-.mb input{width:84px;height:40px;padding:0 10px;border:1px solid var(--line);border-radius:9px;background:var(--bg);color:var(--ink);font:inherit}
-@media(min-width:601px){.qual>span{width:90px}}
-</style>
-<div class="opts" id="opts">
-<div class="qual" data-tabs="pdf">
-  <span>Do</span>
-  <div class="seg" id="segT" role="group" aria-label="PDF tool"></div>
-  <p class="hint" id="thint"></p>
-</div>
-<style>
-.board{margin:16px 0 0;padding:14px;border:1px solid var(--line);border-radius:18px;background:var(--panel)}
-.bh{display:flex;flex-wrap:wrap;align-items:center;gap:8px 10px;margin-bottom:12px}
-.bh h2{font-size:20px;flex:1 1 auto}
-.bh label{display:inline-flex;align-items:center;gap:6px;font-size:14px;cursor:pointer}
-.pages{display:grid;grid-template-columns:repeat(auto-fill,minmax(132px,1fr));gap:12px}
-.pg{position:relative;display:grid;gap:6px;padding:8px;border:1px solid var(--line);border-radius:12px;background:var(--bg);cursor:grab;user-select:none}
-.pg.drag{opacity:.4}.pg.over{outline:3px solid var(--ink);outline-offset:2px}
+/* ---- combine & edit pages ---- */
+.board{margin:12px 0 0;padding:16px}
+.bh{display:flex;flex-wrap:wrap;align-items:center;gap:8px;margin-bottom:14px}
+.bh h2{font-size:15px;flex:1 1 auto}
+.bh .chk{margin-right:6px}
+.pages{display:grid;grid-template-columns:repeat(auto-fill,minmax(128px,1fr));gap:10px}
+.pg{position:relative;display:grid;gap:6px;padding:8px;border:1px solid var(--line);border-radius:10px;background:var(--bg);cursor:grab;user-select:none;-webkit-user-select:none}
+.pg.drag{opacity:.4}.pg.over{outline:2px solid var(--ink);outline-offset:2px}
 .pg .th{display:grid;place-items:center;aspect-ratio:3/4;background:var(--panel);border-radius:6px;overflow:hidden}
 .pg canvas{max-width:100%;max-height:100%;box-shadow:0 1px 3px rgba(0,0,0,.2);transition:transform .2s;background:#fff}
 .pg small{font-size:12px;color:var(--mut);overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
-.pg .pb{display:flex;gap:4px;justify-content:space-between}
-.pg .pb button{flex:1;height:32px;border:1px solid var(--line);border-radius:8px;background:var(--bg);font-size:14px;padding:0}
-.pg .pb button:hover{background:var(--panel)}
-.pg .no{position:absolute;z-index:1;top:12px;left:12px;padding:0 7px;border-radius:6px;background:var(--ink);color:var(--bg);font-size:12px;font-weight:600}
+.pg .pb{display:flex;gap:4px}
+.pg .pb button{flex:1;height:30px;border:1px solid var(--line);border-radius:7px;background:var(--card);font-size:13px;padding:0}
+.pg .pb button:hover{background:var(--hover)}
+.pg .no{position:absolute;z-index:1;top:12px;left:12px;padding:0 6px;border-radius:5px;background:var(--ink);color:var(--card);font-size:11px;line-height:18px;font-weight:600}
+
+/* ---- save folder ---- */
+.dest{display:flex;flex-wrap:wrap;align-items:center;gap:2px 8px;margin:12px 0 0;padding:0 2px;min-height:32px;font-size:13px;color:var(--mut)}
+.dest svg{flex:none}
+.dest b{color:var(--ink);font-weight:500;overflow-wrap:anywhere}
+.dest .hint{flex:1 1 100%}
+.dest .hint:empty{display:none}
+.auto{margin:0 0 0 auto;color:var(--ink);font-size:13px}
+
+/* ---- results and recent: grouped lists ---- */
+.sec{display:flex;justify-content:space-between;align-items:center;gap:10px;flex-wrap:wrap;margin:28px 0 10px;min-height:var(--h)}
+.sec h2{font-size:15px}
+.sec h2 span{color:var(--mut);font-weight:400}
+.sec div{display:flex;align-items:center;gap:8px}
+.tools{display:none}
+.list,.hl{border:1px solid var(--line);border-radius:var(--r2);background:var(--card);overflow:hidden}
+.list:empty{display:none}
+.row{display:grid;grid-template-columns:1fr auto;gap:1px 16px;align-items:center;padding:11px 12px 11px 16px;border-top:1px solid var(--line);animation:rowin .2s ease}
+.row:first-child,.hrow:first-child{border-top:0}
+@keyframes rowin{from{opacity:0}}
+.nm{font-weight:500;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.meta{grid-column:1;font-size:13px;color:var(--mut);font-variant-numeric:tabular-nums}
+.meta b{color:var(--ink);font-weight:500}
+.meta .pct{display:inline-block;margin-left:8px;padding:0 7px;border-radius:99px;background:var(--acc-bg);color:var(--acc);font-weight:600;font-size:12px;line-height:20px}
+.row .act{grid-column:2;grid-row:1/span 2;display:flex;gap:8px}
+.bar{grid-column:1/-1;height:3px;margin-top:9px;border-radius:3px;background:var(--panel);overflow:hidden}
+.bar i{display:block;height:100%;width:0;border-radius:3px;background:var(--acc);transition:width .2s}
+.row.ok .bar{display:none}
+.row .act .save{border-color:var(--line2);background:var(--card);color:var(--ink);font-weight:500}
+.row .act .save:hover{opacity:1;background:var(--hover)}
+.row.bad{background:var(--bad-bg)}
+.row.ctx{background:var(--hover)}
+.row.bad .meta{color:var(--bad)}
+.row.bad .meta::before{content:"!";display:inline-grid;place-items:center;width:15px;height:15px;margin-right:6px;border-radius:50%;background:var(--bad);color:var(--bad-bg);font-size:10px;font-weight:700;vertical-align:1px}
+.tag{display:inline-block;margin-right:8px;padding:0 6px;border-radius:5px;background:var(--panel);color:var(--mut);font-size:11px;line-height:18px;font-weight:500;vertical-align:1px}
+@media(max-width:640px){.row{grid-template-columns:1fr;padding:12px 14px}.row .act{grid-column:1;grid-row:auto;justify-self:start;margin-top:8px}.bar{grid-row:3}}
+.hist summary{list-style:none;cursor:pointer;border-radius:var(--r1)}
+.hist summary::-webkit-details-marker{display:none}
+.hist summary h2{display:flex;align-items:center;gap:8px}
+.hist summary h2::before,.help summary::before{content:"";width:6px;height:6px;margin:0 4px 1px 2px;border-right:1.5px solid var(--mut);border-bottom:1.5px solid var(--mut);transform:rotate(-45deg);transition:transform .15s;flex:none}
+.hist[open] summary h2::before,.help[open] summary::before{transform:rotate(45deg)}
+.hist:not([open]) .sec{margin-bottom:0}
+.hist:not([open]) .ha{display:none}
+.hrow{display:grid;grid-template-columns:auto 1fr auto;gap:0 12px;align-items:center;padding:9px 16px;border-top:1px solid var(--line);cursor:default}
+.hrow:hover,.hrow.ctx{background:var(--hover)}
+.hrow .hc{display:none}
+.hist.sel .hrow{cursor:pointer}.hist.sel .hc{display:block}
+.hrow.on{background:var(--acc-bg)}
+.hrow .nm{grid-column:2}
+.hrow small{grid-column:3;color:var(--mut);font-size:12px;line-height:1.35;font-variant-numeric:tabular-nums;text-align:right}
+.menu{position:fixed;z-index:40;min-width:180px;padding:4px;border-radius:10px;border:1px solid var(--line);background:var(--card);box-shadow:var(--sh2)}
+.menu button{display:block;width:100%;height:32px;padding:0 10px;border:0;border-radius:6px;background:none;text-align:left;font-size:13px}
+.menu button:hover,.menu button:focus-visible{background:var(--panel);outline:0}
+.menu button.red{color:var(--bad)}
+footer{display:flex;justify-content:space-between;gap:6px 12px;flex-wrap:wrap;padding:36px 0 calc(28px + env(safe-area-inset-bottom));font-size:12px;color:var(--mut)}
+
+/* ---- update notice ---- */
+.upd{position:fixed;right:max(16px,env(safe-area-inset-right));bottom:calc(16px + env(safe-area-inset-bottom));z-index:20;display:none;width:min(380px,calc(100% - 32px));padding:16px;border-radius:14px;border:1px solid var(--line);background:var(--card);box-shadow:var(--sh2);animation:updin .25s ease}
+@keyframes updin{from{opacity:0;transform:translateY(8px)}}
+.upd.on{display:block}
+.upd .ut{display:flex;align-items:center;gap:10px}
+.upd .ut i{width:8px;height:8px;border-radius:50%;background:var(--acc);box-shadow:0 0 0 4px var(--acc-bg);flex:none}
+.upd .ut b{flex:1;font-size:14px;font-weight:600}
+.upd .hint{margin:4px 0 0 18px}
+.upd .hint:empty{display:none}
+.news{margin:8px 0 0;padding:0 0 0 34px;font-size:13px;color:var(--mut)}
+.news li{margin:0 0 3px}
+.upd .ua{display:flex;justify-content:flex-end;gap:8px;margin-top:14px}
+.upd .ua .save,.upd .ua .ib{height:32px;font-size:13px}
+
+/* ---- pop-ups ---- */
+.scrim{position:fixed;inset:0;background:rgba(0,0,0,.4);display:none;place-items:center;padding:16px;z-index:10}
+.scrim.on{display:grid}
+.dlg{display:flex;flex-direction:column;width:min(540px,100%);max-height:calc(100dvh - 32px);background:var(--card);border:1px solid var(--line);border-radius:var(--r3);box-shadow:var(--sh3);overflow:hidden;animation:dlgin .2s ease}
+@keyframes dlgin{from{opacity:0;transform:translateY(8px) scale(.99)}}
+.dh{display:flex;align-items:center;gap:12px;padding:10px 10px 10px 20px;border-bottom:1px solid var(--line);flex:none}
+.dh h2{font-size:15px;flex:1;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.db{padding:20px;overflow:auto;overscroll-behavior:contain}
+.db h3{font-size:12px;font-weight:500;letter-spacing:0;color:var(--mut);margin:24px 0 8px}
+.db h3:first-child{margin-top:0}
+.db p,.db li{font-size:13px;color:var(--mut);margin:0 0 8px}
+.db p b,.db li b{color:var(--ink);font-weight:500}
+.db ul,.db ol{padding-left:20px;margin:0 0 4px}
+.set{border:1px solid var(--line);border-radius:var(--r2);overflow:hidden}
+.set .qual,.set .vr{padding:11px 14px;margin-top:-1px;border-top:1px solid var(--line);min-height:56px}
+.set .hint{margin:0}
+.vr{display:flex;align-items:center;gap:12px}
+.vr span{flex:1;font-weight:500}
+.vr small{display:block;font-size:13px;font-weight:400;color:var(--mut)}
+.db .news{padding-left:18px;margin:6px 0 0}
+.help{border-top:1px solid var(--line)}
+.help:last-of-type{border-bottom:1px solid var(--line)}
+.help summary{display:flex;align-items:center;gap:8px;padding:11px 0;cursor:pointer;font-weight:500;list-style:none}
+.help summary::-webkit-details-marker{display:none}
+.help>:not(summary):last-child{margin-bottom:14px}
+.kv{display:grid;grid-template-columns:auto 1fr;gap:4px 14px;font-size:13px;color:var(--mut)}
+.kv b{font-weight:500;color:var(--ink)}
+.acts{display:flex;flex-wrap:wrap;gap:8px;margin-top:14px}
+.lamp{display:grid;grid-template-columns:10px 1fr;gap:1px 12px;align-items:center;padding:10px 0;border-bottom:1px solid var(--line)}
+.lamp i{width:10px;height:10px;border-radius:50%;background:var(--line2)}
+.lamp.run i{background:var(--warn);animation:blink 1s ease-in-out infinite}.lamp.ok i{background:var(--ok)}.lamp.no i{background:var(--bad)}
+@keyframes blink{50%{opacity:.35}}
+.lamp b{font-weight:500}
+.lamp span{grid-column:2;font-size:13px;color:var(--mut);overflow-wrap:anywhere}
+.cmd{display:block;padding:12px 14px;border-radius:var(--r1);background:var(--panel);font:12px/1.5 ui-monospace,Menlo,monospace;overflow-wrap:anywhere;user-select:all;-webkit-user-select:all;margin:0 0 10px}
+.trimv{width:100%;max-height:46dvh;border-radius:var(--r1);background:#000;display:block}
+.tr{display:grid;grid-template-columns:auto 1fr auto;gap:8px 10px;align-items:center;margin-top:14px}
+.tr label{font-size:13px;font-weight:500;color:var(--mut);width:40px}
+@media(max-width:640px){
+  .scrim{place-items:end center;padding:0}
+  .dlg{width:100%;max-height:calc(100dvh - 24px - env(safe-area-inset-top));border-radius:var(--r3) var(--r3) 0 0;border-width:1px 0 0}
+  .db{padding-bottom:calc(20px + env(safe-area-inset-bottom))}
+  .upd{left:16px;right:16px;width:auto}
+}
 </style>
-<div class="board" id="board" hidden>
+</head>
+<body>
+<div class="top"><div class="wrap">
+<header>
+  <div class="brand">
+    <div class="mark" aria-hidden="true"><svg width="16" height="16" viewBox="0 0 20 20"><path d="M3 3l4.5 4.5M7.5 3.5v4h-4M17 17l-4.5-4.5M12.5 16.5v-4h4" stroke="#0b0b0c" stroke-width="2.2" fill="none" stroke-linecap="round" stroke-linejoin="round"/></svg></div>
+    <h1>Shrink</h1>
+  </div>
+  <div class="tabs" id="tabs" role="tablist" aria-label="What to work on"></div>
+  <button class="ib sq bare" id="gear" title="Settings and about — theme, save folder, updates and how things work" aria-label="Settings"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.7 1.7 0 0 0 .3 1.8l.1.1a2 2 0 1 1-2.8 2.8l-.1-.1a1.7 1.7 0 0 0-1.8-.3 1.7 1.7 0 0 0-1 1.5V21a2 2 0 1 1-4 0v-.1a1.7 1.7 0 0 0-1.1-1.5 1.7 1.7 0 0 0-1.8.3l-.1.1a2 2 0 1 1-2.8-2.8l.1-.1a1.7 1.7 0 0 0 .3-1.8 1.7 1.7 0 0 0-1.5-1H3a2 2 0 1 1 0-4h.1a1.7 1.7 0 0 0 1.5-1.1 1.7 1.7 0 0 0-.3-1.8l-.1-.1a2 2 0 1 1 2.8-2.8l.1.1a1.7 1.7 0 0 0 1.8.3H9a1.7 1.7 0 0 0 1-1.5V3a2 2 0 1 1 4 0v.1a1.7 1.7 0 0 0 1 1.5 1.7 1.7 0 0 0 1.8-.3l.1-.1a2 2 0 1 1 2.8 2.8l-.1.1a1.7 1.7 0 0 0-.3 1.8V9a1.7 1.7 0 0 0 1.5 1H21a2 2 0 1 1 0 4h-.1a1.7 1.7 0 0 0-1.5 1z"/></svg></button>
+</header>
+</div></div>
+<main class="wrap">
+
+<div class="qual mode" data-tabs="pdf">
+  <div class="seg" id="segT" role="group" aria-label="PDF tool"></div>
+  <p class="hint" id="thint"></p>
+</div>
+
+<div class="drop" id="drop" tabindex="0" role="button" aria-label="Drop files here or choose files">
+  <div class="di">
+    <span class="art" aria-hidden="true"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M12 4v11m0 0-4-4m4 4 4-4M4 16v2a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2v-2"/></svg></span>
+    <h2 id="dropT">Drop PDFs</h2>
+    <p id="dropS">They shrink the moment they land.</p>
+    <span class="pickb" aria-hidden="true">Choose files</span>
+  </div>
+</div>
+<div class="dropall" id="dropall" aria-hidden="true"><div>Drop anywhere<small>Shrink sends each file to the right tool</small></div></div>
+<input type="file" id="pick" accept=".pdf,application/pdf,image/jpeg,image/png,image/webp,image/heic,video/*,.mov,.mp4,.m4v,audio/*,.m4a,.m4b,.aac,.wav,.aif,.aiff,.flac,.ogg,.opus,.mp3" multiple hidden>
+
+<form class="yt card" id="yt" novalidate hidden>
+  <div class="ytm">
+  <div class="yth">
+    <h2>YouTube</h2>
+    <button class="ib pill" type="button" id="ytTest" title="Set up the YouTube helper on this Mac, or check that every part is working"><i></i><span>YouTube test</span></button>
+  </div>
+  <div class="ytgo">
+    <input class="in" id="ytU" type="url" inputmode="url" autocomplete="off" spellcheck="false" placeholder="Paste a YouTube video or playlist link" aria-label="YouTube link" title="Paste a YouTube video link, then press the button">
+    <button class="save" type="submit" id="ytGo" title="Make an MP3 from this YouTube link">Make MP3</button>
+  </div>
+  <p class="hint" id="ytH" role="status">Paste a video or playlist link, then press the button. For videos that are yours or that you have permission to copy.</p>
+  </div>
+  <div class="qual" data-tabs="yt">
+    <span>Get</span>
+    <div class="seg" id="segYG" role="group" aria-label="What to get"></div>
+    <p class="hint" id="yghint"></p>
+  </div>
+  <div class="qual" data-tabs="yt" id="ykRow">
+    <span>MP3 quality</span>
+    <div class="seg" id="segYK" role="group" aria-label="MP3 quality"></div>
+    <p class="hint" id="ykhint"></p>
+  </div>
+  <div class="qual" data-tabs="yt" id="yrRow">
+    <span>Video size</span>
+    <div class="seg" id="segYR" role="group" aria-label="Video size"></div>
+    <p class="hint" id="yrhint"></p>
+  </div>
+</form>
+
+<div class="board card" id="board" hidden>
   <div class="bh">
     <h2 id="bT">Pages</h2>
-    <label title="Run the new PDF through Shrink with the settings below"><input type="checkbox" id="bShrink"> Shrink it too</label>
+    <label class="chk" title="Run the new PDF through Shrink with the settings below"><input type="checkbox" id="bShrink"> Shrink it too</label>
     <button class="ib" id="bClr" title="Remove every page from the board (your files are untouched)">Clear</button>
     <button class="ib" id="bEach" title="Make a separate PDF of every page">Each page separately</button>
     <button class="save" id="bOne" title="Make one PDF of these pages, in this order">Make one PDF</button>
   </div>
   <div class="pages" id="pages" aria-live="polite"></div>
-  <p class="hint" id="bH" style="margin-top:10px">Drag pages to reorder them. ↻ turns a page, ✕ removes it.</p>
+  <p class="hint" id="bH" style="margin-top:12px">Drag pages to reorder them. ↻ turns a page, ✕ removes it.</p>
 </div>
-<div class="qual" data-tabs="pdf">
-  <span>Target</span>
-  <div class="seg" id="segPT" role="group" aria-label="PDF target size"></div>
-  <label class="mb" id="pmbL" hidden><input id="pmb" type="number" min="0.1" max="2000" step="0.1" inputmode="decimal" aria-label="PDF target size in MB"> MB</label>
-  <p class="hint" id="pthint"></p>
-</div>
-<div class="qual" data-tabs="img">
-  <span>Format</span>
-  <div class="seg" id="segF" role="group" aria-label="Photo format"></div>
-  <p class="hint" id="fhint"></p>
-</div>
-<div class="qual" data-tabs="img">
-  <span>Resize</span>
-  <div class="seg" id="segR" role="group" aria-label="Photo size"></div>
-  <p class="hint" id="rhint"></p>
-</div>
-<div class="qual" data-tabs="yt">
-  <span>Get</span>
-  <div class="seg" id="segYG" role="group" aria-label="What to get"></div>
-  <p class="hint" id="yghint"></p>
-</div>
-<div class="qual" data-tabs="yt" id="ykRow">
-  <span>MP3 quality</span>
-  <div class="seg" id="segYK" role="group" aria-label="MP3 quality"></div>
-  <p class="hint" id="ykhint"></p>
-</div>
-<div class="qual" data-tabs="yt" id="yrRow">
-  <span>Video size</span>
-  <div class="seg" id="segYR" role="group" aria-label="Video size"></div>
-  <p class="hint" id="yrhint"></p>
-</div>
+
+<div class="opts card" id="opts" data-tabs="pdf img vid">
 <div class="qual" data-tabs="pdf img vid">
   <span>Quality</span>
   <div class="seg" id="seg" role="group" aria-label="Quality"></div>
   <p class="hint" id="qhint"></p>
+</div>
+<div class="qual" data-tabs="pdf">
+  <span>Target size</span>
+  <div class="seg" id="segPT" role="group" aria-label="PDF target size"></div>
+  <label class="mb" id="pmbL" hidden><input class="in" id="pmb" type="number" min="0.1" max="2000" step="0.1" inputmode="decimal" aria-label="PDF target size in MB"> MB</label>
+  <p class="hint" id="pthint"></p>
 </div>
 <div class="qual" data-tabs="pdf">
   <span>PDF mode</span>
@@ -191,15 +383,25 @@ header h1{font-size:28px;flex:1}
   <div class="seg" id="seg4" role="group" aria-label="PDF text"></div>
   <p class="hint" id="ohint"></p>
 </div>
+<div class="qual" data-tabs="img">
+  <span>Format</span>
+  <div class="seg" id="segF" role="group" aria-label="Photo format"></div>
+  <p class="hint" id="fhint"></p>
+</div>
+<div class="qual" data-tabs="img">
+  <span>Resize</span>
+  <div class="seg" id="segR" role="group" aria-label="Photo size"></div>
+  <p class="hint" id="rhint"></p>
+</div>
 <div class="qual" data-tabs="vid">
-  <span>Videos</span>
+  <span>Make</span>
   <div class="seg" id="seg5" role="group" aria-label="Videos"></div>
   <p class="hint" id="vhint"></p>
 </div>
 <div class="qual" data-tabs="vid" id="sizeRow">
   <span>Size</span>
   <div class="seg" id="seg6" role="group" aria-label="Video size"></div>
-  <label class="mb" id="mbL" hidden>Target <input id="mb" type="number" min="1" max="4000" step="1" inputmode="numeric" aria-label="Target size in MB"> MB</label>
+  <label class="mb" id="mbL" hidden><input class="in" id="mb" type="number" min="1" max="4000" step="1" inputmode="numeric" aria-label="Target size in MB"> MB</label>
   <p class="hint" id="shint"></p>
 </div>
 <div class="qual" data-tabs="vid" id="soundRow">
@@ -209,146 +411,120 @@ header h1{font-size:28px;flex:1}
 </div>
 </div>
 
-<style>
-.list{margin:18px 0 0;display:grid;gap:10px}
-.row{display:grid;grid-template-columns:1fr auto;gap:6px 16px;align-items:center;padding:14px 16px;border:1px solid var(--line);border-radius:14px}
-.nm{font-weight:600;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
-.meta{grid-column:1;font-size:14px;color:var(--mut);font-variant-numeric:tabular-nums}
-.meta b{color:var(--ink);font-weight:600}
-.meta .pct{display:inline-block;margin-left:6px;padding:1px 8px;border-radius:99px;background:var(--mint);color:#0b0b0c;font-weight:600;font-size:13px}
-.meta.err{color:var(--bad)}
-.row .act{grid-column:2;grid-row:1/span 2;display:flex;gap:8px}
-.bar{grid-column:1/-1;height:4px;border-radius:4px;background:var(--panel);overflow:hidden}
-.bar i{display:block;height:100%;width:0;background:var(--ink);transition:width .2s}
-.save{height:44px;padding:0 18px;border-radius:10px;border:0;background:var(--ink);color:var(--bg);font-weight:600;font-size:15px}
-.save:disabled{opacity:.35;cursor:default}
-.tools{display:none;justify-content:space-between;align-items:center;gap:10px;margin-top:22px;flex-wrap:wrap}
-.tools h2{font-size:20px}
-.tools div{display:flex;gap:8px}
-.tag{display:inline-block;margin-right:8px;padding:1px 7px;border-radius:6px;background:var(--panel);border:1px solid var(--line);color:var(--mut);font-size:12px;font-weight:600;vertical-align:1px}
-.dest{display:flex;flex-wrap:wrap;align-items:center;gap:6px 10px;margin:14px 0 0;padding:10px 14px;border:1px solid var(--line);border-radius:12px;font-size:14px;color:var(--mut)}
-.dest b{color:var(--ink);font-weight:600;overflow-wrap:anywhere}
-.dest .hint{flex:1 1 100%}
-.dest .hint:empty{display:none}
-.lnk{border:0;background:none;padding:6px 4px;color:var(--ink);font-weight:600;text-decoration:underline;text-underline-offset:3px}
-.auto{display:inline-flex;align-items:center;gap:6px;margin-left:auto;color:var(--ink);cursor:pointer}
-.auto input{width:18px;height:18px;accent-color:var(--ink)}
-.hist{margin:22px 0 0;border-top:1px solid var(--line);padding-top:14px}
-.hist summary{cursor:pointer;font-weight:600;font-size:15px}
-.hist summary span{color:var(--mut);font-weight:500}
-.hrow{display:grid;grid-template-columns:1fr auto;gap:2px 12px;padding:8px 0;border-bottom:1px solid var(--line);font-size:14px}
-.hrow .nm{font-weight:500}
-.hrow small{color:var(--mut);font-variant-numeric:tabular-nums;text-align:right}
-.hist .lnk{margin-top:8px;font-size:14px}
-footer{display:flex;justify-content:space-between;gap:12px;flex-wrap:wrap;padding:28px 0 32px;font-size:13px;color:var(--mut)}
-@media(max-width:600px){.row{grid-template-columns:1fr}.row .act{grid-column:1;grid-row:auto;justify-self:start}}
-</style>
-<div class="tools" id="tools">
+<div class="dest" id="dest">
+  <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 7a2 2 0 0 1 2-2h4l2 2h8a2 2 0 0 1 2 2v8a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"/></svg>
+  <span>Saving to <b id="destN">Downloads</b></span>
+  <button class="lnk" id="destB" title="Choose the folder that Shrink saves into">Change</button>
+  <label class="chk auto" id="autoL" hidden title="Save each file into the folder as soon as it’s ready"><input type="checkbox" id="auto"> Save automatically</label>
+  <p class="hint" id="destH"></p>
+</div>
+
+<div class="sec tools" id="tools">
   <h2 id="sum">Results</h2>
   <div>
     <button class="ib" id="clear" title="Remove every file from this list (your originals are untouched)">Clear list</button>
     <button class="save" id="saveAll" title="Save every finished file, one after another">Save all</button>
   </div>
 </div>
-<div class="dest" id="dest">
-  <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 7a2 2 0 0 1 2-2h4l2 2h8a2 2 0 0 1 2 2v8a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"/></svg>
-  <span>Saving to <b id="destN">Downloads</b></span>
-  <button class="lnk" id="destB" title="Choose the folder that Shrink saves into">Change</button>
-  <label class="auto" id="autoL" hidden title="Save each file into the folder as soon as it’s ready"><input type="checkbox" id="auto"> Save automatically</label>
-  <p class="hint" id="destH"></p>
-</div>
 <div class="list" id="list" aria-live="polite"></div>
 <details class="hist" id="hist" hidden>
-  <summary>Recent <span id="histN"></span></summary>
-  <div id="histL"></div>
-  <button class="lnk" id="histX">Clear history</button>
+  <summary class="sec" title="What Shrink made lately. Right-click an item to delete it">
+    <h2>Recent <span id="histN"></span></h2>
+    <div class="ha">
+      <button type="button" class="lnk red" id="histD" hidden title="Delete the ticked items from this list">Delete selected</button>
+      <button type="button" class="lnk" id="histS" title="Tick several items to delete them together">Select</button>
+      <button type="button" class="lnk" id="histX" title="Delete every item from this list (your files are untouched)">Delete all</button>
+    </div>
+  </summary>
+  <div class="hl" id="histL"></div>
 </details>
-<style>
-.upd{position:fixed;left:50%;top:calc(env(safe-area-inset-top) + 12px);transform:translateX(-50%);z-index:20;display:none;align-items:center;gap:12px;padding:8px 8px 8px 16px;border-radius:14px;background:var(--ink);color:var(--bg);box-shadow:0 10px 30px rgba(0,0,0,.25);font-size:15px;max-width:calc(100% - 24px)}
-.upd.on{display:flex}
-.upd button{height:40px;padding:0 16px;border:0;border-radius:10px;background:var(--mint);color:#0b0b0c;font-weight:600}
-</style>
-<div class="upd" id="upd" role="status"><span id="updT">A new version of Shrink is ready.</span><button id="updB" title="Reload Shrink now to get the new version (files in the list will be cleared)">Update</button></div>
-<footer><span>Runs on this computer — files are never uploaded.</span><span id="ver"></span></footer>
-</div>
+<div class="menu" id="menu" role="menu" hidden></div>
 
-<style>
-.scrim{position:fixed;inset:0;background:rgba(0,0,0,.42);display:none;place-items:center;padding:16px;z-index:10}
-.scrim.on{display:grid}
-.dlg{width:min(520px,100%);max-height:calc(100vh - 32px);overflow:auto;background:var(--bg);border:1px solid var(--line);border-radius:18px;box-shadow:0 24px 60px rgba(0,0,0,.3)}
-.dh{display:flex;align-items:center;gap:12px;padding:14px 14px 10px 20px;border-bottom:1px solid var(--line)}
-.dh h2{font-size:22px;flex:1}
-.db{padding:16px 20px 20px}
-.db h3{font-size:15px;margin:14px 0 6px}
-.db p,.db li{font-size:15px;color:var(--mut);margin:0 0 8px}
-.db ul{padding-left:18px;margin:0}
-.kv{display:grid;grid-template-columns:auto 1fr;gap:4px 14px;font-size:14px}
-.kv b{font-weight:600}
-</style>
+<div class="upd" id="upd" role="status">
+  <div class="ut"><i></i><b id="updT">A new version of Shrink is ready.</b></div>
+  <p class="hint" id="updS"></p>
+  <ul class="news" id="updN"></ul>
+  <div class="ua">
+    <button class="ib" id="updL" title="Hide this for now. Shrink updates the next time the list is empty">Later</button>
+    <button class="save" id="updB" title="Reload Shrink now to get the new version (files in the list will be cleared)">Update now</button>
+  </div>
+</div>
+<footer><span>Runs on this computer — files are never uploaded.</span><span id="ver"></span></footer>
+</main>
+
 <div class="scrim" id="scrim">
   <div class="dlg" role="dialog" aria-modal="true" aria-labelledby="dlgT">
-    <div class="dh"><h2 id="dlgT">Settings</h2><button class="ib" id="close" title="Close this window" aria-label="Close">✕</button></div>
+    <div class="dh"><h2 id="dlgT">Settings</h2><button class="ib sq" id="close" title="Close this window" aria-label="Close">✕</button></div>
     <div class="db">
-      <h3 style="margin-top:0">Saving</h3>
-      <div class="qual" style="margin:6px 0 4px">
-        <span>Folder</span>
-        <button class="ib" id="destB2" title="Choose the folder that Shrink saves into">Choose folder…</button>
-        <button class="lnk" id="destR" title="Go back to saving in Downloads" hidden>Use Downloads</button>
-        <p class="hint" id="destN2" style="flex:1 1 100%"></p>
+      <h3>Look</h3>
+      <div class="set">
+        <div class="qual">
+          <span>Theme</span>
+          <div class="seg" id="segTh" role="group" aria-label="Theme"></div>
+          <p class="hint" id="thhint"></p>
+        </div>
       </div>
-      <div class="qual" style="margin:6px 0 4px">
-        <span>Name ending</span>
-        <div class="seg" id="seg2" role="group" aria-label="Name ending"></div>
-        <p class="hint" id="nhint"></p>
+      <h3>Saving</h3>
+      <div class="set">
+        <div class="qual">
+          <span>Folder</span>
+          <button class="ib" id="destB2" title="Choose the folder that Shrink saves into">Choose folder…</button>
+          <button class="lnk" id="destR" title="Go back to saving in Downloads" hidden>Use Downloads</button>
+          <p class="hint" id="destN2"></p>
+        </div>
+        <div class="qual">
+          <span>Name ending</span>
+          <div class="seg" id="seg2" role="group" aria-label="Name ending"></div>
+          <p class="hint" id="nhint"></p>
+        </div>
       </div>
-      <h3>About Shrink</h3>
-      <p>Drop a PDF, photo or video and Shrink makes a smaller copy straight away. Drop an M4A or other audio file and it becomes an MP3. Your original file is never changed.</p>
-      <h3>How PDFs are shrunk</h3>
-      <p><b>Keep text</b> shrinks only the pictures inside the PDF. Text stays selectable and searchable, like Preview's Reduce File Size but with your quality setting. Savings are smaller on PDFs that are mostly text.</p>
-      <p><b>Flatten pages</b> redraws every page as a compressed image. It gives the biggest savings on scans, but text in the new copy can't be selected or searched unless <b>PDF text</b> is set to Searchable.</p>
-      <h3>Searchable PDFs (OCR)</h3>
-      <p>With <b>PDF text</b> set to <b>Searchable</b>, Shrink reads scanned pages and adds an invisible layer of text over them. The page looks the same, but you can search, select and copy the words. Pages that already have text are left alone.</p>
-      <p>It reads printed English. Handwriting, faint scans and pages scanned sideways may come out wrong or be missed. The text layer adds a little to the file size.</p>
-      <h3>MP3 audio</h3>
-      <p>Audio files always become MP3. For videos, set <b>Videos</b> to <b>MP3 audio</b> to keep just the sound. Song title, artist and artwork are kept when the file has them. Copy-protected files (such as old iTunes .m4p purchases) can't be converted.</p>
-      <h3>YouTube to MP3</h3>
-      <p>Open the <b>YouTube</b> tab, choose <b>MP3 audio</b> or <b>MP4 video</b>, paste a link and press the button. MP3s get the title, channel and picture; pick 128, 192 or 320 kbps. Videos come as MP4 at up to the size you pick. A playlist link adds every video in it (up to 200). It works on a Mac that has the small Shrink helper, because a web page can't fetch from YouTube by itself. Press <b>YouTube test</b> to set it up or check it.</p>
-      <p>The helper runs only on your Mac, starts by itself and keeps itself up to date. YouTube's sound is about 128 to 160 kbps to begin with, so 320 makes a bigger file but not a better one. YouTube's terms don't allow downloading without permission, so use it for your own videos or ones you're allowed to copy.</p>
-      <h3>Quality settings</h3>
-      <div class="kv" id="kv"></div>
-      <h3>Good to know</h3>
-      <ul>
-        <li>If a file is already as small as it can get, Shrink keeps the original rather than making it bigger.</li>
-        <li>Photos come out as JPEG, WebP or PNG (Images tab › Format), and <b>Resize</b> caps the longest side. Location and camera details are always removed. iPhone HEIC photos open in any browser. In JPEG, transparent areas turn white.</li>
-        <li>On the PDF tab, <b>Combine &amp; edit pages</b> merges PDFs, reorders, turns or removes pages, and splits them into single pages. <b>Target</b> aims for a file size.</li>
-        <li>Videos come out as H.264 MP4 at up to 30 frames a second, at the <b>Size</b> you pick: Original, 1080p, 720p, 480p, or a target file size in MB. <b>Mute</b> removes the sound. Press <b>Trim</b> on a video in the list to keep just part of it. A long video can take a few minutes.</li>
-        <li>GIFs are silent, 10 frames a second and up to 60 seconds long.</li>
-        <li>Nothing is uploaded — all the work happens on this computer. A YouTube link goes only to YouTube.</li>
-        <li>An internet connection is needed to load the PDF, video, MP3 and reading engines.</li>
-      </ul>
-      <p style="margin-top:14px" id="ver2"></p>
+      <h3>Version and updates</h3>
+      <div class="set">
+        <div class="vr"><span>Shrink <b id="ver2"></b><small id="updH" role="status">Updates itself when the list is empty.</small></span><button class="ib" id="updC" title="Look for a newer version of Shrink right now">Check for updates</button></div>
+        <div class="vr"><span>Mac helper <b id="helpV"></b><small id="helpH">Checking…</small></span><button class="ib" id="helpB" title="Set up the helper, or test that every part is working">Test</button></div>
+      </div>
+      <p style="margin:14px 0 0"><b id="newsT">What’s new</b></p>
+      <ul class="news" id="newsL"></ul>
+      <h3>How it works</h3>
+      <details class="help"><summary>About Shrink</summary>
+        <p>Drop a PDF, photo or video and Shrink makes a smaller copy straight away. Drop an M4A or other audio file and it becomes an MP3. Your original file is never changed.</p>
+        <p>Nothing is uploaded — all the work happens on this computer. A YouTube link goes only to YouTube. An internet connection is needed to load the PDF, video, MP3 and reading engines.</p>
+        <p>If a file is already as small as it can get, Shrink keeps the original rather than making it bigger.</p>
+      </details>
+      <details class="help"><summary>PDFs</summary>
+        <p><b>Keep text</b> shrinks only the pictures inside the PDF. Text stays selectable and searchable, like Preview's Reduce File Size but with your quality setting. Savings are smaller on PDFs that are mostly text.</p>
+        <p><b>Flatten pages</b> redraws every page as a compressed image. It gives the biggest savings on scans, but text in the new copy can't be selected or searched unless <b>PDF text</b> is set to Searchable.</p>
+        <p><b>Combine &amp; edit pages</b> merges PDFs, reorders, turns or removes pages, and splits them into single pages. <b>Target size</b> aims for a file size.</p>
+      </details>
+      <details class="help"><summary>Searchable PDFs (OCR)</summary>
+        <p>With <b>PDF text</b> set to <b>Searchable</b>, Shrink reads scanned pages and adds an invisible layer of text over them. The page looks the same, but you can search, select and copy the words. Pages that already have text are left alone.</p>
+        <p>It reads printed English. Handwriting, faint scans and pages scanned sideways may come out wrong or be missed. The text layer adds a little to the file size.</p>
+      </details>
+      <details class="help"><summary>Photos</summary>
+        <p>Photos come out as JPEG, WebP or PNG (Images tab › Format), and <b>Resize</b> caps the longest side. Location and camera details are always removed. iPhone HEIC photos open in any browser. In JPEG, transparent areas turn white.</p>
+      </details>
+      <details class="help"><summary>Video, GIF and MP3</summary>
+        <p>Videos come out as H.264 MP4 at up to 30 frames a second, at the <b>Size</b> you pick: Original, 1080p, 720p, 480p, or a target file size in MB. <b>Mute</b> removes the sound. Press <b>Trim</b> on a video in the list to keep just part of it. A long video can take a few minutes.</p>
+        <p>GIFs are silent, 10 frames a second and up to 60 seconds long.</p>
+        <p>Audio files always become MP3. For videos, set <b>Make</b> to <b>MP3 audio</b> to keep just the sound. Song title, artist and artwork are kept when the file has them. Copy-protected files (such as old iTunes .m4p purchases) can't be converted.</p>
+      </details>
+      <details class="help"><summary>YouTube</summary>
+        <p>Open the <b>YouTube</b> tab, choose <b>MP3 audio</b> or <b>MP4 video</b>, paste a link and press the button. MP3s get the title, channel and picture; pick 128, 192 or 320 kbps. Videos come as MP4 at up to the size you pick. A playlist link adds every video in it (up to 200). It works on a Mac that has the small Shrink helper, because a web page can't fetch from YouTube by itself. Press the helper button on the YouTube tab to set it up or check it.</p>
+        <p>The helper runs only on your Mac, starts by itself and keeps itself up to date. YouTube's sound is about 128 to 160 kbps to begin with, so 320 makes a bigger file but not a better one. YouTube's terms don't allow downloading without permission, so use it for your own videos or ones you're allowed to copy.</p>
+      </details>
+      <details class="help"><summary>Quality settings</summary>
+        <div class="kv" id="kv"></div>
+      </details>
     </div>
   </div>
 </div>
 
-<style>
-.lamp{display:grid;grid-template-columns:14px 1fr;gap:2px 12px;align-items:center;padding:10px 0;border-bottom:1px solid var(--line)}
-.lamp i{width:14px;height:14px;border-radius:50%;background:var(--line)}
-.lamp.run i{background:#f4b942}.lamp.ok i{background:#1f9d55}.lamp.no i{background:#d92d20}
-.lamp b{font-weight:600;font-size:15px}
-.lamp span{grid-column:2;font-size:14px;color:var(--mut);overflow-wrap:anywhere}
-.cmd{display:block;padding:12px 14px;border-radius:10px;background:var(--panel);border:1px solid var(--line);font:13px/1.5 ui-monospace,Menlo,monospace;overflow-wrap:anywhere;user-select:all;-webkit-user-select:all;margin:0 0 10px}
-.db ol{padding-left:20px;margin:0 0 4px}
-.acts{display:flex;flex-wrap:wrap;gap:8px;margin-top:14px}
-.acts a{text-decoration:none;display:inline-flex;align-items:center}
-[hidden]{display:none!important}
-</style>
 <div class="scrim" id="ytS">
   <div class="dlg" role="dialog" aria-modal="true" aria-labelledby="ytT">
-    <div class="dh"><h2 id="ytT">YouTube test</h2><button class="ib" id="ytX" title="Close this window" aria-label="Close">✕</button></div>
+    <div class="dh"><h2 id="ytT">YouTube test</h2><button class="ib sq" id="ytX" title="Close this window" aria-label="Close">✕</button></div>
     <div class="db" id="ytLive" hidden>
       <div id="lamps"></div>
-      <p id="ytSum" role="status" style="margin-top:12px"></p>
+      <p id="ytSum" role="status" style="margin-top:14px"></p>
       <div class="acts">
         <button class="save" id="ytRun" title="Run every check again">Run test again</button>
         <button class="ib" id="ytUp" title="Get the newest YouTube engine now — try this if YouTube links stop working">Update engine</button>
@@ -357,7 +533,7 @@ footer{display:flex;justify-content:space-between;gap:12px;flex-wrap:wrap;paddin
     <div class="db" id="ytSet" hidden>
       <p>YouTube links need the small Shrink helper on your Mac. You only do this once.</p>
       <h3>Already set up?</h3>
-      <div class="acts" style="margin:0 0 6px"><a class="save" href="http://127.0.0.1:8130/" id="ytOpen" title="Open Shrink with the YouTube helper on this Mac">Open Shrink on this Mac</a></div>
+      <div class="acts" style="margin:0"><a class="save" href="http://127.0.0.1:8130/" id="ytOpen" title="Open Shrink with the YouTube helper on this Mac">Open Shrink on this Mac</a></div>
       <h3>First time</h3>
       <ol>
         <li>Open <b>Terminal</b> on your Mac (press ⌘ Space and type Terminal).</li>
@@ -365,7 +541,7 @@ footer{display:flex;justify-content:space-between;gap:12px;flex-wrap:wrap;paddin
       </ol>
       <code class="cmd" id="ytCmd">curl -fsSL https://voodoovid.github.io/Shrink/helper.sh | bash</code>
       <button class="ib" id="ytCopy" title="Copy the setup line so you can paste it into Terminal">Copy line</button>
-      <ol start="3" style="margin-top:12px">
+      <ol start="3" style="margin-top:14px">
         <li>In about a minute Shrink opens in your browser and tests itself, green or red.</li>
         <li>In Safari, choose <b>File › Add to Dock</b>. Use that icon from then on.</li>
       </ol>
@@ -373,20 +549,14 @@ footer{display:flex;justify-content:space-between;gap:12px;flex-wrap:wrap;paddin
   </div>
 </div>
 
-<style>
-.trimv{width:100%;max-height:46vh;border-radius:10px;background:#000;display:block}
-.tr{display:grid;grid-template-columns:auto 1fr auto;gap:8px 10px;align-items:center;margin-top:12px}
-.tr label{font-size:14px;color:var(--mut);width:46px}
-.tr input{height:40px;padding:0 10px;border:1px solid var(--line);border-radius:9px;background:var(--bg);color:var(--ink);font:inherit;font-variant-numeric:tabular-nums}
-</style>
 <div class="scrim" id="trS">
   <div class="dlg" role="dialog" aria-modal="true" aria-labelledby="trT">
-    <div class="dh"><h2 id="trT">Trim</h2><button class="ib" id="trX" title="Close without changing anything" aria-label="Close">✕</button></div>
+    <div class="dh"><h2 id="trT">Trim</h2><button class="ib sq" id="trX" title="Close without changing anything" aria-label="Close">✕</button></div>
     <div class="db">
       <video class="trimv" id="trV" controls playsinline preload="metadata"></video>
       <div class="tr">
-        <label for="trA">Start</label><input id="trA" placeholder="0:00" inputmode="decimal" aria-label="Start time"><button class="ib" id="trAN" title="Start where the video is paused">Use current spot</button>
-        <label for="trB">End</label><input id="trB" placeholder="end" inputmode="decimal" aria-label="End time"><button class="ib" id="trBN" title="End where the video is paused">Use current spot</button>
+        <label for="trA">Start</label><input class="in" id="trA" placeholder="0:00" inputmode="decimal" aria-label="Start time"><button class="ib" id="trAN" title="Start where the video is paused">Use current spot</button>
+        <label for="trB">End</label><input class="in" id="trB" placeholder="end" inputmode="decimal" aria-label="End time"><button class="ib" id="trBN" title="End where the video is paused">Use current spot</button>
       </div>
       <p class="hint" id="trH" style="margin-top:10px">Times as minutes:seconds, like 1:05.5. Leave End empty to keep going to the end.</p>
       <div class="acts">
@@ -407,7 +577,9 @@ footer{display:flex;justify-content:space-between;gap:12px;flex-wrap:wrap;paddin
 <script src="https://cdnjs.cloudflare.com/ajax/libs/pdf-lib/1.17.1/pdf-lib.min.js"></script>
 <script>
 {
-const VERSION = '2.1';
+const VERSION = '2.2';
+// what changed in this version, in plain words: shown after an update and in Settings (version.json carries the same list for the "ready" notice)
+const NOTES = ['A cleaner, calmer look on every page, in light and dark', 'Recent: right-click to delete, Select to delete several, or Delete all', 'Update notices say what changed, and Settings shows the helper version', 'Choose Light, Dark or Auto in Settings'];
 const P = {
   small:    {label:'Smallest', dpi:96,  q:.55, edge:1600, pdfEdge:1200, mp3:128, hint:'Smallest files — fine for email and reading on screen.'},
   balanced: {label:'Balanced', dpi:144, q:.70, edge:2400, pdfEdge:1800, mp3:192, hint:'Good balance of size and sharpness.'},
@@ -415,6 +587,7 @@ const P = {
   hd:       {label:'1080p',    dpi:144, q:.80, edge:1920, pdfEdge:1920, mp3:192, hint:'Photos sized for 1080p screens (1920 px longest side).'}
 };
 // v1.5: videos are always made 1080p (1920×1080 or smaller) H.264 MP4 — plays smoothly on tablets like the Fire
+// v2.2: new look (top bar, settings-style options, light/dark choice), deletable Recent list, clearer update notices, helper version in Settings
 // v2.1: YouTube MP4 video downloads (360p–4K), playlists, MP3 quality choice (helper 1.2)
 // v2.0: PDF combine/reorder/turn/remove/split, PDF target size; photos to JPEG/WebP/PNG, resize, HEIC in any browser
 // v1.9: video size picker (Original/1080p/720p/480p/target MB), mute, trim, GIF
@@ -494,21 +667,24 @@ const drop = $('drop'), pick = $('pick'), list = $('list');
 let preset = 'balanced';
 try { const s = localStorage.getItem('shrink.preset'); if (P[s]) preset = s; } catch (e) {}
 
-$('ver').textContent = 'Version ' + VERSION;
-$('ver2').textContent = 'Shrink version ' + VERSION;
+$('ver').textContent = 'Shrink ' + VERSION;
+$('ver2').textContent = VERSION;
 
 // ---------- tabs: each kind of work has its own page; the results list is shared ----------
 const AUD = 'audio/*,.m4a,.m4b,.aac,.wav,.aif,.aiff,.flac,.ogg,.opus,.mp3';
 const TABS = {
-  pdf: {label: 'PDF', title: 'Drop PDFs', sub: 'They shrink the moment they land. Or click to choose.', accept: '.pdf,application/pdf'},
-  img: {label: 'Images', title: 'Drop photos', sub: 'JPEG, PNG, WebP or HEIC. They shrink the moment they land. Or click to choose.', accept: 'image/jpeg,image/png,image/webp,image/heic,.heic'},
-  vid: {label: 'Video & audio', title: 'Drop videos or audio', sub: 'Drop one or many. Videos shrink, or become a GIF or MP3 (choose below); audio becomes MP3.', accept: 'video/*,.mov,.mp4,.m4v,' + AUD},
-  yt:  {label: 'YouTube'}
+  pdf: {label: 'PDF', title: 'Drop PDFs here', sub: 'They shrink the moment they land.', accept: '.pdf,application/pdf',
+        icon: '<path d="M14 3H7a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2V8z"/><path d="M14 3v5h5M9 13h6M9 17h4"/>'},
+  img: {label: 'Images', title: 'Drop photos here', sub: 'JPEG, PNG, WebP or HEIC. They shrink the moment they land.', accept: 'image/jpeg,image/png,image/webp,image/heic,.heic',
+        icon: '<rect x="3" y="4" width="18" height="16" rx="2"/><circle cx="8.5" cy="9.5" r="1.5"/><path d="m21 16-5-5-9 9"/>'},
+  vid: {label: 'Video & audio', short: 'Video', title: 'Drop videos or audio here', sub: 'Videos shrink, or become a GIF or MP3. Audio becomes MP3.', accept: 'video/*,.mov,.mp4,.m4v,' + AUD,
+        icon: '<rect x="3" y="5" width="13" height="14" rx="2"/><path d="m16 10 5-3v10l-5-3"/>'},
+  yt:  {label: 'YouTube', icon: '<rect x="2.5" y="5" width="19" height="14" rx="4"/><path d="m10 9 5 3-5 3z"/>'}
 };
 let tab = 'pdf', ptool = 'shrink';
 try { const t = localStorage.getItem('shrink.tab'); if (TABS[t]) tab = t; } catch (e) {}
 $('tabs').innerHTML = Object.entries(TABS).map(([k, t]) =>
-  `<button role="tab" id="tab-${k}" data-k="${k}" aria-controls="drop">${t.label}<b hidden></b></button>`).join('');
+  `<button role="tab" id="tab-${k}" data-k="${k}" aria-controls="drop" title="${t.label}"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${t.icon}</svg><span class="lg">${t.label}</span><span class="sm">${t.short || t.label}</span><b hidden></b></button>`).join('');
 function setTab(k, focus) {
   tab = k;
   try { localStorage.setItem('shrink.tab', k); } catch (e) {}
@@ -517,13 +693,14 @@ function setTab(k, focus) {
   $('drop').hidden = k === 'yt'; $('yt').hidden = k !== 'yt';
   if (t.title) {
     $('dropT').textContent = t.title; $('dropS').textContent = t.sub;
-    $('drop').title = t.title + ' here, or click to choose files. Other kinds of file can be dropped anywhere too.';
+    $('drop').title = t.title + ', or click to choose files. Other kinds of file can be dropped anywhere too.';
     $('pick').accept = t.accept;
   }
   for (const r of document.querySelectorAll('[data-tabs]')) r.hidden = !r.dataset.tabs.split(' ').includes(k);
+  if (k === 'vid' && window.shrinkReady) drawVid(); if (k === 'yt' && window.shrinkReady) drawYt();
   const ed = k === 'pdf' && ptool === 'edit';
   $('board').hidden = !ed || !bpages.length;
-  if (ed) { $('dropT').textContent = 'Drop PDFs to combine or edit'; $('dropS').textContent = 'Their pages appear below. Reorder, turn, remove, then make one PDF or split it. Or click to choose.'; }
+  if (ed) { $('dropT').textContent = 'Drop PDFs to combine or edit'; $('dropS').textContent = 'Their pages appear below. Reorder, turn, remove, then make one PDF or split it.'; }
 }
 const bpages = [], bsrcs = [];
 $('tabs').addEventListener('click', e => { const b = e.target.closest('button'); if (b) setTab(b.dataset.k); });
@@ -537,32 +714,59 @@ setTab(tab);
 // update check: on launch, whenever the window comes back, and every 15 minutes
 const newer = (a, b) => { const x = a.split('.').map(Number), y = b.split('.').map(Number);
   for (let i = 0; i < Math.max(x.length, y.length); i++) { if ((x[i] || 0) !== (y[i] || 0)) return (x[i] || 0) > (y[i] || 0); } return false; };
-let latest = null, lastCheck = 0;
+let latest = null, snoozed = null, lastCheck = 0;
 const goLatest = () => { location.replace(location.pathname + '?v=' + encodeURIComponent(latest)); };
-async function checkUpdate() {
-  if (Date.now() - lastCheck < 60000) return; lastCheck = Date.now();
+// the notice card: a title, an optional line, what changed, and one or two buttons
+function notice(title, sub, notes, go, onGo, later) {
+  $('updT').textContent = title; $('updS').textContent = sub || '';
+  $('updN').replaceChildren(...notes.map(t => Object.assign(document.createElement('li'), {textContent: t})));
+  $('updN').hidden = !notes.length;
+  $('updB').textContent = go; $('updB').onclick = onGo; $('updL').hidden = !later;
+  $('upd').classList.add('on');
+}
+const hideNotice = () => $('upd').classList.remove('on');
+$('updL').onclick = () => { snoozed = latest; hideNotice(); };
+// answers 'new', 'same' or 'off' (couldn't reach the site)
+async function checkUpdate(force) {
+  if (force !== true && Date.now() - lastCheck < 60000) return; lastCheck = Date.now();
   try {
     const r = await fetch('version.json?t=' + Date.now(), {cache: 'no-store'});
-    if (!r.ok) return;
-    const v = String((await r.json()).version || '');
-    if (!/^\d+(\.\d+)*$/.test(v) || !newer(v, VERSION)) return;
+    if (!r.ok) return 'off';
+    const j = await r.json(), v = String(j.version || '');
+    if (!/^\d+(\.\d+)*$/.test(v) || !newer(v, VERSION)) return 'same';
     latest = v;
-    // nothing in the list: update straight away; otherwise ask, so no work is lost
-    if (!items.length && !busy) return goLatest();
-    $('updT').textContent = 'Shrink ' + v + ' is ready.';
-    $('upd').classList.add('on');
-  } catch (e) {}
+    // nothing in the list: update straight away (a note then says what changed); otherwise ask, so no work is lost
+    if (force !== true && !items.length && !busy && !bpages.length) { goLatest(); return 'new'; }
+    if (force === true || snoozed !== v) {
+      const notes = Array.isArray(j.notes) ? j.notes.filter(x => typeof x === 'string').slice(0, 8) : [];
+      notice('Shrink ' + v + ' is ready', 'You have ' + VERSION + '. Updating reloads the page and clears the list.', notes, 'Update now', goLatest, true);
+    }
+    return 'new';
+  } catch (e) { return 'off'; }
 }
-$('updB').onclick = goLatest;
 window.addEventListener('focus', checkUpdate);
 document.addEventListener('visibilitychange', () => { if (!document.hidden) checkUpdate(); });
 setInterval(checkUpdate, 15 * 60000);
 setTimeout(checkUpdate, 1500);
+$('updC').onclick = async () => {
+  $('updC').disabled = true; $('updH').textContent = 'Checking…';
+  const a = await checkUpdate(true);
+  $('updH').textContent = a === 'new' ? 'Shrink ' + latest + ' is ready to install.' : a === 'same' ? 'You have the newest version. Checked just now.' : 'Couldn’t check. Is the internet connected?';
+  $('updC').disabled = false;
+};
+// just updated: say so once, with what changed
+try {
+  const seen = localStorage.getItem('shrink.seen');
+  if (seen && /^\d+(\.\d+)*$/.test(seen) && newer(VERSION, seen)) notice('Shrink updated to ' + VERSION, 'You had ' + seen + '. Here’s what changed:', NOTES, 'Got it', hideNotice, false);
+  localStorage.setItem('shrink.seen', VERSION);
+} catch (e) {}
+$('newsT').textContent = 'What’s new in ' + VERSION;
+$('newsL').replaceChildren(...NOTES.map(t => Object.assign(document.createElement('li'), {textContent: t})));
 $('kv').innerHTML = Object.values(P).map(p => `<b>${p.label}</b><span>${p.dpi} dpi pages · photos up to ${p.edge} px · JPEG ${Math.round(p.q*100)}% · MP3 ${p.mp3} kbps</span>`).join('') + '<b>Videos</b><span>Set on the Video &amp; audio tab: size, sound and trim</span>';
 
 function drawSeg() {
   $('seg').innerHTML = Object.entries(P).map(([k, p]) =>
-    `<button data-k="${k}" aria-pressed="${k === preset}" title="${p.label}: ${p.hint}">${p.label}</button>`).join('');
+    `<button type="button" data-k="${k}" aria-pressed="${k === preset}" title="${p.label}: ${p.hint}">${p.label}</button>`).join('');
   $('qhint').textContent = P[preset].hint;
 }
 drawSeg();
@@ -571,25 +775,25 @@ let suffix = '-small';
 try { const s = localStorage.getItem('shrink.suffix'); if (s in SUF) suffix = s; } catch (e) {}
 function drawSeg2() {
   $('seg2').innerHTML = Object.keys(SUF).map(k =>
-    `<button data-k="${k}" aria-pressed="${k === suffix}" title="Save copies as Report${k}.pdf">${k}</button>`).join('');
+    `<button type="button" data-k="${k}" aria-pressed="${k === suffix}" title="Save copies as Report${k}.pdf">${k}</button>`).join('');
   $('nhint').textContent = 'Saves as Report' + suffix + '.pdf';
 }
 drawSeg2();
 function drawSeg3() {
   $('seg3').innerHTML = Object.entries(MODES).map(([k, m]) =>
-    `<button data-k="${k}" aria-pressed="${k === mode}" title="${m.label}: ${m.hint}">${m.label}</button>`).join('');
+    `<button type="button" data-k="${k}" aria-pressed="${k === mode}" title="${m.label}: ${m.hint}">${m.label}</button>`).join('');
   $('mhint').textContent = MODES[mode].hint;
 }
 drawSeg3();
 function drawOpt(seg, hint, opts, cur) {
   $(seg).innerHTML = Object.entries(opts).map(([k, m]) =>
-    `<button data-k="${k}" aria-pressed="${k === cur}" title="${m.label}: ${m.hint}">${m.label}</button>`).join('');
+    `<button type="button" data-k="${k}" aria-pressed="${k === cur}" title="${m.label}: ${m.hint}">${m.label}</button>`).join('');
   $(hint).textContent = opts[cur].hint;
 }
 drawOpt('seg4', 'ohint', OCR, ocr); drawOpt('seg5', 'vhint', VMODES, vmode);
 function drawVid() {
   const g = vmode === 'gif';
-  $('sizeRow').style.display = vmode === 'mp3' ? 'none' : ''; $('soundRow').style.display = vmode === 'mp4' ? '' : 'none';
+  $('sizeRow').hidden = vmode === 'mp3'; $('soundRow').hidden = vmode !== 'mp4';
   if (g) drawOpt('seg6', 'shint', GSIZES, gsize); else drawOpt('seg6', 'shint', VSIZES, vsize);
   $('mbL').hidden = g || vsize !== 'mb'; $('mb').value = targetMb;
   drawOpt('seg7', 'snhint', SOUNDS, sound);
@@ -680,7 +884,7 @@ function redo(which, retry) {
 }
 function reset(it) {
   it.out = null; it.kept = false; it.again = false; it.failed = false;
-  it.meta.className = 'meta'; it.bar.parentNode.style.display = it.btn.style.display = '';
+  it.meta.className = 'meta'; it.row.classList.remove('ok', 'bad'); it.bar.parentNode.style.display = it.btn.style.display = '';
   it.btn.disabled = true; it.btn.textContent = 'Save'; it.btn.title = 'Save the new copy of this file';
   it.bar.style.width = '0'; it.meta.textContent = size(it) + ' · waiting…';
 }
@@ -714,6 +918,8 @@ function counts() { // how many files of each kind are still being worked on, sh
 }
 const items = [], queue = [];
 let busy = false;
+// the results heading shows only when there's a list, and the drop area steps back to a slim bar
+function showTools() { $('tools').style.display = items.length ? 'flex' : 'none'; document.body.classList.toggle('has', items.length > 0); }
 
 function makeRow(f) {
     const it = {file: f, out: null, name: f.name};
@@ -738,7 +944,7 @@ function addFiles(files, toBoard) {
     it.meta.textContent = fmt(f.size) + ' · waiting…';
     queue.push(it);
   }
-  $('tools').style.display = items.length ? 'flex' : 'none';
+  showTools();
   counts(); run();
 }
 
@@ -997,7 +1203,7 @@ async function buildPdf(sel) {
 function addMade(file, name) { // a new PDF from the board: straight into the list, or through Shrink
   const f = new File([file], name, {type: 'application/pdf'});
   if ($('bShrink').checked) { addFiles([f]); return; }
-  const it = makeRow(f); $('tools').style.display = 'flex';
+  const it = makeRow(f); showTools();
   it.made = true; it.must = true; it.fixedName = name; done(it, f, '.pdf'); it.meta.innerHTML = `<b>${fmt(f.size)}</b> · new PDF`;
 }
 $('bOne').onclick = async () => {
@@ -1334,7 +1540,7 @@ function done(it, blob, ext) {
     const pct = Math.round((1 - blob.size / it.file.size) * 100);
     it.meta.innerHTML = `${fmt(it.file.size)} → <b>${fmt(blob.size)}</b><span class="pct">−${pct}%</span>` + esc((it.vnote || '') + it.note);
   }
-  nameIt(it);
+  nameIt(it); it.row.classList.add('ok');
   it.btn.disabled = false;
   counts(); remember(it);
   if (auto && destKind !== 'dl') save(it, true);
@@ -1359,7 +1565,7 @@ function ytUrl(t) {
   return {id: /^[\w-]{11}$/.test(id || '') ? id : null, list: /^[\w-]{10,64}$/.test(list || '') && !/^(RD|UL|LL|WL)/.test(list) ? list : null};
 }
 const ytId = t => { const r = ytUrl(t); return r.id || (r.list ? 'list' : null); };
-const ytSay = (msg, bad) => { $('ytH').textContent = msg; $('ytH').className = bad ? 'err' : ''; };
+const ytSay = (msg, bad) => { $('ytH').textContent = msg; $('ytH').className = bad ? 'hint err' : 'hint'; };
 const YT0 = $('ytH').textContent;
 // what to get: MP3 at a bitrate, or the MP4 video at a height
 const YGET = {mp3: {label: 'MP3 audio', hint: 'Just the sound, with the title, channel and picture.'}, mp4: {label: 'MP4 video', hint: 'The whole video, H.264 MP4 where YouTube has it, so it plays everywhere.'}};
@@ -1370,7 +1576,7 @@ try { const a = localStorage.getItem('shrink.yget'), b = localStorage.getItem('s
   if (YGET[a]) yget = a; if (YKBPS[b]) ykbps = b; if (YRES[c]) yres = c; } catch (e) {}
 function drawYt() {
   drawOpt('segYG', 'yghint', YGET, yget); drawOpt('segYK', 'ykhint', YKBPS, ykbps); drawOpt('segYR', 'yrhint', YRES, yres);
-  $('ykRow').style.display = yget === 'mp3' ? '' : 'none'; $('yrRow').style.display = yget === 'mp4' ? '' : 'none';
+  $('ykRow').hidden = yget !== 'mp3'; $('yrRow').hidden = yget !== 'mp4';
   $('ytGo').textContent = yget === 'mp3' ? 'Make MP3' : 'Get video';
   $('ytGo').title = yget === 'mp3' ? 'Make an MP3 from this link' : 'Download this video as MP4';
 }
@@ -1412,12 +1618,12 @@ async function addLink(text, choice) {
     if (!addYt(id)) { ytSay('That video is already in the list.'); return true; }
     ytSay(YT0);
   }
-  $('tools').style.display = 'flex';
+  showTools();
   counts(); run();
   return true;
 }
 function askList(text) {
-  const h = $('ytH'); h.className = ''; h.textContent = 'This video is part of a playlist. ';
+  const h = $('ytH'); h.className = 'hint'; h.textContent = 'This video is part of a playlist. ';
   for (const [c, label] of [['one', 'Just this video'], ['all', 'The whole playlist']]) {
     const b = document.createElement('button'); b.type = 'button'; b.className = 'lnk'; b.textContent = label;
     b.onclick = async () => { if (await addLink(text, c)) $('ytU').value = ''; };
@@ -1487,7 +1693,7 @@ async function runTests() {
     if (ok) good++; else if (k === 'hello') break;
   }
   $('ytSum').textContent = good === TESTS.length ? 'All green. Paste a YouTube link and press Make MP3.' : 'Something is red. Try Update engine, then run the test again.';
-  testing = false; $('ytRun').disabled = $('ytUp').disabled = false;
+  testing = false; $('ytRun').disabled = $('ytUp').disabled = false; helperState();
 }
 $('ytTest').onclick = openYt;
 $('ytRun').onclick = runTests;
@@ -1507,7 +1713,7 @@ $('ytS').onclick = e => { if (e.target === $('ytS')) closeYt(); };
 document.addEventListener('keydown', e => { if (e.key === 'Escape') closeYt(); });
 if (LOCAL && new URLSearchParams(location.search).get('test')) { setTab('yt'); openYt(); }
 
-function fail(it, msg) { it.meta.className = 'meta err'; it.meta.textContent = msg; it.bar.parentNode.style.display = 'none'; it.btn.style.display = 'none'; it.failed = true; counts(); }
+function fail(it, msg) { it.row.classList.add('bad'); it.meta.className = 'meta err'; it.meta.textContent = msg; it.bar.parentNode.style.display = 'none'; it.btn.style.display = 'none'; it.failed = true; counts(); }
 
 function summary() {
   const ok = items.filter(i => i.out && !i.kept && i.out.size < i.file.size);
@@ -1526,13 +1732,72 @@ function remember(it) {
 }
 const when = t => { const d = (Date.now() - t) / 60000;
   return d < 1 ? 'just now' : d < 60 ? Math.round(d) + ' min ago' : d < 1440 ? Math.round(d / 60) + ' h ago' : new Date(t).toLocaleDateString(); };
+const hSave = h => { try { localStorage.setItem(HKEY, JSON.stringify(h)); } catch (e) {} };
+const hKey = r => r.t + '|' + r.n;
+const hSel = new Set(); // ticked items, while Select is on
+let hMode = false, hSure = 0;
 function drawHist() {
-  const h = hLoad();
-  $('hist').hidden = !h.length; $('histN').textContent = '(' + h.length + ')';
-  $('histL').innerHTML = h.map(r => `<div class="hrow"><div class="nm" title="${esc(r.n)}"><span class="tag">${esc(r.k)}</span>${esc(r.n)}</div>` +
-    `<small>${r.a ? fmt(r.a) + ' → ' : ''}${fmt(r.b)}<br>${when(r.t)}</small></div>`).join('');
+  const h = hLoad(), keys = new Set(h.map(hKey));
+  for (const k of [...hSel]) if (!keys.has(k)) hSel.delete(k);
+  if (!h.length) hMode = false;
+  $('hist').hidden = !h.length; $('hist').classList.toggle('sel', hMode);
+  $('histN').textContent = h.length;
+  $('histS').textContent = hMode ? 'Done' : 'Select';
+  $('histD').hidden = !hMode || !hSel.size; $('histD').textContent = `Delete ${hSel.size} selected`;
+  $('histX').textContent = 'Delete all'; clearTimeout(hSure); hSure = 0;
+  $('histL').innerHTML = h.map(r => { const on = hSel.has(hKey(r));
+    return `<div class="hrow${on ? ' on' : ''}" data-k="${esc(hKey(r))}"><input type="checkbox" class="hc"${on ? ' checked' : ''} aria-label="Select ${esc(r.n)}">` +
+      `<div class="nm" title="${esc(r.n)}"><span class="tag">${esc(r.k)}</span>${esc(r.n)}</div><small>${r.a ? fmt(r.a) + ' → ' : ''}${fmt(r.b)}<br>${when(r.t)}</small></div>`; }).join('');
 }
-$('histX').onclick = () => { try { localStorage.removeItem(HKEY); } catch (e) {} drawHist(); };
+function hDelete(keys) { hSave(hLoad().filter(r => !keys.has(hKey(r)))); drawHist(); }
+const hAll = () => { hSel.clear(); try { localStorage.removeItem(HKEY); } catch (e) {} drawHist(); };
+const hSelect = on => { hMode = on; if (!on) hSel.clear(); $('hist').open = true; drawHist(); };
+$('histS').onclick = e => { e.preventDefault(); hSelect(!hMode); };
+$('histD').onclick = e => { e.preventDefault(); hMode = false; hDelete(new Set(hSel)); };
+$('histX').onclick = e => { e.preventDefault(); // asks once: the second click deletes
+  if (hSure) return hAll();
+  $('histX').textContent = `Delete all ${hLoad().length}? Click again`;
+  hSure = setTimeout(() => { hSure = 0; $('histX').textContent = 'Delete all'; }, 4000);
+};
+$('histL').addEventListener('click', e => {
+  const row = e.target.closest('.hrow'); if (!row || !hMode) return;
+  const k = row.dataset.k; if (hSel.has(k)) hSel.delete(k); else hSel.add(k);
+  drawHist();
+});
+// right-click (or long-press) menus
+function showMenu(x, y, acts, mark) {
+  const m = $('menu'); closeMenu();
+  m.replaceChildren(...acts.map(([label, fn, red]) => { const b = document.createElement('button'); b.type = 'button'; b.setAttribute('role', 'menuitem'); b.textContent = label; if (red) b.className = 'red'; b.onclick = () => { closeMenu(); fn(); }; return b; }));
+  m.hidden = false; if (mark) { mark.classList.add('ctx'); m.mark = mark; }
+  m.style.left = Math.max(8, Math.min(x, innerWidth - m.offsetWidth - 8)) + 'px'; m.style.top = Math.max(8, Math.min(y, innerHeight - m.offsetHeight - 8)) + 'px';
+  m.firstChild.focus({preventScroll: true});
+}
+function closeMenu() { const m = $('menu'); if (m.mark) { m.mark.classList.remove('ctx'); m.mark = null; } m.hidden = true; }
+document.addEventListener('pointerdown', e => { if (!$('menu').hidden && !e.target.closest('#menu')) closeMenu(); });
+document.addEventListener('keydown', e => {
+  if ($('menu').hidden) return;
+  if (e.key === 'Escape') { e.stopPropagation(); closeMenu(); }
+  if (e.key === 'ArrowDown' || e.key === 'ArrowUp') { e.preventDefault(); const b = [...$('menu').children], i = b.indexOf(document.activeElement); b[(i + (e.key === 'ArrowDown' ? 1 : b.length - 1)) % b.length].focus(); }
+}, true);
+window.addEventListener('scroll', closeMenu, {passive: true}); window.addEventListener('blur', closeMenu); window.addEventListener('resize', closeMenu);
+$('histL').addEventListener('contextmenu', e => {
+  const row = e.target.closest('.hrow'); if (!row) return; e.preventDefault();
+  const k = row.dataset.k, many = hSel.has(k) && hSel.size > 1;
+  showMenu(e.clientX, e.clientY, [
+    many ? [`Delete ${hSel.size} selected`, () => hDelete(new Set(hSel)), true] : ['Delete', () => hDelete(new Set([k])), true],
+    hMode ? ['Stop selecting', () => hSelect(false)] : ['Select several…', () => { hSel.add(k); hSelect(true); }],
+    ['Delete all', hAll, true]], row);
+});
+// results list: right-click a file to take it off the list
+list.addEventListener('contextmenu', e => {
+  const row = e.target.closest('.row'), it = row && items.find(i => i.row === row); if (!it) return; e.preventDefault();
+  if (it.working) return;
+  showMenu(e.clientX, e.clientY, [['Remove from list', () => {
+    if (it.working) return;
+    const q = queue.indexOf(it); if (q >= 0) queue.splice(q, 1);
+    items.splice(items.indexOf(it), 1); row.remove(); showTools(); counts(); summary();
+  }]], row);
+});
 drawHist();
 
 // ---------- where files are saved ----------
@@ -1551,7 +1816,7 @@ function drawDest() {
   $('destN').textContent = on ? destName : 'Downloads';
   $('destN2').textContent = on ? 'Saving to ' + destName : 'Saving to your Downloads folder.';
   $('destR').hidden = !on; $('autoL').hidden = !on; $('auto').checked = auto;
-  $('destH').textContent = !LOCAL && !canFs ? 'This browser always saves to Downloads. To pick a folder, use Chrome, or open Shrink on this Mac (YouTube tab › YouTube test).' : '';
+  $('destH').textContent = !LOCAL && !canFs ? 'This browser always saves to Downloads. To pick a folder, use Chrome, or open Shrink on this Mac (Settings › Mac helper).' : '';
   $('destB').hidden = $('destB2').hidden = !LOCAL && !canFs;
 }
 async function loadDest() {
@@ -1622,7 +1887,7 @@ async function save(it, quiet) {
   it.btn.textContent = 'Saved ✓'; return true;
 }
 $('saveAll').onclick = async () => { for (const it of items) if (it.out && !it.failed) { if (await save(it) === false && destKind !== 'dl') break; } };
-$('clear').onclick = () => { if (busy) return; items.length = 0; list.innerHTML = ''; $('tools').style.display = 'none'; counts(); };
+$('clear').onclick = () => { if (busy) return; items.length = 0; list.innerHTML = ''; showTools(); counts(); summary(); };
 
 // drop and pick
 // drop anywhere on the page, on any tab: each file goes to the right engine
@@ -1639,10 +1904,34 @@ pick.onchange = () => { addFiles([...pick.files], editing()); pick.value = ''; }
 
 // settings / about pop-up
 const scrim = $('scrim');
-$('gear').onclick = () => { scrim.classList.add('on'); $('close').focus(); };
+$('gear').onclick = () => { scrim.classList.add('on'); $('close').focus(); helperState(); };
 $('close').onclick = () => scrim.classList.remove('on');
 scrim.onclick = e => { if (e.target === scrim) scrim.classList.remove('on'); };
 document.addEventListener('keydown', e => { if (e.key === 'Escape') scrim.classList.remove('on'); });
+
+// theme: follow the device, or always light or dark
+const THEMES = {auto: {label: 'Auto', hint: 'Follows this device’s light or dark setting.'}, light: {label: 'Light', hint: 'Always light.'}, dark: {label: 'Dark', hint: 'Always dark.'}};
+let theme = 'auto';
+try { const t = localStorage.getItem('shrink.theme'); if (THEMES[t]) theme = t; } catch (e) {}
+function drawTheme() {
+  if (theme === 'auto') delete document.documentElement.dataset.theme; else document.documentElement.dataset.theme = theme;
+  drawOpt('segTh', 'thhint', THEMES, theme);
+  document.querySelector('meta[name=theme-color]').content = getComputedStyle(document.body).backgroundColor; // the browser's own bar matches the page
+}
+$('segTh').addEventListener('click', e => { const b = e.target.closest('button'); if (!b) return; theme = b.dataset.k; keep('shrink.theme', theme); drawTheme(); });
+matchMedia('(prefers-color-scheme: dark)').addEventListener('change', drawTheme);
+drawTheme();
+
+// the Mac helper: is it here, and which version (shown on the YouTube tab and in Settings)
+async function helperState() {
+  const set = (cls, pill, v, line) => { $('ytTest').className = 'ib pill ' + cls; $('ytTest').querySelector('span').textContent = pill; $('helpV').textContent = v; $('helpH').textContent = line; };
+  if (!LOCAL) { $('helpB').textContent = 'Set up'; return set('', 'Set up helper', '', 'Not used on this page. It’s only needed for YouTube.'); }
+  try { const r = await ask('hello'); if (!r.helper) throw 0; set('ok', 'Helper ready', r.helper, 'Running on this Mac. It keeps itself up to date.'); }
+  catch (e) { set('no', 'Helper not answering', '', 'Not answering. Press Test to see what’s wrong.'); }
+}
+$('helpB').onclick = () => { scrim.classList.remove('on'); openYt(); };
+helperState();
+window.shrinkReady = true;
 
 }
 </script>
