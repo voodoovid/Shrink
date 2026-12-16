@@ -1,1 +1,1 @@
-{"version": "2.7", "notes": ["Hover tips are short, in a larger font, and sit under the pointer", "Each setting’s description is about its own tab. On Video & audio, Quality is now MP3 quality in kbps"]}
+{"version": "2.8", "notes": ["Half size only ever resizes the Shrink window, and only while Shrink is in front. It no longer asks to control other apps"]}
