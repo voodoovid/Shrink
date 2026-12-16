@@ -349,7 +349,7 @@ body{background-image:radial-gradient(1000px 360px at 50% -90px,light-dark(color
 .sdlg{flex-direction:row;width:min(780px,100%);height:min(600px,calc(100dvh - 32px))}
 .snav{flex:none;width:200px;display:flex;flex-direction:column;padding:16px 10px 14px;border-right:1px solid var(--line);background:linear-gradient(180deg,var(--tab-bg),var(--bg) 55%)}
 .snav h2{font-size:17px;padding:4px 10px 14px}
-.sn{display:flex;flex-direction:column;gap:2px;flex:1}
+.sn{display:flex;flex-direction:column;gap:2px;flex:none}
 .sn button{display:flex;align-items:center;gap:10px;height:40px;padding:0 10px 0 6px;border:0;border-radius:10px;background:transparent;color:var(--ink);font-size:14px;font-weight:500;text-align:left;transition:background .12s}
 .sn button:hover{background:color-mix(in srgb,var(--ink) 6%,transparent)}
 .sn button:focus-visible{outline-offset:-2px}
@@ -359,7 +359,7 @@ body{background-image:radial-gradient(1000px 360px at 50% -90px,light-dark(color
 .sn span{flex:1}
 .sn .dot{width:8px;height:8px;border-radius:50%;flex:none;margin-right:2px}
 .sn .dot.ok{background:var(--ok)}.sn .dot.no{background:var(--bad)}.sn .dot.new{background:var(--tab);box-shadow:0 0 0 3px var(--tab-glow)}
-.sfoot{display:flex;align-items:center;gap:7px;margin:0;padding:10px 8px 0;font-size:12px;line-height:1.35;color:var(--mut)}
+.sfoot{display:flex;align-items:center;gap:7px;margin:auto 0 0;padding:10px 8px 0;font-size:12px;line-height:1.35;color:var(--mut)}
 .sfoot svg{flex:none;color:var(--ok)}
 .spane{flex:1;display:flex;flex-direction:column}
 .spane .dh{border-bottom:0;padding:12px 12px 0 24px}
@@ -409,6 +409,18 @@ label.qual{cursor:pointer}
 .db .lead{font-size:14px;color:var(--ink);margin:4px 0 14px}
 .help .hd{width:8px;height:8px;border-radius:50%;background:var(--th,var(--line2));flex:none;order:-1;margin-right:2px}
 .help summary::before{order:1;margin-left:auto}
+/* Help's topics: a list under Help on the left, one topic showing on the right */
+.hsub{display:flex;flex-direction:column;gap:1px;margin:4px 0 0 20px;padding-left:10px;border-left:1.5px solid var(--line2);overflow:auto}
+.hsub button{display:flex;align-items:center;gap:9px;height:30px;padding:0 10px;border:0;border-radius:8px;background:transparent;color:var(--mut);font-size:13px;font-weight:500;text-align:left;white-space:nowrap;flex:none}
+.hsub button:hover{color:var(--ink);background:color-mix(in srgb,var(--ink) 6%,transparent)}
+.hsub button:focus-visible{outline-offset:-2px}
+.hsub i{width:7px;height:7px;border-radius:50%;background:var(--th,var(--line2));flex:none}
+.hsub button[aria-current=true]{color:var(--ink);background:var(--card);box-shadow:var(--sh1);font-weight:600}
+#pane-help .help{border:0}
+#pane-help .help summary{cursor:default;padding:4px 0 14px;font-size:15px;font-weight:600;pointer-events:none}
+#pane-help .help summary::before{display:none}
+#pane-help .help .hd{width:10px;height:10px}
+@media(max-height:620px) and (min-width:641px){.sfoot{display:none}.snav h2{padding-bottom:8px}.sn button{height:36px}.sn .ic{width:26px;height:26px}.hsub button{height:27px}}
 .spane .kv{grid-template-columns:minmax(0,112px) 1fr;gap:8px 14px}
 .spane .db .news{margin:0}
 @media(max-width:640px){
@@ -419,6 +431,7 @@ label.qual{cursor:pointer}
   .snav{width:auto;padding:0 12px 10px;border-right:0;border-bottom:1px solid var(--line);background:none}
   .snav h2,.sfoot{display:none}
   .sn{flex-direction:row;gap:4px;overflow-x:auto;scrollbar-width:none}
+  .hsub{flex-direction:row;gap:2px;margin:8px 0 0;padding:0;border:0;scrollbar-width:none}
   .sn button{flex:none;height:36px;padding:0 12px 0 4px;gap:7px;font-size:13px}
   .spane .db{padding:14px 16px calc(20px + env(safe-area-inset-bottom))}
   .themes button::before,.themes button[data-k=auto]::after{height:48px}
@@ -595,6 +608,7 @@ label.qual{cursor:pointer}
     <div class="snav">
       <h2 id="dlgT">Settings</h2>
       <div class="sn" id="snav" role="tablist" aria-orientation="vertical" aria-label="Settings sections"></div>
+      <div class="hsub" id="hsub" role="group" aria-label="Help topics" hidden></div>
       <p class="sfoot"><svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="5" y="11" width="14" height="9" rx="2"/><path d="M8 11V8a4 4 0 0 1 8 0v3"/></svg>Files never leave this computer.</p>
     </div>
     <div class="spane">
@@ -709,7 +723,6 @@ label.qual{cursor:pointer}
       </section>
 
       <section id="pane-help" role="tabpanel" aria-labelledby="sn-help" hidden>
-        <p class="lead">Drop a file and Shrink makes a smaller copy. The original is never changed, and nothing is uploaded.</p>
         <details class="help" data-t="pdf" style="--th:#d9480f"><summary><i class="hd"></i>PDF</summary>
           <div class="kv">
             <b>Keep text</b><span>Shrinks only the pictures. Text stays selectable. Saves less on PDFs that are mostly text.</span>
@@ -742,11 +755,12 @@ label.qual{cursor:pointer}
             <b>Fair use</b><span>YouTube’s terms don’t allow downloading without permission. Use it for your own videos or ones you may copy.</span>
           </div>
         </details>
-        <details class="help"><summary><i class="hd"></i>What Quality means</summary>
+        <details class="help" data-t="q"><summary><i class="hd"></i>Quality</summary>
           <div class="kv" id="kv"></div>
         </details>
-        <details class="help"><summary><i class="hd"></i>Good to know</summary>
+        <details class="help" data-t="more"><summary><i class="hd"></i>Good to know</summary>
           <div class="kv">
+            <b>Originals</b><span>Never changed. Shrink makes a smaller copy, and nothing is uploaded.</span>
             <b>Already small</b><span>If a file can’t get smaller, Shrink keeps the original instead of making it bigger.</span>
             <b>Internet</b><span>Needed once to load the PDF, video and reading engines. A YouTube link goes only to YouTube.</span>
             <b>One file</b><span>Right-click a file in the list to give it its own size or quality.</span>
@@ -815,11 +829,11 @@ label.qual{cursor:pointer}
 <script src="https://cdnjs.cloudflare.com/ajax/libs/pdf-lib/1.17.1/pdf-lib.min.js"></script>
 <script>
 {
-const VERSION = '2.12';
+const VERSION = '2.13';
 // what changed in this version, in plain words: shown after an update and in Settings (version.json carries the same list for the "ready" notice)
-const NOTES = ['Settings rebuilt in five sections: General, Saving, Mac helper, Updates and Help', 'The helper test now lives in Settings › Mac helper', 'New in Settings: a Save automatically switch, Clear Recent, and Reset settings'];
+const NOTES = ['Settings › Help lists its topics on the left, under Help'];
 // earlier versions, one line each: shown in Settings › Updates
-const OLDER = [['2.11', 'Renamed Shrink Studio'], ['2.10', 'Half size works again'], ['2.9', 'Colour: each tab has its own'], ['2.8', 'Half size only touches Shrink’s own window'], ['2.7', 'Short hover tips under the pointer'], ['2.6', 'Right-click a file to change its size'],
+const OLDER = [['2.12', 'Settings rebuilt in five sections'], ['2.11', 'Renamed Shrink Studio'], ['2.10', 'Half size works again'], ['2.9', 'Colour: each tab has its own'], ['2.8', 'Half size only touches Shrink’s own window'], ['2.7', 'Short hover tips under the pointer'], ['2.6', 'Right-click a file to change its size'],
   ['2.5', 'Half size window'], ['2.4', 'Much faster reading of scanned PDFs on a Mac'], ['2.3', 'Show in Finder'], ['2.2', 'New look, in light and dark'], ['2.1', 'YouTube video and playlists'], ['2.0', 'Combine and edit PDF pages; photo formats']];
 const P = {
   small:    {label:'Smallest', dpi:96,  q:.55, edge:1600, pdfEdge:1200, mp3:128, hint:{pdf:'Smallest PDF. Fine for email and screens.', img:'Smallest photo, up to 1600 px.', vid:'Smallest MP3. Fine for speech.'}},
@@ -830,6 +844,7 @@ const P = {
 // v1.5: videos are always made 1080p (1920×1080 or smaller) H.264 MP4 — plays smoothly on tablets like the Fire
 // v2.7: short hover tips in a larger font under the pointer; every setting's description is about its own tab
 // v2.6: right-click a file to give it its own size or quality (it.ov holds one file's own choices)
+// v2.13: Help's topics are a list under Help in the Settings sidebar; one topic shows at a time
 // v2.12: Settings rebuilt as five panes (General, Saving, Mac helper, Updates, Help); the helper test moved into it
 // v2.11: renamed Shrink Studio (title, header, app name); Half size on the online page offers the Mac version (127.0.0.1:8130)
 // v2.10: Half size works again (helper 1.7): helper 1.6's window script couldn't run, because it used an AppleScript word as a name
@@ -2351,9 +2366,18 @@ function setPane(k, focus) {
   pane = k; $('paneT').textContent = PANES[k].label;
   for (const b of $('snav').children) { const on = b.dataset.k === k; b.setAttribute('aria-selected', on); b.tabIndex = on ? 0 : -1; $('pane-' + b.dataset.k).hidden = !on; if (on) { if (focus) b.focus(); b.scrollIntoView({block: 'nearest', inline: 'nearest'}); } }
   $('sdb').scrollTop = 0;
-  if (k === 'help') for (const d of $('pane-help').querySelectorAll('details')) d.open = d.dataset.t === tab; // this tab's help is already open
+  $('hsub').hidden = k !== 'help'; if (k === 'help') setHelp(tab); // Help opens on this tab's topic
   if (k === 'save') drawHistAll();
 }
+// Help's topics are listed under Help on the left; the right side shows one at a time
+const HELPS = [...$('pane-help').querySelectorAll('details')];
+$('hsub').innerHTML = HELPS.map(d => `<button type="button" data-t="${d.dataset.t}" style="${d.getAttribute('style') || ''}"><i></i>${d.querySelector('summary').textContent}</button>`).join('');
+function setHelp(t) {
+  for (const d of HELPS) { const on = d.dataset.t === t; d.hidden = !on; d.open = on; }
+  for (const b of $('hsub').children) { const on = b.dataset.t === t; b.setAttribute('aria-current', on); if (on) b.scrollIntoView({block: 'nearest', inline: 'nearest'}); }
+  $('sdb').scrollTop = 0;
+}
+$('hsub').addEventListener('click', e => { const b = e.target.closest('button'); if (b) setHelp(b.dataset.t); });
 function openSet(k) { setPane(typeof k === 'string' && PANES[k] ? k : pane); scrim.classList.add('on'); $('sn-' + pane).focus(); helperState(); drawUpd(); }
 const closeSet = () => scrim.classList.remove('on');
 $('snav').addEventListener('click', e => { const b = e.target.closest('button'); if (b) setPane(b.dataset.k); });
