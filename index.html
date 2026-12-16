@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <title>Shrink</title>
-<meta name="description" content="Drag and drop PDFs, photos and videos to make them smaller, make scanned PDFs searchable, and turn M4A or video into MP3. Runs on your computer; nothing is uploaded.">
+<meta name="description" content="Drag and drop PDFs, photos and videos to make them smaller, make scanned PDFs searchable, and turn M4A, video or a YouTube link into MP3. Runs on your computer; nothing is uploaded.">
 <meta name="theme-color" content="#b8f5d0">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-title" content="Shrink">
@@ -70,6 +70,22 @@ header h1{font-size:28px;flex:1}
   </div>
 </div>
 <input type="file" id="pick" accept=".pdf,application/pdf,image/jpeg,image/png,image/webp,image/heic,video/*,.mov,.mp4,.m4v,audio/*,.m4a,.m4b,.aac,.wav,.aif,.aiff,.flac,.ogg,.opus,.mp3" multiple hidden>
+
+<style>
+.yt{display:flex;flex-wrap:wrap;gap:8px;margin:14px 0 0;padding:12px;border:1px solid var(--line);border-radius:14px;background:var(--panel)}
+.yt input{flex:1 1 260px;height:44px;padding:0 14px;border:1px solid var(--line);border-radius:10px;background:var(--bg);color:var(--ink);font:inherit}
+.yt input:focus-visible{outline:3px solid var(--ink);outline-offset:1px}
+.yt .ib{justify-content:center}
+.yt p{flex:1 1 100%;margin:0;font-size:13px;color:var(--mut)}
+.yt p.err{color:var(--bad)}
+@media(max-width:600px){.yt input{flex-basis:100%}.yt button{flex:1 1 0;white-space:nowrap}}
+</style>
+<form class="yt" id="yt" novalidate>
+  <input id="ytU" type="url" inputmode="url" autocomplete="off" spellcheck="false" placeholder="Paste a YouTube link to make an MP3" aria-label="YouTube link" title="Paste a YouTube video link here — the MP3 starts right away">
+  <button class="save" type="submit" id="ytGo" title="Make an MP3 from this YouTube link, using the Quality setting below">Make MP3</button>
+  <button class="ib" type="button" id="ytTest" title="Set up the YouTube helper on this Mac, or check that every part is working">YouTube test</button>
+  <p id="ytH" role="status">For videos that are yours or that you have permission to copy.</p>
+</form>
 
 <style>
 .qual{display:flex;flex-wrap:wrap;align-items:center;gap:10px;margin:18px 0 6px}
@@ -168,6 +184,9 @@ footer{display:flex;justify-content:space-between;gap:12px;flex-wrap:wrap;paddin
       <p>It reads printed English. Handwriting, faint scans and pages scanned sideways may come out wrong or be missed. The text layer adds a little to the file size.</p>
       <h3>MP3 audio</h3>
       <p>Audio files always become MP3. For videos, set <b>Videos</b> to <b>MP3 audio</b> to keep just the sound. Song title, artist and artwork are kept when the file has them. Copy-protected files (such as old iTunes .m4p purchases) can't be converted.</p>
+      <h3>YouTube to MP3</h3>
+      <p>Paste a YouTube video link and the MP3 appears in the list, with its title, channel and picture. The <b>Quality</b> switch sets the kbps. It works on a Mac that has the small Shrink helper, because a web page can't fetch from YouTube by itself. Press <b>YouTube test</b> to set it up or check it.</p>
+      <p>The helper runs only on your Mac, starts by itself and keeps itself up to date. YouTube's sound is about 128 to 160 kbps to begin with, so 320 makes a bigger file but not a better one. YouTube's terms don't allow downloading without permission, so use it for your own videos or ones you're allowed to copy.</p>
       <h3>Quality settings</h3>
       <div class="kv" id="kv"></div>
       <h3>Good to know</h3>
@@ -175,10 +194,52 @@ footer{display:flex;justify-content:space-between;gap:12px;flex-wrap:wrap;paddin
         <li>If a file is already as small as it can get, Shrink keeps the original rather than making it bigger.</li>
         <li>Photos come out as JPEG; transparent areas turn white.</li>
         <li>With <b>Videos</b> set to 1080p, videos come out as 1080p (or smaller) H.264 MP4 at up to 30 frames a second, with sound — they play smoothly on tablets like the Amazon Fire. A long video can take a few minutes.</li>
-        <li>Nothing is uploaded — all the work happens on this computer.</li>
+        <li>Nothing is uploaded — all the work happens on this computer. A YouTube link goes only to YouTube.</li>
         <li>An internet connection is needed to load the PDF, video, MP3 and reading engines.</li>
       </ul>
       <p style="margin-top:14px" id="ver2"></p>
+    </div>
+  </div>
+</div>
+
+<style>
+.lamp{display:grid;grid-template-columns:14px 1fr;gap:2px 12px;align-items:center;padding:10px 0;border-bottom:1px solid var(--line)}
+.lamp i{width:14px;height:14px;border-radius:50%;background:var(--line)}
+.lamp.run i{background:#f4b942}.lamp.ok i{background:#1f9d55}.lamp.no i{background:#d92d20}
+.lamp b{font-weight:600;font-size:15px}
+.lamp span{grid-column:2;font-size:14px;color:var(--mut);overflow-wrap:anywhere}
+.cmd{display:block;padding:12px 14px;border-radius:10px;background:var(--panel);border:1px solid var(--line);font:13px/1.5 ui-monospace,Menlo,monospace;overflow-wrap:anywhere;user-select:all;-webkit-user-select:all;margin:0 0 10px}
+.db ol{padding-left:20px;margin:0 0 4px}
+.acts{display:flex;flex-wrap:wrap;gap:8px;margin-top:14px}
+.acts a{text-decoration:none;display:inline-flex;align-items:center}
+[hidden]{display:none!important}
+</style>
+<div class="scrim" id="ytS">
+  <div class="dlg" role="dialog" aria-modal="true" aria-labelledby="ytT">
+    <div class="dh"><h2 id="ytT">YouTube test</h2><button class="ib" id="ytX" title="Close this window" aria-label="Close">✕</button></div>
+    <div class="db" id="ytLive" hidden>
+      <div id="lamps"></div>
+      <p id="ytSum" role="status" style="margin-top:12px"></p>
+      <div class="acts">
+        <button class="save" id="ytRun" title="Run every check again">Run test again</button>
+        <button class="ib" id="ytUp" title="Get the newest YouTube engine now — try this if YouTube links stop working">Update engine</button>
+      </div>
+    </div>
+    <div class="db" id="ytSet" hidden>
+      <p>YouTube links need the small Shrink helper on your Mac. You only do this once.</p>
+      <h3>Already set up?</h3>
+      <div class="acts" style="margin:0 0 6px"><a class="save" href="http://127.0.0.1:8130/" id="ytOpen" title="Open Shrink with the YouTube helper on this Mac">Open Shrink on this Mac</a></div>
+      <h3>First time</h3>
+      <ol>
+        <li>Open <b>Terminal</b> on your Mac (press ⌘ Space and type Terminal).</li>
+        <li>Paste this line and press Return:</li>
+      </ol>
+      <code class="cmd" id="ytCmd">curl -fsSL https://voodoovid.github.io/Shrink/helper.sh | bash</code>
+      <button class="ib" id="ytCopy" title="Copy the setup line so you can paste it into Terminal">Copy line</button>
+      <ol start="3" style="margin-top:12px">
+        <li>In about a minute Shrink opens in your browser and tests itself, green or red.</li>
+        <li>In Safari, choose <b>File › Add to Dock</b>. Use that icon from then on.</li>
+      </ol>
     </div>
   </div>
 </div>
@@ -191,7 +252,7 @@ footer{display:flex;justify-content:space-between;gap:12px;flex-wrap:wrap;paddin
 <script src="https://cdnjs.cloudflare.com/ajax/libs/pdf-lib/1.17.1/pdf-lib.min.js"></script>
 <script>
 {
-const VERSION = '1.6';
+const VERSION = '1.7';
 const P = {
   small:    {label:'Smallest', dpi:96,  q:.55, edge:1600, pdfEdge:1200, mp3:128, hint:'Smallest files — fine for email and reading on screen.'},
   balanced: {label:'Balanced', dpi:144, q:.70, edge:2400, pdfEdge:1800, mp3:192, hint:'Good balance of size and sharpness.'},
@@ -199,6 +260,7 @@ const P = {
   hd:       {label:'1080p',    dpi:144, q:.80, edge:1920, pdfEdge:1920, mp3:192, hint:'Photos sized for 1080p screens (1920 px longest side).'}
 };
 // v1.5: videos are always made 1080p (1920×1080 or smaller) H.264 MP4 — plays smoothly on tablets like the Fire
+// v1.7: YouTube link to MP3, through the small Shrink helper on this Mac (helper.sh, helper.py)
 // v1.6: M4A/audio (and videos, if chosen) to MP3; OCR makes scanned PDFs searchable
 let mbLoad = null, mp3Load = null;
 const getMB = () => mbLoad || (mbLoad = import('mediabunny').catch(e => { mbLoad = null; throw e; }));
@@ -337,7 +399,7 @@ function reset(it) {
   it.out = null; it.kept = false; it.again = false; it.failed = false;
   it.meta.className = 'meta'; it.bar.parentNode.style.display = it.btn.style.display = '';
   it.btn.disabled = true; it.btn.textContent = 'Save'; it.btn.title = 'Save the new copy of this file';
-  it.bar.style.width = '0'; it.meta.textContent = fmt(it.file.size) + ' · waiting…';
+  it.bar.style.width = '0'; it.meta.textContent = size(it) + ' · waiting…';
 }
 
 // pre-load the PDF engine so the first file starts instantly
@@ -355,6 +417,7 @@ const isImg = f => /^image\//.test(f.type) || /\.(jpe?g|png|webp|heic)$/i.test(f
 const isAud = f => /^audio\//.test(f.type) || /\.(m4a|m4b|m4p|aac|wav|aiff?|flac|ogg|oga|opus|mp3)$/i.test(f.name);
 const isVid = f => !isAud(f) && (/^video\//.test(f.type) || /\.(mov|mp4|m4v|avi|mkv|webm)$/i.test(f.name));
 
+const size = it => it.yt ? 'YouTube' : fmt(it.file.size);
 const items = [], queue = [];
 let busy = false;
 
@@ -382,9 +445,9 @@ async function run() {
   while (queue.length) {
     const it = queue.shift(), p = P[preset];
     it.working = true; it.note = ''; it.must = false; it.vnote = '';
-    const toMp3 = isAud(it.file) || (isVid(it.file) && vmode === 'mp3');
+    const toMp3 = it.yt || isAud(it.file) || (isVid(it.file) && vmode === 'mp3');
     try {
-      const blob = toMp3 ? await makeMp3(it, p) : isVid(it.file) ? await shrinkVid(it) : isPdf(it.file) ? await doPdf(it, p) : await shrinkImg(it, p);
+      const blob = it.yt ? await ytMp3(it, p) : toMp3 ? await makeMp3(it, p) : isVid(it.file) ? await shrinkVid(it) : isPdf(it.file) ? await doPdf(it, p) : await shrinkImg(it, p);
       it.working = false;
       if (it.again) { reset(it); queue.push(it); continue; } // settings changed mid-way
       done(it, blob, toMp3 ? '.mp3' : isVid(it.file) ? '.mp4' : isPdf(it.file) ? '.pdf' : '.jpg');
@@ -396,7 +459,7 @@ async function run() {
 
 function prog(it, f, txt) {
   if (it.span) f *= it.span; // shrinking is only the first half of the job when text is being read too
-  it.bar.style.width = (f * 100).toFixed(1) + '%'; it.meta.textContent = fmt(it.file.size) + ' · ' + txt; }
+  it.bar.style.width = (f * 100).toFixed(1) + '%'; it.meta.textContent = size(it) + ' · ' + txt; }
 
 async function shrinkPdf(it, p) {
   if (!window.pdfjsLib || !window.jspdf) throw new Error('PDF engine did not load');
@@ -734,7 +797,10 @@ async function shrinkVid(it) {
 
 function done(it, blob, ext) {
   it.bar.style.width = '100%'; it.ext = ext;
-  if (it.must) { // converted or made searchable: always hand over the new file, even if it isn't smaller
+  if (it.yt) {
+    it.out = blob;
+    it.meta.innerHTML = `YouTube → <b>${fmt(blob.size)}</b>` + esc(it.note);
+  } else if (it.must) { // converted or made searchable: always hand over the new file, even if it isn't smaller
     it.out = blob;
     const pct = Math.round((1 - blob.size / it.file.size) * 100);
     it.meta.innerHTML = `${fmt(it.file.size)} → <b>${fmt(blob.size)}</b>` + (pct > 0 ? `<span class="pct">−${pct}%</span>` : '') + esc(it.note);
@@ -749,6 +815,129 @@ function done(it, blob, ext) {
   nameIt(it);
   it.btn.disabled = false;
 }
+
+// ---------- YouTube to MP3: the Shrink helper on this Mac does the fetching ----------
+const LOCAL = ['127.0.0.1', 'localhost'].includes(location.hostname) && location.port === '8130';
+const api = (what, q) => fetch('/api/' + what + '?' + new URLSearchParams(q || {}), {headers: {'X-Shrink': '1'}, cache: 'no-store'});
+const NOHELP = 'The Shrink helper isn’t answering — press YouTube test';
+async function ask(what, q) {
+  let r; try { r = await api(what, q); } catch (e) { throw vErr(NOHELP); }
+  return r.json();
+}
+function ytId(t) {
+  t = String(t).trim();
+  if (!/^https?:\/\//i.test(t)) t = 'https://' + t;
+  let u; try { u = new URL(t); } catch (e) { return null; }
+  const h = u.hostname.toLowerCase().replace(/^(www|m|music)\./, '');
+  const id = h === 'youtu.be' ? u.pathname.split('/')[1]
+    : h === 'youtube.com' || h === 'youtube-nocookie.com' ? u.searchParams.get('v') || (u.pathname.match(/^\/(?:shorts|live|embed)\/([^/]+)/) || [])[1] : null;
+  return /^[\w-]{11}$/.test(id || '') ? id : null;
+}
+const ytSay = (msg, bad) => { $('ytH').textContent = msg; $('ytH').className = bad ? 'err' : ''; };
+const YT0 = $('ytH').textContent;
+function addLink(text) {
+  const id = ytId(text);
+  if (!id) { ytSay('That isn’t a link to a single YouTube video.', true); return false; }
+  if (!LOCAL) { openYt(); return false; }
+  const same = items.find(i => i.yt === id && !i.failed);
+  if (same) { ytSay('That video is already in the list.'); return true; }
+  ytSay(YT0);
+  const it = {yt: id, file: {name: 'youtu.be/' + id + '.youtube', size: 0, type: ''}, out: null};
+  const row = document.createElement('div');
+  row.className = 'row';
+  row.innerHTML = `<div class="nm"></div><div class="meta"></div><div class="act"><button class="save"></button></div><div class="bar"><i></i></div>`;
+  it.row = row; it.meta = row.querySelector('.meta'); it.bar = row.querySelector('.bar i'); it.btn = row.querySelector('.save');
+  row.querySelector('.nm').textContent = 'youtu.be/' + id;
+  it.btn.onclick = () => it.out ? save(it) : ytStop(it);
+  list.prepend(row); items.push(it);
+  reset(it); ytBtn(it);
+  queue.push(it);
+  ask('job', {id, kbps: P[preset].mp3, fresh: 1}).catch(() => {}); // start fetching now, even if other files are ahead of it
+  $('tools').style.display = 'flex';
+  run();
+  return true;
+}
+function ytBtn(it) { it.btn.disabled = false; it.btn.textContent = 'Cancel'; it.btn.title = 'Stop getting this video'; }
+function ytStop(it) {
+  it.stop = true; ask('cancel', {id: it.yt, kbps: 192}).catch(() => {});
+  const i = queue.indexOf(it); if (i >= 0) { queue.splice(i, 1); fail(it, 'Cancelled'); }
+}
+async function ytMp3(it, p) {
+  const q = {id: it.yt, kbps: p.mp3};
+  ytBtn(it); prog(it, 0, 'finding the video…');
+  for (;;) {
+    if (it.again) return null; // quality changed: this run is thrown away
+    const r = await ask('job', q);
+    if (it.stop) throw vErr('Cancelled');
+    if (r.error) throw vErr(r.error);
+    if (r.title && !it.titled) {
+      it.titled = true;
+      const t = r.title.replace(/[\/\\:]+/g, '-').replace(/[\x00-\x1f]/g, '').replace(/^\.+/, '').trim().slice(0, 150) || it.yt;
+      it.file.name = t + '.youtube';
+      const nm = it.row.querySelector('.nm'); nm.textContent = nm.title = r.title;
+    }
+    if (r.stage === 'done') break;
+    if (r.stage === 'download') prog(it, r.pct * .7, `downloading… ${Math.round(r.pct * 100)}%`);
+    if (r.stage === 'mp3') prog(it, .7 + r.pct * .3, `making MP3… ${Math.round(r.pct * 100)}%`);
+    await new Promise(f => setTimeout(f, 300));
+  }
+  let b; try { const r = await api('file', q); if (!r.ok) throw 0; b = await r.blob(); } catch (e) { throw vErr(NOHELP); }
+  it.note = ` · MP3, ${p.mp3} kbps`;
+  it.btn.textContent = 'Save';
+  return new Blob([b], {type: 'audio/mpeg'});
+}
+$('yt').onsubmit = e => { e.preventDefault(); if (addLink($('ytU').value)) $('ytU').value = ''; };
+$('ytU').addEventListener('paste', e => { // a pasted link starts right away, like a dropped file
+  const t = e.clipboardData && e.clipboardData.getData('text');
+  if (t && ytId(t)) { e.preventDefault(); $('ytU').value = addLink(t) ? '' : t.trim(); }
+});
+$('ytU').addEventListener('input', () => ytSay(YT0));
+
+// the green/red YouTube test (or the setup steps, when the helper isn't here)
+const TESTS = [['hello', 'Shrink helper'], ['engine', 'YouTube engine'], ['mp3', 'MP3 maker'], ['youtube', 'YouTube connection'], ['full', 'Real video to MP3']];
+let testing = false;
+function openYt() {
+  $('ytT').textContent = LOCAL ? 'YouTube test' : 'Set up YouTube to MP3';
+  $('ytLive').hidden = !LOCAL; $('ytSet').hidden = LOCAL;
+  $('ytS').classList.add('on'); $('ytX').focus();
+  if (LOCAL) runTests();
+}
+async function runTests() {
+  if (testing) return; testing = true; $('ytRun').disabled = $('ytUp').disabled = true;
+  $('lamps').innerHTML = TESTS.map(([k, n]) => `<div class="lamp" id="t-${k}"><i></i><b>${n}</b><span>Waiting…</span></div>`).join('');
+  $('ytSum').textContent = 'Testing…';
+  let good = 0;
+  for (const [k] of TESTS) {
+    const l = $('t-' + k), s = l.querySelector('span');
+    l.className = 'lamp run'; s.textContent = 'Checking…';
+    let ok = false, txt;
+    try {
+      const r = await ask(k === 'hello' ? 'hello' : 'test', {name: k});
+      ok = k === 'hello' ? !!r.helper : r.ok; txt = k === 'hello' ? 'Running, version ' + r.helper : r.text;
+    } catch (e) { txt = e.shrinkMsg ? 'Not answering. Run the setup line in Terminal again' : 'It stopped with an error'; }
+    l.className = 'lamp ' + (ok ? 'ok' : 'no'); s.textContent = (ok ? 'Pass. ' : 'Fail. ') + txt;
+    if (ok) good++; else if (k === 'hello') break;
+  }
+  $('ytSum').textContent = good === TESTS.length ? 'All green. Paste a YouTube link to start.' : 'Something is red. Try Update engine, then run the test again.';
+  testing = false; $('ytRun').disabled = $('ytUp').disabled = false;
+}
+$('ytTest').onclick = openYt;
+$('ytRun').onclick = runTests;
+$('ytUp').onclick = async () => {
+  $('ytRun').disabled = $('ytUp').disabled = true; $('ytSum').textContent = 'Updating the engine…';
+  try { $('ytSum').textContent = (await ask('update')).text; } catch (e) { $('ytSum').textContent = NOHELP; }
+  $('ytRun').disabled = $('ytUp').disabled = false;
+};
+$('ytCopy').onclick = async () => {
+  try { await navigator.clipboard.writeText($('ytCmd').textContent); $('ytCopy').textContent = 'Copied ✓'; }
+  catch (e) { getSelection().selectAllChildren($('ytCmd')); $('ytCopy').textContent = 'Press ⌘C to copy'; }
+  setTimeout(() => { $('ytCopy').textContent = 'Copy line'; }, 2500);
+};
+const closeYt = () => $('ytS').classList.remove('on');
+$('ytX').onclick = closeYt;
+$('ytS').onclick = e => { if (e.target === $('ytS')) closeYt(); };
+document.addEventListener('keydown', e => { if (e.key === 'Escape') closeYt(); });
+if (LOCAL && new URLSearchParams(location.search).get('test')) openYt();
 
 function fail(it, msg) { it.meta.className = 'meta err'; it.meta.textContent = msg; it.bar.parentNode.style.display = 'none'; it.btn.style.display = 'none'; it.failed = true; }
 
@@ -787,7 +976,10 @@ $('clear').onclick = () => { if (busy) return; items.length = 0; list.innerHTML 
 // drop and pick
 ['dragenter', 'dragover'].forEach(t => window.addEventListener(t, e => { e.preventDefault(); drop.classList.add('over'); }));
 ['dragleave', 'drop'].forEach(t => window.addEventListener(t, e => { e.preventDefault(); if (t === 'drop' || !e.relatedTarget) drop.classList.remove('over'); }));
-window.addEventListener('drop', e => { if (e.dataTransfer && e.dataTransfer.files.length) addFiles([...e.dataTransfer.files]); });
+window.addEventListener('drop', e => { const d = e.dataTransfer; if (!d) return;
+  if (d.files.length) return addFiles([...d.files]);
+  const t = (d.getData('text/uri-list') || d.getData('text/plain') || '').split('\n')[0]; // a link dragged from the browser
+  if (t && ytId(t) && !addLink(t)) $('ytU').value = t.trim(); });
 drop.onclick = () => pick.click();
 drop.onkeydown = e => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); pick.click(); } };
 pick.onchange = () => { addFiles([...pick.files]); pick.value = ''; };
