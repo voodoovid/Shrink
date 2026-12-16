@@ -9,7 +9,7 @@ from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from pathlib import Path
 from urllib.parse import parse_qs, urlsplit
 
-HELPER_VERSION = '1.6'
+HELPER_VERSION = '1.7'
 PORT = 8130
 SITE = os.environ.get('SHRINK_SITE', 'https://voodoovid.github.io/Shrink/')
 APP = Path(os.environ.get('SHRINK_HOME', Path.home() / 'ShrinkHelper'))
@@ -317,15 +317,16 @@ BROWSERS = ['com.apple.Safari', 'com.apple.SafariTechnologyPreview', 'com.google
             'com.microsoft.edgemac', 'company.thebrowser.Browser', 'com.vivaldi.Vivaldi', 'com.operasoftware.Opera', 'org.mozilla.firefox',
             'com.kagi.kagimacOS', 'app.zen-browser.zen', 'com.duckduckgo.macos.browser']
 WINDOW_SCRIPT = """
-on closeTo(a, b)
-  return (a - b) < 13 and (b - a) < 13
+on closeTo(p1, p2)
+  return (p1 - p2) < 13 and (p2 - p1) < 13
 end closeTo
 
-on isShrink(nm, t, bx, by, bw, bh, ox, oy, ow, oh)
+-- (no parameter may be an AppleScript word: 2.8 named one "by", which stopped the whole script from compiling)
+on isShrink(nm, t, wx, wy, ww, wh, ox, oy, ow, oh)
   if t is "" and ow < 0 then return true
   if t is not "" and nm is not missing value and (nm as text) contains t then return true
   if ow < 0 then return false
-  return my closeTo(bx, ox) and my closeTo(by, oy) and my closeTo(bw, ow) and my closeTo(bh, oh)
+  return my closeTo(wx, ox) and my closeTo(wy, oy) and my closeTo(ww, ow) and my closeTo(wh, oh)
 end isShrink
 
 on run argv
