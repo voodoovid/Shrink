@@ -233,6 +233,10 @@ main.wrap{display:block;padding-top:20px}
 .menu button{display:block;width:100%;height:32px;padding:0 10px;border:0;border-radius:6px;background:none;text-align:left;font-size:13px}
 .menu button:hover,.menu button:focus-visible{background:var(--panel);outline:0}
 .menu button.red{color:var(--bad)}
+.menu{max-height:calc(100dvh - 16px);overflow:auto}
+.menu .mh{padding:8px 10px 3px;font-size:11px;font-weight:500;color:var(--mut)}
+.menu .mh:not(:first-child){margin-top:4px;border-top:1px solid var(--line)}
+.menu button.tick{font-weight:600}.menu button.tick::after{content:"✓";float:right;margin-left:16px}
 footer{display:flex;justify-content:space-between;gap:6px 12px;flex-wrap:wrap;padding:36px 0 calc(28px + env(safe-area-inset-bottom));font-size:12px;color:var(--mut)}
 
 /* ---- update notice ---- */
@@ -624,9 +628,9 @@ footer{display:flex;justify-content:space-between;gap:6px 12px;flex-wrap:wrap;pa
 <script src="https://cdnjs.cloudflare.com/ajax/libs/pdf-lib/1.17.1/pdf-lib.min.js"></script>
 <script>
 {
-const VERSION = '2.5';
+const VERSION = '2.6';
 // what changed in this version, in plain words: shown after an update and in Settings (version.json carries the same list for the "ready" notice)
-const NOTES = ['Half size now resizes this window and keeps it at half the screen, instead of opening a second window', 'It works through the Mac helper (1.5). The first time, macOS may ask you to allow it'];
+const NOTES = ['Right-click a file in the list to give it its own size or quality. It is made again straight away', 'The tab’s settings still apply to every other file'];
 const P = {
   small:    {label:'Smallest', dpi:96,  q:.55, edge:1600, pdfEdge:1200, mp3:128, hint:'Smallest files — fine for email and reading on screen.'},
   balanced: {label:'Balanced', dpi:144, q:.70, edge:2400, pdfEdge:1800, mp3:192, hint:'Good balance of size and sharpness.'},
@@ -634,6 +638,7 @@ const P = {
   hd:       {label:'1080p',    dpi:144, q:.80, edge:1920, pdfEdge:1920, mp3:192, hint:'Photos sized for 1080p screens (1920 px longest side).'}
 };
 // v1.5: videos are always made 1080p (1920×1080 or smaller) H.264 MP4 — plays smoothly on tablets like the Fire
+// v2.6: right-click a file to give it its own size or quality (it.ov holds one file's own choices)
 // v2.5: Half size resizes and holds this window through the helper (helper 1.5); it no longer opens a second window
 // v2.4: scanned PDFs are read by the Mac's own text recognition through the helper (helper 1.4), much faster; asks before reading a big scan
 // v2.3: Show in Finder for saved files, through the helper (helper 1.3)
@@ -974,6 +979,8 @@ function counts() { // how many files of each kind are still being worked on, sh
   for (const b of $('tabs').children) { const c = b.querySelector('b'); c.textContent = n[b.dataset.k] || ''; c.hidden = !n[b.dataset.k]; }
 }
 const items = [], queue = [];
+const own = (it, k, all) => it.ov && it.ov[k] || all; // one file's own choice (set by right-clicking it), or the tab's setting
+window.shrinkIres = () => ires; window.shrinkVsize = () => vsize; // the tab's settings, for functions that keep a file's own choice under the same name
 let busy = false;
 // the results heading shows only when there's a list, and the drop area steps back to a slim bar
 function showTools() {
@@ -1015,13 +1022,14 @@ function addFiles(files, toBoard) {
 async function run() {
   if (busy) return; busy = true; drop.classList.add('busy');
   while (queue.length) {
-    const it = queue.shift(), p = P[preset];
+    const it = queue.shift(), p = P[own(it, 'preset', preset)];
     it.working = true; it.note = ''; it.must = false; it.vnote = '';
     const toMp3 = (it.yt && it.ykind !== 'mp4') || (!it.yt && isAud(it.file)) || (isVid(it.file) && vmode === 'mp3'), toGif = !toMp3 && isVid(it.file) && vmode === 'gif';
     try {
       const blob = it.yt ? await ytGet(it) : toMp3 ? await makeMp3(it, p) : toGif ? await makeGif(it) : isVid(it.file) ? await shrinkVid(it) : isPdf(it.file) ? (ptarget === 'mb' && !it.made ? await pdfToTarget(it, p) : await doPdf(it, p)) : await shrinkImg(it, p);
       it.working = false;
       if (it.again) { reset(it); queue.push(it); continue; } // settings changed mid-way
+      if (it.ov && it.ov.preset && !it.yt) it.note += ` · ${P[it.ov.preset].label} quality`;
       done(it, blob, it.yt ? (it.ykind === 'mp4' ? '.mp4' : '.mp3') : toMp3 ? '.mp3' : toGif ? '.gif' : isVid(it.file) ? '.mp4' : isPdf(it.file) ? '.pdf' : IFMT[ifmt].ext);
     } catch (e) { it.working = false; if (it.again) { reset(it); queue.push(it); continue; } console.error(e); fail(it, e && e.shrinkMsg ? e.shrinkMsg : (toMp3 ? 'Couldn’t convert this file' : 'Couldn’t shrink this file') + (/password|encrypt/i.test(e && e.name + e.message) ? ' — it is password-protected' : '')); }
     finally { it.working = false; }
@@ -1153,7 +1161,7 @@ async function shrinkImg(it, p) {
     try { bmp = await (await getHeic()).heicTo({blob: it.file, type: 'bitmap'}); }
     catch (e2) { console.error(e2); throw vErr('Couldn’t open this HEIC photo — check the internet connection, or try Safari'); }
   }
-  const f = IFMT[ifmt], edge = ires === 'auto' ? p.edge : +ires;
+  const ires = own(it, 'ires', window.shrinkIres()), f = IFMT[ifmt], edge = ires === 'auto' ? p.edge : +ires;
   const sc = Math.min(1, edge / Math.max(bmp.width, bmp.height));
   const cv = document.createElement('canvas');
   cv.width = Math.round(bmp.width * sc); cv.height = Math.round(bmp.height * sc);
@@ -1528,6 +1536,7 @@ async function shrinkVid(it) {
   const vt = await input.getPrimaryVideoTrack();
   if (!vt) throw vErr('No picture found in this video');
   const [dw, dh] = await dims(vt), c = await clip(it, input), mute = sound === 'mute';
+  const vsize = own(it, 'vsize', window.shrinkVsize());
   let edge = VSIZES[vsize].edge || 1e5, short = edge === 1e5 ? 1e5 : Math.round(edge * 9 / 16), bitrate = QUALITY_HIGH, aBits = 128000, label;
   if (vsize === 'mb') { // pick bits per second to land just under the target, and a picture size that suits it
     const total = targetMb * 1048576 * 8 * .95 / c.len;
@@ -1574,7 +1583,7 @@ async function makeGif(it) {
   if (!await vt.canDecode()) throw vErr('This browser can’t read this video');
   const [dw, dh] = await dims(vt), c = await clip(it, input);
   if (c.len > 60) throw vErr(`GIFs are limited to 60 seconds — trim this ${tfmt(c.len)} video first`);
-  const [w, h] = fit(dw, dh, GSIZES[gsize].edge);
+  const [w, h] = fit(dw, dh, GSIZES[own(it, 'gsize', gsize)].edge);
   const fps = 10, n = Math.max(1, Math.floor(c.len * fps)), ts = Array.from({length: n}, (_, i) => c.a + i / fps);
   const sink = new CanvasSink(vt, {width: w, height: h, fit: 'fill'});
   const gif = G.GIFEncoder();
@@ -1941,17 +1950,18 @@ $('histL').addEventListener('click', e => {
 // right-click (or long-press) menus
 function showMenu(x, y, acts, mark) {
   const m = $('menu'); closeMenu();
-  m.replaceChildren(...acts.map(([label, fn, red]) => { const b = document.createElement('button'); b.type = 'button'; b.setAttribute('role', 'menuitem'); b.textContent = label; if (red) b.className = 'red'; b.onclick = () => { closeMenu(); fn(); }; return b; }));
+  m.replaceChildren(...acts.map(([label, fn, red]) => { if (!fn) return Object.assign(document.createElement('div'), {className: 'mh', textContent: label});
+    const b = document.createElement('button'); b.type = 'button'; b.setAttribute('role', 'menuitem'); b.textContent = label; if (red) b.className = red === true ? 'red' : red; b.onclick = () => { closeMenu(); fn(); }; return b; }));
   m.hidden = false; if (mark) { mark.classList.add('ctx'); m.mark = mark; }
   m.style.left = Math.max(8, Math.min(x, innerWidth - m.offsetWidth - 8)) + 'px'; m.style.top = Math.max(8, Math.min(y, innerHeight - m.offsetHeight - 8)) + 'px';
-  m.firstChild.focus({preventScroll: true});
+  m.querySelector('button').focus({preventScroll: true});
 }
 function closeMenu() { const m = $('menu'); if (m.mark) { m.mark.classList.remove('ctx'); m.mark = null; } m.hidden = true; }
 document.addEventListener('pointerdown', e => { if (!$('menu').hidden && !e.target.closest('#menu')) closeMenu(); });
 document.addEventListener('keydown', e => {
   if ($('menu').hidden) return;
   if (e.key === 'Escape') { e.stopPropagation(); closeMenu(); }
-  if (e.key === 'ArrowDown' || e.key === 'ArrowUp') { e.preventDefault(); const b = [...$('menu').children], i = b.indexOf(document.activeElement); b[(i + (e.key === 'ArrowDown' ? 1 : b.length - 1)) % b.length].focus(); }
+  if (e.key === 'ArrowDown' || e.key === 'ArrowUp') { e.preventDefault(); const b = [...$('menu').querySelectorAll('button')], i = b.indexOf(document.activeElement); b[(i + (e.key === 'ArrowDown' ? 1 : b.length - 1)) % b.length].focus(); }
 }, true);
 window.addEventListener('scroll', closeMenu, {passive: true}); window.addEventListener('blur', closeMenu); window.addEventListener('resize', closeMenu);
 $('histL').addEventListener('contextmenu', e => {
@@ -1963,18 +1973,39 @@ $('histL').addEventListener('contextmenu', e => {
     hMode ? ['Stop selecting', () => hSelect(false)] : ['Select several…', () => { hSel.add(k); hSelect(true); }],
     ['Delete all', hAll, true]], row);
 });
-// results list: right-click a file to take it off the list
+// results list: right-click a file to play or show it, give it its own size or quality, or take it off the list
+// the choices that can be made for one file, by what it is and what is being made of it
+function ownChoices(it) {
+  if (it.yt || it.made) return [];
+  const f = it.file, q = ['Quality', 'preset', P, preset];
+  if (isPdf(f)) return [q];
+  if (isImg(f)) return [q, ['Resize', 'ires', IRES, ires]];
+  if (isAud(f) || (isVid(f) && vmode === 'mp3')) return [['MP3 quality', 'preset', P, preset]];
+  if (isVid(f) && vmode === 'gif') return [['GIF size', 'gsize', GSIZES, gsize]];
+  if (isVid(f)) return [['Video size', 'vsize', Object.fromEntries(Object.entries(VSIZES).filter(([k]) => k !== 'mb')), vsize]];
+  return [];
+}
+function setOwn(it, k, v) { // v null: back to the tab's setting
+  it.ov = {...it.ov}; if (v == null) it.ov = null; else it.ov[k] = v;
+  if (it.working) it.again = true; else if (!queue.includes(it)) { reset(it); queue.push(it); run(); }
+  counts();
+}
 list.addEventListener('contextmenu', e => {
   const row = e.target.closest('.row'), it = row && items.find(i => i.row === row); if (!it) return; e.preventDefault();
-  if (it.working) return;
   const acts = [];
   if (it.out) acts.push([/^(audio|video)/.test(viewKind(it)) ? 'Play' : 'Show', () => openView(it)]);
   if (it.out && canReveal()) acts.push(['Show in Finder', async () => { const msg = await revealIt(it); if (msg) { it.btn.title = msg; openView(it); $('pvM').textContent = msg; $('pvM').className = 'hint err'; } }]);
-  showMenu(e.clientX, e.clientY, [...acts, ['Remove from list', () => {
+  for (const [title, k, opts, all] of ownChoices(it)) {
+    acts.push([title + ' for this file']);
+    for (const [v, o] of Object.entries(opts)) acts.push([o.label + (k === 'preset' && title === 'MP3 quality' ? ` (${o.mp3} kbps)` : ''), () => setOwn(it, k, v), own(it, k, all) === v ? 'tick' : '']);
+  }
+  if (it.ov) acts.push(['Use the tab’s settings again', () => setOwn(it, null, null)]);
+  if (!it.working) acts.push(['Remove from list', () => {
     if (it.working) return;
     const q = queue.indexOf(it); if (q >= 0) queue.splice(q, 1);
     items.splice(items.indexOf(it), 1); row.remove(); showTools(); counts(); summary();
-  }, true]], row);
+  }, 'red']);
+  if (acts.length) showMenu(e.clientX, e.clientY, acts, row);
 });
 drawHist();
 
