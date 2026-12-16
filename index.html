@@ -496,7 +496,7 @@ footer{display:flex;justify-content:space-between;gap:6px 12px;flex-wrap:wrap;pa
       </div>
       <h3>Version and updates</h3>
       <div class="set">
-        <div class="vr"><span>Shrink <b id="ver2"></b><small id="updH" role="status">Updates itself when the list is empty.</small></span><button class="ib" id="updC" title="Look for a newer version of Shrink right now">Check for updates</button></div>
+        <div class="vr"><span>Shrink <b id="ver2"></b><small id="updH" role="status">Updates itself when the list is empty.</small></span><button class="ib" id="updC" title="Look for a newer version of Shrink and of the Mac helper right now">Check for updates</button></div>
         <div class="vr"><span>Mac helper <b id="helpV"></b><small id="helpH">Checking…</small></span><button class="ib" id="helpB" title="Set up the helper, or test that every part is working">Test</button></div>
       </div>
       <p style="margin:14px 0 0"><b id="newsT">What’s new</b></p>
@@ -590,6 +590,7 @@ footer{display:flex;justify-content:space-between;gap:6px 12px;flex-wrap:wrap;pa
       <div class="pv" id="pvB"></div>
       <div class="acts" style="align-items:center">
         <button class="save" id="pvSave" title="Save this file">Save</button>
+        <button class="ib" id="pvF" title="Save this file if it isn’t saved yet, then show it in Finder" hidden>Show in Finder</button>
         <a class="ib" id="pvO" target="_blank" rel="noopener" title="Open this PDF in a new tab" hidden>Open in a new tab</a>
         <span class="hint" id="pvM" style="margin-left:auto"></span>
       </div>
@@ -607,9 +608,9 @@ footer{display:flex;justify-content:space-between;gap:6px 12px;flex-wrap:wrap;pa
 <script src="https://cdnjs.cloudflare.com/ajax/libs/pdf-lib/1.17.1/pdf-lib.min.js"></script>
 <script>
 {
-const VERSION = '2.2';
+const VERSION = '2.3';
 // what changed in this version, in plain words: shown after an update and in Settings (version.json carries the same list for the "ready" notice)
-const NOTES = ['A cleaner, calmer look on every page, in light and dark', 'Each tab has its own file list and its own Recent list', 'Recent: right-click to delete, Select to delete several, or Delete all', 'Play or Show any finished file before saving it', 'Compact window: half the screen, with room beside it to drag files in', 'Update notices say what changed, and Settings shows the helper version', 'Choose Light, Dark or Auto in Settings'];
+const NOTES = ['Show in Finder: find a saved file from Play or Show, or by right-clicking it', 'Right-click a finished file to Play or Show it', 'Check for updates in Settings now also updates the Mac helper', 'Needs helper 1.3, which installs itself'];
 const P = {
   small:    {label:'Smallest', dpi:96,  q:.55, edge:1600, pdfEdge:1200, mp3:128, hint:'Smallest files — fine for email and reading on screen.'},
   balanced: {label:'Balanced', dpi:144, q:.70, edge:2400, pdfEdge:1800, mp3:192, hint:'Good balance of size and sharpness.'},
@@ -617,6 +618,7 @@ const P = {
   hd:       {label:'1080p',    dpi:144, q:.80, edge:1920, pdfEdge:1920, mp3:192, hint:'Photos sized for 1080p screens (1920 px longest side).'}
 };
 // v1.5: videos are always made 1080p (1920×1080 or smaller) H.264 MP4 — plays smoothly on tablets like the Fire
+// v2.3: Show in Finder for saved files, through the helper (helper 1.3)
 // v2.2: new look (top bar, settings-style options, light/dark choice), deletable Recent list, clearer update notices, helper version in Settings
 // v2.1: YouTube MP4 video downloads (360p–4K), playlists, MP3 quality choice (helper 1.2)
 // v2.0: PDF combine/reorder/turn/remove/split, PDF target size; photos to JPEG/WebP/PNG, resize, HEIC in any browser
@@ -780,6 +782,12 @@ setInterval(checkUpdate, 15 * 60000);
 setTimeout(checkUpdate, 1500);
 $('updC').onclick = async () => {
   $('updC').disabled = true; $('updH').textContent = 'Checking…';
+  if (LOCAL) { // on this Mac the helper fetches the newest page and the newest helper first; a new helper restarts itself
+    $('helpH').textContent = 'Checking…';
+    try { await ask('refresh'); } catch (e) {}
+    for (let i = 0; i < 20; i++) { try { if ((await ask('hello')).helper) break; } catch (e) {} await new Promise(r => setTimeout(r, 500)); }
+    await helperState(' Checked just now.');
+  }
   const a = await checkUpdate(true);
   $('updH').textContent = a === 'new' ? 'Shrink ' + latest + ' is ready to install.' : a === 'same' ? 'You have the newest version. Checked just now.' : 'Couldn’t check. Is the internet connected?';
   $('updC').disabled = false;
@@ -913,7 +921,7 @@ function redo(which, retry) {
   run();
 }
 function reset(it) {
-  it.out = null; it.kept = false; it.again = false; it.failed = false;
+  it.out = null; it.kept = false; it.again = false; it.failed = false; it.saved = null;
   it.meta.className = 'meta'; it.row.classList.remove('ok', 'bad'); if (it.pbtn) it.pbtn.hidden = true; it.bar.parentNode.style.display = it.btn.style.display = '';
   it.btn.disabled = true; it.btn.textContent = 'Save'; it.btn.title = 'Save the new copy of this file';
   it.bar.style.width = '0'; it.meta.textContent = size(it) + ' · waiting…';
@@ -1777,9 +1785,9 @@ function openView(it) {
   if (k === 'image') el.alt = it.outName; if (k === 'pdf') el.title = it.outName;
   el.src = viewUrl;
   $('pvB').className = 'pv ' + k; $('pvB').replaceChildren(el);
-  $('pvT').textContent = it.outName; $('pvM').textContent = fmt(it.out.size) + (it.kept ? ' · original kept' : '');
+  $('pvT').textContent = it.outName; $('pvM').className = 'hint'; $('pvM').textContent = fmt(it.out.size) + (it.kept ? ' · original kept' : '');
   $('pvO').hidden = k !== 'pdf'; $('pvO').href = viewUrl;
-  $('pvSave').textContent = 'Save';
+  $('pvSave').textContent = it.saved ? 'Saved ✓' : 'Save'; $('pvF').hidden = !canReveal();
   $('pvS').classList.add('on'); $('pvX').focus();
 }
 function closeView() {
@@ -1787,6 +1795,24 @@ function closeView() {
   if (viewUrl) { const u = viewUrl; setTimeout(() => URL.revokeObjectURL(u), 60000); } // a PDF opened in a new tab still needs it for a moment
   viewUrl = viewIt = null;
 }
+// Show in Finder: the helper on this Mac points Finder at the saved file (in the chosen folder, or Downloads)
+const canReveal = () => LOCAL && destKind !== 'fs';
+async function revealIt(it) {
+  try {
+    const v = await ask('hello');
+    if (newer('1.3', String(v.helper || '0'))) return 'The Shrink helper is updating itself. Try again in a minute.';
+    if (!it.saved) { if (!await save(it)) return 'Couldn’t save it first.'; if (destKind === 'dl') await new Promise(r => setTimeout(r, 900)); } // give the browser a moment to write the download
+    const r = await ask('reveal', {name: it.saved});
+    return r.ok ? '' : r.error || 'Couldn’t show it in Finder.';
+  } catch (e) { return e.shrinkMsg || 'Couldn’t show it in Finder.'; }
+}
+$('pvF').onclick = async () => {
+  const it = viewIt; if (!it) return;
+  $('pvF').disabled = true; const msg = await revealIt(it); $('pvF').disabled = false;
+  if (viewIt !== it) return;
+  if (it.saved) $('pvSave').textContent = 'Saved ✓';
+  $('pvM').textContent = msg || 'Shown in Finder'; $('pvM').className = msg ? 'hint err' : 'hint';
+};
 $('pvX').onclick = closeView;
 $('pvS').onclick = e => { if (e.target === $('pvS')) closeView(); };
 $('pvSave').onclick = async () => { const it = viewIt; if (it && await save(it)) $('pvSave').textContent = 'Saved ✓'; };
@@ -1865,11 +1891,14 @@ $('histL').addEventListener('contextmenu', e => {
 list.addEventListener('contextmenu', e => {
   const row = e.target.closest('.row'), it = row && items.find(i => i.row === row); if (!it) return; e.preventDefault();
   if (it.working) return;
-  showMenu(e.clientX, e.clientY, [['Remove from list', () => {
+  const acts = [];
+  if (it.out) acts.push([/^(audio|video)/.test(viewKind(it)) ? 'Play' : 'Show', () => openView(it)]);
+  if (it.out && canReveal()) acts.push(['Show in Finder', async () => { const msg = await revealIt(it); if (msg) { it.btn.title = msg; openView(it); $('pvM').textContent = msg; $('pvM').className = 'hint err'; } }]);
+  showMenu(e.clientX, e.clientY, [...acts, ['Remove from list', () => {
     if (it.working) return;
     const q = queue.indexOf(it); if (q >= 0) queue.splice(q, 1);
     items.splice(items.indexOf(it), 1); row.remove(); showTools(); counts(); summary();
-  }]], row);
+  }, true]], row);
 });
 drawHist();
 
@@ -1949,7 +1978,7 @@ async function save(it, quiet) {
     try {
       const name = destKind === 'fs' ? await saveFs(it, quiet) : await saveHelper(it);
       if (name === false) return false;
-      it.btn.textContent = 'Saved ✓'; it.btn.title = 'Saved in ' + destName + ' as ' + name;
+      it.btn.textContent = 'Saved ✓'; it.btn.title = 'Saved in ' + destName + ' as ' + name; it.saved = name;
       return true;
     } catch (e) { console.error(e); it.btn.textContent = 'Couldn’t save'; it.btn.title = e.shrinkMsg || 'Couldn’t save into ' + destName + '. Try choosing the folder again.'; return false; }
   }
@@ -1957,7 +1986,7 @@ async function save(it, quiet) {
   a.href = URL.createObjectURL(it.out); a.download = it.outName;
   document.body.appendChild(a); a.click(); a.remove();
   setTimeout(() => URL.revokeObjectURL(a.href), 4000);
-  it.btn.textContent = 'Saved ✓'; return true;
+  it.btn.textContent = 'Saved ✓'; it.saved = it.outName; return true;
 }
 $('saveAll').onclick = async () => { for (const it of mine()) if (it.out && !it.failed) { if (await save(it) === false && destKind !== 'dl') break; } };
 $('clear').onclick = () => { // clears this tab's list; a file that is being worked on right now stays
@@ -2009,33 +2038,40 @@ function drawWin(note) {
   $('winB').classList.toggle('on', win === 'compact');
   $('winB').title = win === 'compact' ? 'Back to a full-size window' : 'Compact window: half the screen, with room beside it to drag files in';
 }
-// only a window of its own (the Dock app, or the small window Shrink opened) can resize itself; a browser tab can't
+// only a window of its own (the Dock app, or the small window Shrink opened) can resize itself; a browser tab can't,
+// and Safari's Dock app often won't either. So: try to resize, and if the window didn't change, open Shrink in a small window of its own
 const ownWin = () => window.name === 'shrink-compact' || matchMedia('(display-mode: standalone)').matches || matchMedia('(display-mode: minimal-ui)').matches;
 function setWin(k) {
   const [w, h] = k === 'compact' ? half() : [screen.availWidth, screen.availHeight];
   const x = (screen.availLeft || 0) + (k === 'compact' ? screen.availWidth - w : 0), y = screen.availTop || 0;
-  if (!ownWin()) { // a browser tab: open Shrink in its own small window instead
-    if (k !== 'compact') return;
+  const was = [outerWidth, outerHeight];
+  const small = () => { // returns true when the small window opened
     const pop = window.open(location.pathname, 'shrink-compact', `popup,width=${w},height=${h},left=${x},top=${y}`);
-    return drawWin(pop ? 'Opened Shrink in a compact window.' : 'The browser blocked the small window. Allow pop-ups for Shrink, or resize this window by hand.');
-  }
+    if (pop) return true;
+    notice('Shrink couldn’t make a small window', 'The browser blocked it. Allow pop-ups for Shrink and press the button again, or drag this window’s corner to about half the screen.', [], 'OK', hideNotice, false);
+  };
+  if (!ownWin()) { if (k === 'compact') small(); return; } // a browser tab
   win = k; keep('shrink.win', k);
   try { window.resizeTo(w, h); window.moveTo(x, y); } catch (e) {}
   drawWin();
-  if (k === 'compact') setTimeout(() => { if (!isHalf()) drawWin('This window can’t resize itself. Drag its corner to about half the screen.'); }, 400);
+  setTimeout(() => {
+    if (outerWidth !== was[0] || outerHeight !== was[1] || (k === 'compact' ? isHalf() : !isHalf())) return; // it resized
+    win = 'full'; keep('shrink.win', 'full'); drawWin();
+    if (k === 'compact') small(); // this window won't resize itself
+  }, 200);
 }
 if (!ownWin()) win = 'full';
 else if (window.name === 'shrink-compact') win = 'compact';
-else if (win === 'compact' && !isHalf()) { try { const [w, h] = half(); window.resizeTo(w, h); } catch (e) {} }
+else if (win === 'compact' && !isHalf()) { try { const [w, h] = half(); window.resizeTo(w, h); } catch (e) {} setTimeout(() => { if (!isHalf()) { win = 'full'; drawWin(); } }, 400); }
 $('segW').addEventListener('click', e => { const b = e.target.closest('button'); if (b && b.dataset.k !== win) setWin(b.dataset.k); });
 $('winB').onclick = () => setWin(win === 'compact' ? 'full' : 'compact');
 drawWin();
 
 // the Mac helper: is it here, and which version (shown on the YouTube tab and in Settings)
-async function helperState() {
+async function helperState(note) {
   const set = (cls, pill, v, line) => { $('ytTest').className = 'ib pill ' + cls; $('ytTest').querySelector('span').textContent = pill; $('helpV').textContent = v; $('helpH').textContent = line; };
   if (!LOCAL) { $('helpB').textContent = 'Set up'; return set('', 'Set up helper', '', 'Not used on this page. It’s only needed for YouTube.'); }
-  try { const r = await ask('hello'); if (!r.helper) throw 0; set('ok', 'Helper ready', r.helper, 'Running on this Mac. It keeps itself up to date.'); }
+  try { const r = await ask('hello'); if (!r.helper) throw 0; set('ok', 'Helper ready', r.helper, 'Running on this Mac.' + (typeof note === 'string' ? note : ' It keeps itself up to date.')); }
   catch (e) { set('no', 'Helper not answering', '', 'Not answering. Press Test to see what’s wrong.'); }
 }
 $('helpB').onclick = () => { scrim.classList.remove('on'); openYt(); };

@@ -9,7 +9,7 @@ from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from pathlib import Path
 from urllib.parse import parse_qs, urlsplit
 
-HELPER_VERSION = '1.2'
+HELPER_VERSION = '1.3'
 PORT = 8130
 SITE = os.environ.get('SHRINK_SITE', 'https://voodoovid.github.io/Shrink/')
 APP = Path(os.environ.get('SHRINK_HOME', Path.home() / 'ShrinkHelper'))
@@ -412,6 +412,16 @@ def dir_info():
     return {'path': str(d), 'name': d.name or str(d)} if d else {}
 
 
+def reveal(name):
+    """Show a file Shrink saved in Finder: looked for in the chosen folder, then in Downloads."""
+    name = clean_name(name)
+    for d in (save_dir(), Path.home() / 'Downloads'):
+        if d and (d / name).is_file():
+            subprocess.run(['open', '-R', str(d / name)], timeout=20)
+            return {'ok': True}
+    return {'error': 'Couldn’t find ' + name + '. It may have been moved or renamed.'}
+
+
 def clean_name(name):
     name = re.sub(r'[\x00-\x1f/\\:]+', '-', name).strip().lstrip('.')[:200]
     return name or 'Shrink file'
@@ -505,6 +515,10 @@ class H(BaseHTTPRequestHandler):
         what = u.path[5:]
         if what == 'hello': return self.send(200, {'helper': HELPER_VERSION})
         if what == 'savedir': return self.send(200, dir_info())
+        if what == 'refresh':  # Check for updates: fetch the newest page and helper now (a new helper restarts itself)
+            refresh_web(True)
+            return self.send(200, {'helper': HELPER_VERSION})
+        if what == 'reveal': return self.send(200, reveal(q.get('name', '')))
         if what == 'pickdir':
             try: return self.send(200, pick_dir(q.get('reset') == '1'))
             except subprocess.TimeoutExpired: return self.send(200, {})
