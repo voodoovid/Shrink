@@ -815,11 +815,11 @@ label.qual{cursor:pointer}
 <script src="https://cdnjs.cloudflare.com/ajax/libs/pdf-lib/1.17.1/pdf-lib.min.js"></script>
 <script>
 {
-const VERSION = '2.10';
+const VERSION = '2.12';
 // what changed in this version, in plain words: shown after an update and in Settings (version.json carries the same list for the "ready" notice)
 const NOTES = ['Settings rebuilt in five sections: General, Saving, Mac helper, Updates and Help', 'The helper test now lives in Settings › Mac helper', 'New in Settings: a Save automatically switch, Clear Recent, and Reset settings'];
 // earlier versions, one line each: shown in Settings › Updates
-const OLDER = [['2.9', 'Colour: each tab has its own'], ['2.8', 'Half size only touches Shrink’s own window'], ['2.7', 'Short hover tips under the pointer'], ['2.6', 'Right-click a file to change its size'],
+const OLDER = [['2.10', 'Half size works again'], ['2.9', 'Colour: each tab has its own'], ['2.8', 'Half size only touches Shrink’s own window'], ['2.7', 'Short hover tips under the pointer'], ['2.6', 'Right-click a file to change its size'],
   ['2.5', 'Half size window'], ['2.4', 'Much faster reading of scanned PDFs on a Mac'], ['2.3', 'Show in Finder'], ['2.2', 'New look, in light and dark'], ['2.1', 'YouTube video and playlists'], ['2.0', 'Combine and edit PDF pages; photo formats']];
 const P = {
   small:    {label:'Smallest', dpi:96,  q:.55, edge:1600, pdfEdge:1200, mp3:128, hint:{pdf:'Smallest PDF. Fine for email and screens.', img:'Smallest photo, up to 1600 px.', vid:'Smallest MP3. Fine for speech.'}},
@@ -830,7 +830,8 @@ const P = {
 // v1.5: videos are always made 1080p (1920×1080 or smaller) H.264 MP4 — plays smoothly on tablets like the Fire
 // v2.7: short hover tips in a larger font under the pointer; every setting's description is about its own tab
 // v2.6: right-click a file to give it its own size or quality (it.ov holds one file's own choices)
-// v2.10: Settings rebuilt as five panes (General, Saving, Mac helper, Updates, Help); the helper test moved into it
+// v2.12: Settings rebuilt as five panes (General, Saving, Mac helper, Updates, Help); the helper test moved into it
+// v2.10: Half size works again (helper 1.7): helper 1.6's window script couldn't run, because it used an AppleScript word as a name
 // v2.9: colour — one hue per tab for the main action, drop area, selected tab and a wash at the top
 // v2.8: Half size only touches a browser window showing Shrink, and only while it is in front (helper 1.6)
 // v2.5: Half size resizes and holds this window through the helper (helper 1.5); it no longer opens a second window
