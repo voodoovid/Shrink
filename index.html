@@ -94,11 +94,11 @@ header h1{font-size:28px;flex:1}
 @media(max-width:600px){.yt input{flex-basis:100%}.yt button{flex:1 1 0;white-space:nowrap}}
 </style>
 <form class="yt" id="yt" novalidate hidden>
-  <h2>YouTube to MP3</h2>
-  <input id="ytU" type="url" inputmode="url" autocomplete="off" spellcheck="false" placeholder="Paste a YouTube link here" aria-label="YouTube link" title="Paste a YouTube video link, then press Make MP3">
+  <h2>YouTube</h2>
+  <input id="ytU" type="url" inputmode="url" autocomplete="off" spellcheck="false" placeholder="Paste a YouTube video or playlist link" aria-label="YouTube link" title="Paste a YouTube video link, then press Make MP3">
   <button class="save" type="submit" id="ytGo" title="Make an MP3 from this YouTube link, using the Quality setting below">Make MP3</button>
   <button class="ib" type="button" id="ytTest" title="Set up the YouTube helper on this Mac, or check that every part is working">YouTube test</button>
-  <p id="ytH" role="status">Paste a link, then press Make MP3. For videos that are yours or that you have permission to copy.</p>
+  <p id="ytH" role="status">Paste a video or playlist link, then press the button. For videos that are yours or that you have permission to copy.</p>
 </form>
 
 <style>
@@ -161,7 +161,22 @@ header h1{font-size:28px;flex:1}
   <div class="seg" id="segR" role="group" aria-label="Photo size"></div>
   <p class="hint" id="rhint"></p>
 </div>
-<div class="qual" data-tabs="pdf img vid yt">
+<div class="qual" data-tabs="yt">
+  <span>Get</span>
+  <div class="seg" id="segYG" role="group" aria-label="What to get"></div>
+  <p class="hint" id="yghint"></p>
+</div>
+<div class="qual" data-tabs="yt" id="ykRow">
+  <span>MP3 quality</span>
+  <div class="seg" id="segYK" role="group" aria-label="MP3 quality"></div>
+  <p class="hint" id="ykhint"></p>
+</div>
+<div class="qual" data-tabs="yt" id="yrRow">
+  <span>Video size</span>
+  <div class="seg" id="segYR" role="group" aria-label="Video size"></div>
+  <p class="hint" id="yrhint"></p>
+</div>
+<div class="qual" data-tabs="pdf img vid">
   <span>Quality</span>
   <div class="seg" id="seg" role="group" aria-label="Quality"></div>
   <p class="hint" id="qhint"></p>
@@ -297,7 +312,7 @@ footer{display:flex;justify-content:space-between;gap:12px;flex-wrap:wrap;paddin
       <h3>MP3 audio</h3>
       <p>Audio files always become MP3. For videos, set <b>Videos</b> to <b>MP3 audio</b> to keep just the sound. Song title, artist and artwork are kept when the file has them. Copy-protected files (such as old iTunes .m4p purchases) can't be converted.</p>
       <h3>YouTube to MP3</h3>
-      <p>Open the <b>YouTube</b> tab, paste a video link and press <b>Make MP3</b>. The MP3 appears in the list, with its title, channel and picture. The <b>Quality</b> switch sets the kbps. It works on a Mac that has the small Shrink helper, because a web page can't fetch from YouTube by itself. Press <b>YouTube test</b> to set it up or check it.</p>
+      <p>Open the <b>YouTube</b> tab, choose <b>MP3 audio</b> or <b>MP4 video</b>, paste a link and press the button. MP3s get the title, channel and picture; pick 128, 192 or 320 kbps. Videos come as MP4 at up to the size you pick. A playlist link adds every video in it (up to 200). It works on a Mac that has the small Shrink helper, because a web page can't fetch from YouTube by itself. Press <b>YouTube test</b> to set it up or check it.</p>
       <p>The helper runs only on your Mac, starts by itself and keeps itself up to date. YouTube's sound is about 128 to 160 kbps to begin with, so 320 makes a bigger file but not a better one. YouTube's terms don't allow downloading without permission, so use it for your own videos or ones you're allowed to copy.</p>
       <h3>Quality settings</h3>
       <div class="kv" id="kv"></div>
@@ -392,7 +407,7 @@ footer{display:flex;justify-content:space-between;gap:12px;flex-wrap:wrap;paddin
 <script src="https://cdnjs.cloudflare.com/ajax/libs/pdf-lib/1.17.1/pdf-lib.min.js"></script>
 <script>
 {
-const VERSION = '2.0';
+const VERSION = '2.1';
 const P = {
   small:    {label:'Smallest', dpi:96,  q:.55, edge:1600, pdfEdge:1200, mp3:128, hint:'Smallest files — fine for email and reading on screen.'},
   balanced: {label:'Balanced', dpi:144, q:.70, edge:2400, pdfEdge:1800, mp3:192, hint:'Good balance of size and sharpness.'},
@@ -400,6 +415,7 @@ const P = {
   hd:       {label:'1080p',    dpi:144, q:.80, edge:1920, pdfEdge:1920, mp3:192, hint:'Photos sized for 1080p screens (1920 px longest side).'}
 };
 // v1.5: videos are always made 1080p (1920×1080 or smaller) H.264 MP4 — plays smoothly on tablets like the Fire
+// v2.1: YouTube MP4 video downloads (360p–4K), playlists, MP3 quality choice (helper 1.2)
 // v2.0: PDF combine/reorder/turn/remove/split, PDF target size; photos to JPEG/WebP/PNG, resize, HEIC in any browser
 // v1.9: video size picker (Original/1080p/720p/480p/target MB), mute, trim, GIF
 // v1.8: tabs (PDF, Images, Video & audio, YouTube); a YouTube link waits for Make MP3; drop anywhere; recent history; choose a save folder
@@ -641,7 +657,7 @@ function nameIt(it) {
   const base = it.file.name.replace(/\.[^.]+$/, '');
   const ext = it.kept ? (it.file.name.match(/\.[^.]+$/) || [''])[0] : it.ext;
   // a new MP3 can't clash with the original's name, so it needs no ending
-  it.outName = base + (ext === '.mp3' && !/\.mp3$/i.test(it.file.name) ? '' : suffix) + ext;
+  it.outName = base + (it.yt || (ext === '.mp3' && !/\.mp3$/i.test(it.file.name)) ? '' : suffix) + ext;
   it.btn.title = 'Save as ' + it.outName;
 }
 $('seg').addEventListener('click', e => {
@@ -649,7 +665,7 @@ $('seg').addEventListener('click', e => {
   if (b.dataset.k === preset) return;
   preset = b.dataset.k; drawSeg();
   try { localStorage.setItem('shrink.preset', preset); } catch (e) {}
-  redo(it => !isVid(it.file) || vmode === 'mp3'); // 1080p video is the same at every quality, so it doesn't need redoing
+  redo(it => !it.yt && (!isVid(it.file) || vmode === 'mp3')); // video is the same at every quality, so it doesn't need redoing
 });
 // run finished (or in-progress) files again with the new settings
 function redo(which, retry) {
@@ -731,12 +747,12 @@ async function run() {
   while (queue.length) {
     const it = queue.shift(), p = P[preset];
     it.working = true; it.note = ''; it.must = false; it.vnote = '';
-    const toMp3 = it.yt || isAud(it.file) || (isVid(it.file) && vmode === 'mp3'), toGif = !toMp3 && isVid(it.file) && vmode === 'gif';
+    const toMp3 = (it.yt && it.ykind !== 'mp4') || (!it.yt && isAud(it.file)) || (isVid(it.file) && vmode === 'mp3'), toGif = !toMp3 && isVid(it.file) && vmode === 'gif';
     try {
-      const blob = it.yt ? await ytMp3(it, p) : toMp3 ? await makeMp3(it, p) : toGif ? await makeGif(it) : isVid(it.file) ? await shrinkVid(it) : isPdf(it.file) ? (ptarget === 'mb' && !it.made ? await pdfToTarget(it, p) : await doPdf(it, p)) : await shrinkImg(it, p);
+      const blob = it.yt ? await ytGet(it) : toMp3 ? await makeMp3(it, p) : toGif ? await makeGif(it) : isVid(it.file) ? await shrinkVid(it) : isPdf(it.file) ? (ptarget === 'mb' && !it.made ? await pdfToTarget(it, p) : await doPdf(it, p)) : await shrinkImg(it, p);
       it.working = false;
       if (it.again) { reset(it); queue.push(it); continue; } // settings changed mid-way
-      done(it, blob, toMp3 ? '.mp3' : toGif ? '.gif' : isVid(it.file) ? '.mp4' : isPdf(it.file) ? '.pdf' : IFMT[ifmt].ext);
+      done(it, blob, it.yt ? (it.ykind === 'mp4' ? '.mp4' : '.mp3') : toMp3 ? '.mp3' : toGif ? '.gif' : isVid(it.file) ? '.mp4' : isPdf(it.file) ? '.pdf' : IFMT[ifmt].ext);
     } catch (e) { it.working = false; if (it.again) { reset(it); queue.push(it); continue; } console.error(e); fail(it, e && e.shrinkMsg ? e.shrinkMsg : (toMp3 ? 'Couldn’t convert this file' : 'Couldn’t shrink this file') + (/password|encrypt/i.test(e && e.name + e.message) ? ' — it is password-protected' : '')); }
     finally { it.working = false; }
   }
@@ -1332,50 +1348,95 @@ async function ask(what, q) {
   let r; try { r = await api(what, q); } catch (e) { throw vErr(NOHELP); }
   return r.json();
 }
-function ytId(t) {
+function ytUrl(t) {
   t = String(t).trim();
   if (!/^https?:\/\//i.test(t)) t = 'https://' + t;
-  let u; try { u = new URL(t); } catch (e) { return null; }
+  let u; try { u = new URL(t); } catch (e) { return {}; }
   const h = u.hostname.toLowerCase().replace(/^(www|m|music)\./, '');
-  const id = h === 'youtu.be' ? u.pathname.split('/')[1]
-    : h === 'youtube.com' || h === 'youtube-nocookie.com' ? u.searchParams.get('v') || (u.pathname.match(/^\/(?:shorts|live|embed)\/([^/]+)/) || [])[1] : null;
-  return /^[\w-]{11}$/.test(id || '') ? id : null;
+  if (h !== 'youtu.be' && h !== 'youtube.com' && h !== 'youtube-nocookie.com') return {};
+  const id = h === 'youtu.be' ? u.pathname.split('/')[1] : u.searchParams.get('v') || (u.pathname.match(/^\/(?:shorts|live|embed)\/([^/]+)/) || [])[1];
+  const list = u.searchParams.get('list');
+  return {id: /^[\w-]{11}$/.test(id || '') ? id : null, list: /^[\w-]{10,64}$/.test(list || '') && !/^(RD|UL|LL|WL)/.test(list) ? list : null};
 }
+const ytId = t => { const r = ytUrl(t); return r.id || (r.list ? 'list' : null); };
 const ytSay = (msg, bad) => { $('ytH').textContent = msg; $('ytH').className = bad ? 'err' : ''; };
 const YT0 = $('ytH').textContent;
-function addLink(text) {
-  const id = ytId(text);
-  if (!id) { ytSay('That isn’t a link to a single YouTube video.', true); return false; }
-  if (!LOCAL) { openYt(); return false; }
-  const same = items.find(i => i.yt === id && !i.failed);
-  if (same) { ytSay('That video is already in the list.'); return true; }
-  ytSay(YT0);
-  const it = {yt: id, file: {name: 'youtu.be/' + id + '.youtube', size: 0, type: ''}, out: null};
+// what to get: MP3 at a bitrate, or the MP4 video at a height
+const YGET = {mp3: {label: 'MP3 audio', hint: 'Just the sound, with the title, channel and picture.'}, mp4: {label: 'MP4 video', hint: 'The whole video, H.264 MP4 where YouTube has it, so it plays everywhere.'}};
+const YKBPS = {128: {label: '128 kbps', hint: 'Smallest. Fine for speech and podcasts.'}, 192: {label: '192 kbps', hint: 'Good for music.'}, 320: {label: '320 kbps', hint: 'Biggest. YouTube’s sound is about 128–160 kbps to begin with, so it won’t sound better than 192.'}};
+const YRES = {2160: {label: '4K', hint: 'Up to 2160p. Very big files; may not be H.264.'}, 1080: {label: '1080p', hint: 'Up to 1080p.'}, 720: {label: '720p', hint: 'Up to 720p. Good for phones and tablets.'}, 480: {label: '480p', hint: 'Up to 480p.'}, 360: {label: '360p', hint: 'Up to 360p. Smallest.'}};
+let yget = 'mp3', ykbps = String(P[preset].mp3), yres = '1080';
+try { const a = localStorage.getItem('shrink.yget'), b = localStorage.getItem('shrink.ykbps'), c = localStorage.getItem('shrink.yres');
+  if (YGET[a]) yget = a; if (YKBPS[b]) ykbps = b; if (YRES[c]) yres = c; } catch (e) {}
+function drawYt() {
+  drawOpt('segYG', 'yghint', YGET, yget); drawOpt('segYK', 'ykhint', YKBPS, ykbps); drawOpt('segYR', 'yrhint', YRES, yres);
+  $('ykRow').style.display = yget === 'mp3' ? '' : 'none'; $('yrRow').style.display = yget === 'mp4' ? '' : 'none';
+  $('ytGo').textContent = yget === 'mp3' ? 'Make MP3' : 'Get video';
+  $('ytGo').title = yget === 'mp3' ? 'Make an MP3 from this link' : 'Download this video as MP4';
+}
+drawYt();
+for (const [id, set] of [['segYG', k => { yget = k; keep('shrink.yget', k); }], ['segYK', k => { ykbps = k; keep('shrink.ykbps', k); redo(it => it.yt && it.ykind === 'mp3'); }],
+                         ['segYR', k => { yres = k; keep('shrink.yres', k); }]])
+  $(id).addEventListener('click', e => { const b = e.target.closest('button'); if (b) { set(b.dataset.k); drawYt(); } });
+
+function addYt(id, title) {
+  const kind = yget, tag = kind === 'mp3' ? ykbps : yres;
+  const same = items.find(i => i.yt === id && i.ykind === kind && i.ytag === tag && !i.failed);
+  if (same) return false;
+  const it = {yt: id, ykind: kind, ytag: tag, file: {name: (title || 'youtu.be/' + id) + '.youtube', size: 0, type: ''}, out: null};
   const row = document.createElement('div');
   row.className = 'row';
   row.innerHTML = `<div class="nm"></div><div class="meta"></div><div class="act"><button class="save"></button></div><div class="bar"><i></i></div>`;
   it.row = row; it.meta = row.querySelector('.meta'); it.bar = row.querySelector('.bar i'); it.btn = row.querySelector('.save');
-  setName(it, 'youtu.be/' + id);
+  setName(it, title || 'youtu.be/' + id);
   it.btn.onclick = () => it.out ? save(it) : ytStop(it);
   list.prepend(row); items.push(it);
   reset(it); ytBtn(it);
   queue.push(it);
-  ask('job', {id, kbps: P[preset].mp3, fresh: 1}).catch(() => {}); // start fetching now, even if other files are ahead of it
+  if (kind === 'mp3') ask('job', {id, kbps: tag, fresh: 1}).catch(() => {}); // start fetching now, even if other files are ahead of it
+  return true;
+}
+async function addLink(text, choice) {
+  const {id, list: lid} = ytUrl(text);
+  if (!id && !lid) { ytSay('That isn’t a YouTube video or playlist link.', true); return false; }
+  if (!LOCAL) { openYt(); return false; }
+  if (id && lid && !choice) { askList(text); return false; } // a video inside a playlist: ask which
+  if (lid && choice !== 'one') {
+    ytSay('Reading the playlist…'); $('ytGo').disabled = true;
+    let r; try { r = await ask('playlist', {list: lid}); } catch (e) { r = {error: e.shrinkMsg || NOHELP}; }
+    $('ytGo').disabled = false;
+    if (r.error || !r.items || !r.items.length) { ytSay(r.error || 'That playlist is empty or private.', true); return false; }
+    let n = 0; for (const v of r.items) if (addYt(v.id, v.title)) n++;
+    ytSay(`Added ${n} video${n === 1 ? '' : 's'} from the playlist` + (r.items.length >= 200 ? ' (the first 200)' : '') + '.');
+  } else {
+    if (!addYt(id)) { ytSay('That video is already in the list.'); return true; }
+    ytSay(YT0);
+  }
   $('tools').style.display = 'flex';
   counts(); run();
   return true;
 }
+function askList(text) {
+  const h = $('ytH'); h.className = ''; h.textContent = 'This video is part of a playlist. ';
+  for (const [c, label] of [['one', 'Just this video'], ['all', 'The whole playlist']]) {
+    const b = document.createElement('button'); b.type = 'button'; b.className = 'lnk'; b.textContent = label;
+    b.onclick = async () => { if (await addLink(text, c)) $('ytU').value = ''; };
+    h.append(b, ' ');
+  }
+}
 function ytBtn(it) { it.btn.disabled = false; it.btn.textContent = 'Cancel'; it.btn.title = 'Stop getting this video'; }
 function ytStop(it) {
-  it.stop = true; ask('cancel', {id: it.yt, kbps: 192}).catch(() => {});
+  it.stop = true;
+  if (it.ykind === 'mp4') ask('vcancel', {id: it.yt, h: it.ytag}).catch(() => {}); else ask('cancel', {id: it.yt, kbps: 192}).catch(() => {});
   const i = queue.indexOf(it); if (i >= 0) { queue.splice(i, 1); fail(it, 'Cancelled'); }
 }
-async function ytMp3(it, p) {
-  const q = {id: it.yt, kbps: p.mp3};
+async function ytGet(it) {
+  const mp4 = it.ykind === 'mp4', q = mp4 ? {id: it.yt, h: it.ytag} : {id: it.yt, kbps: it.ytag};
   ytBtn(it); prog(it, 0, 'finding the video…');
+  let fresh = 1, height = 0;
   for (;;) {
     if (it.again) return null; // quality changed: this run is thrown away
-    const r = await ask('job', q);
+    const r = await ask(mp4 ? 'vjob' : 'job', mp4 ? {...q, fresh} : q); fresh = 0;
     if (it.stop) throw vErr('Cancelled');
     if (r.error) throw vErr(r.error);
     if (r.title && !it.titled) {
@@ -1384,19 +1445,21 @@ async function ytMp3(it, p) {
       it.file.name = t + '.youtube';
       setName(it, r.title);
     }
+    height = r.height || height;
     if (r.stage === 'done') break;
-    if (r.stage === 'download') prog(it, r.pct * .7, `downloading… ${Math.round(r.pct * 100)}%`);
+    if (r.stage === 'download') prog(it, mp4 ? r.pct : r.pct * .7, `downloading… ${Math.round(r.pct * 100)}%`);
     if (r.stage === 'mp3') prog(it, .7 + r.pct * .3, `making MP3… ${Math.round(r.pct * 100)}%`);
-    await new Promise(f => setTimeout(f, 300));
+    await new Promise(f => setTimeout(f, 400));
   }
-  let b; try { const r = await api('file', q); if (!r.ok) throw 0; b = await r.blob(); } catch (e) { throw vErr(NOHELP); }
-  it.note = ` · MP3, ${p.mp3} kbps`;
+  prog(it, 1, 'handing over…');
+  let b; try { const r = await api(mp4 ? 'vfile' : 'file', q); if (!r.ok) throw 0; b = await r.blob(); } catch (e) { throw vErr(NOHELP); }
+  it.note = mp4 ? ` · MP4${height ? ', ' + height + 'p' : ''}` : ` · MP3, ${it.ytag} kbps`;
   it.btn.textContent = 'Save';
-  return new Blob([b], {type: 'audio/mpeg'});
+  return new Blob([b], {type: mp4 ? 'video/mp4' : 'audio/mpeg'});
 }
-$('yt').onsubmit = e => { e.preventDefault(); if (addLink($('ytU').value)) $('ytU').value = ''; };
-// a pasted link only fills the box: nothing starts until Make MP3 is pressed
-$('ytU').addEventListener('input', () => ytSay(ytId($('ytU').value) ? 'Press Make MP3 to start.' : YT0));
+$('yt').onsubmit = async e => { e.preventDefault(); if (await addLink($('ytU').value)) $('ytU').value = ''; };
+// a pasted link only fills the box: nothing starts until the button is pressed
+$('ytU').addEventListener('input', () => ytSay(ytId($('ytU').value) ? 'Press ' + $('ytGo').textContent + ' to start.' : YT0));
 
 // the green/red YouTube test (or the setup steps, when the helper isn't here)
 const TESTS = [['hello', 'Shrink helper'], ['engine', 'YouTube engine'], ['mp3', 'MP3 maker'], ['youtube', 'YouTube connection'], ['full', 'Real video to MP3']];
@@ -1568,7 +1631,7 @@ $('clear').onclick = () => { if (busy) return; items.length = 0; list.innerHTML 
 window.addEventListener('drop', e => { const d = e.dataTransfer; if (!d || bdrag) return;
   if (d.files.length) return addFiles([...d.files], editing());
   const t = (d.getData('text/uri-list') || d.getData('text/plain') || '').split('\n')[0]; // a link dragged from the browser
-  if (t && ytId(t)) { setTab('yt'); $('ytU').value = t.trim(); ytSay('Press Make MP3 to start.'); $('ytGo').focus(); } });
+  if (t && ytId(t)) { setTab('yt'); $('ytU').value = t.trim(); ytSay('Press ' + $('ytGo').textContent + ' to start.'); $('ytGo').focus(); } });
 drop.onclick = () => pick.click();
 drop.onkeydown = e => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); pick.click(); } };
 const editing = () => tab === 'pdf' && ptool === 'edit';
