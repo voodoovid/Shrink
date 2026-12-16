@@ -3,11 +3,11 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
-<title>Shrink</title>
+<title>Shrink Studio</title>
 <meta name="description" content="Drag and drop PDFs, photos and videos to make them smaller, make scanned PDFs searchable, and turn M4A, video or a YouTube link into MP3. Runs on your computer; nothing is uploaded.">
 <meta name="theme-color" content="#f5f5f6">
 <meta name="apple-mobile-web-app-capable" content="yes">
-<meta name="apple-mobile-web-app-title" content="Shrink">
+<meta name="apple-mobile-web-app-title" content="Shrink Studio">
 <link rel="apple-touch-icon" href="apple-touch-icon.png">
 <link rel="icon" type="image/png" sizes="32x32" href="favicon-32.png">
 <link rel="manifest" href="manifest.json">
@@ -73,7 +73,7 @@ header{display:flex;align-items:center;gap:8px;height:52px;app-region:drag}
 header button{app-region:no-drag}
 .brand{display:flex;align-items:center;gap:10px;flex:none}
 .mark{width:26px;height:26px;border-radius:7px;background:var(--mint);display:grid;place-items:center;flex:none}
-header h1{font-size:16px;letter-spacing:-.02em}
+header h1{font-size:16px;letter-spacing:-.02em;white-space:nowrap}
 .tabs{flex:1;display:flex;justify-content:center;gap:4px;align-self:stretch}
 .tabs button{position:relative;padding:0 12px;border:0;background:transparent;color:var(--mut);font-weight:500;font-size:14px;display:inline-flex;align-items:center;justify-content:center;gap:7px;transition:color .12s}
 .tabs button::after{content:"";position:absolute;left:10px;right:10px;bottom:-1px;height:2px;border-radius:2px 2px 0 0;background:transparent;transition:background .12s}
@@ -432,7 +432,7 @@ label.qual{cursor:pointer}
 <header>
   <div class="brand">
     <div class="mark" aria-hidden="true"><svg width="16" height="16" viewBox="0 0 20 20"><path d="M3 3l4.5 4.5M7.5 3.5v4h-4M17 17l-4.5-4.5M12.5 16.5v-4h4" stroke="#0b0b0c" stroke-width="2.2" fill="none" stroke-linecap="round" stroke-linejoin="round"/></svg></div>
-    <h1>Shrink</h1>
+    <h1>Shrink Studio</h1>
   </div>
   <div class="tabs" id="tabs" role="tablist" aria-label="What to work on"></div>
   <button class="ib sq bare" id="winB" aria-label="Half-size window"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="4" width="18" height="16" rx="2.5"/><rect class="wi" x="3" y="4" width="10" height="9" rx="2.5"/></svg></button>
@@ -694,7 +694,7 @@ label.qual{cursor:pointer}
       <section id="pane-upd" role="tabpanel" aria-labelledby="sn-upd" hidden>
         <div class="hero">
           <span class="mark big" aria-hidden="true"><svg width="24" height="24" viewBox="0 0 20 20"><path d="M3 3l4.5 4.5M7.5 3.5v4h-4M17 17l-4.5-4.5M12.5 16.5v-4h4" stroke="#fff" stroke-width="2.2" fill="none" stroke-linecap="round" stroke-linejoin="round"/></svg></span>
-          <div class="ht"><b>Shrink <span id="ver2"></span></b><small id="updH" role="status">Updates itself when the list is empty.</small></div>
+          <div class="ht"><b>Shrink Studio <span id="ver2"></span></b><small id="updH" role="status">Updates itself when the list is empty.</small></div>
           <button class="save" id="updNow" title="Reloads Shrink. Clears the list." hidden>Update now</button>
           <button class="ib" id="updC" title="Checks Shrink and the helper">Check for updates</button>
         </div>
@@ -819,7 +819,7 @@ const VERSION = '2.12';
 // what changed in this version, in plain words: shown after an update and in Settings (version.json carries the same list for the "ready" notice)
 const NOTES = ['Settings rebuilt in five sections: General, Saving, Mac helper, Updates and Help', 'The helper test now lives in Settings › Mac helper', 'New in Settings: a Save automatically switch, Clear Recent, and Reset settings'];
 // earlier versions, one line each: shown in Settings › Updates
-const OLDER = [['2.10', 'Half size works again'], ['2.9', 'Colour: each tab has its own'], ['2.8', 'Half size only touches Shrink’s own window'], ['2.7', 'Short hover tips under the pointer'], ['2.6', 'Right-click a file to change its size'],
+const OLDER = [['2.11', 'Renamed Shrink Studio'], ['2.10', 'Half size works again'], ['2.9', 'Colour: each tab has its own'], ['2.8', 'Half size only touches Shrink’s own window'], ['2.7', 'Short hover tips under the pointer'], ['2.6', 'Right-click a file to change its size'],
   ['2.5', 'Half size window'], ['2.4', 'Much faster reading of scanned PDFs on a Mac'], ['2.3', 'Show in Finder'], ['2.2', 'New look, in light and dark'], ['2.1', 'YouTube video and playlists'], ['2.0', 'Combine and edit PDF pages; photo formats']];
 const P = {
   small:    {label:'Smallest', dpi:96,  q:.55, edge:1600, pdfEdge:1200, mp3:128, hint:{pdf:'Smallest PDF. Fine for email and screens.', img:'Smallest photo, up to 1600 px.', vid:'Smallest MP3. Fine for speech.'}},
@@ -831,6 +831,7 @@ const P = {
 // v2.7: short hover tips in a larger font under the pointer; every setting's description is about its own tab
 // v2.6: right-click a file to give it its own size or quality (it.ov holds one file's own choices)
 // v2.12: Settings rebuilt as five panes (General, Saving, Mac helper, Updates, Help); the helper test moved into it
+// v2.11: renamed Shrink Studio (title, header, app name); Half size on the online page offers the Mac version (127.0.0.1:8130)
 // v2.10: Half size works again (helper 1.7): helper 1.6's window script couldn't run, because it used an AppleScript word as a name
 // v2.9: colour — one hue per tab for the main action, drop area, selected tab and a wash at the top
 // v2.8: Half size only touches a browser window showing Shrink, and only while it is in front (helper 1.6)
@@ -975,7 +976,8 @@ function notice(title, sub, notes, go, onGo, later) {
   $('upd').classList.add('on');
 }
 const hideNotice = () => $('upd').classList.remove('on');
-$('updL').onclick = () => { snoozed = latest; hideNotice(); };
+const laterUpd = () => { snoozed = latest; hideNotice(); };
+$('updL').onclick = laterUpd;
 // answers 'new', 'same' or 'off' (couldn't reach the site)
 async function checkUpdate(force) {
   if (force !== true && Date.now() - lastCheck < 60000) return; lastCheck = Date.now();
@@ -2429,7 +2431,16 @@ async function setWin(k, quiet) {
   const [w, h] = half();
   const why = quiet ? await sizeWin(w, h, window.screenX, window.screenY) // on opening: lock the size where the window already is
     : await sizeWin(w, h, screen.availLeft || 0, screen.availTop || 0); // the button: top left of the screen
-  if (why) { win = 'full'; lock = null; keep('shrink.win', 'full'); drawWin(why); if (!quiet) notice('Shrink couldn’t resize the window', why, [], 'OK', hideNotice, false); return; }
+  if (why) {
+    win = 'full'; lock = null; keep('shrink.win', 'full'); drawWin(why);
+    if (quiet) return;
+    if (LOCAL) notice('Shrink couldn’t resize the window', why, [], 'OK', hideNotice, false);
+    else { // the online page can't reach the helper, but the Mac version it serves can resize: offer it (a plain link, so no permission prompt)
+      notice('Half size works in the Mac version', 'This is the online Shrink Studio, and a web page can’t resize its own window. Open the Mac version and press Half size there. If this Mac doesn’t have the Shrink helper yet, set it up first in Settings › Mac helper.', [], 'Open the Mac version', () => { location.href = 'http://127.0.0.1:8130/'; }, true);
+      $('updL').title = 'Close'; $('updL').onclick = () => { hideNotice(); $('updL').onclick = laterUpd; $('updL').title = 'Update later'; };
+    }
+    return;
+  }
   win = 'compact'; keep('shrink.win', 'compact'); drawWin();
   await new Promise(r => setTimeout(r, 350));
   lock = [outerWidth, outerHeight, w, h];
