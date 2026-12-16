@@ -4,12 +4,12 @@ It listens on 127.0.0.1 (this computer only, never the network), shows the same 
 page that is on the web, and does the one thing a web page can't: fetch the sound of a
 YouTube video. Installed by helper.sh into ~/ShrinkHelper.
 """
-import json, os, re, shutil, subprocess, sys, threading, time, urllib.request
+import base64, json, os, re, shutil, subprocess, sys, threading, time, urllib.request, uuid
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from pathlib import Path
 from urllib.parse import parse_qs, urlsplit
 
-HELPER_VERSION = '1.3'
+HELPER_VERSION = '1.4'
 PORT = 8130
 SITE = os.environ.get('SHRINK_SITE', 'https://voodoovid.github.io/Shrink/')
 APP = Path(os.environ.get('SHRINK_HOME', Path.home() / 'ShrinkHelper'))
@@ -266,6 +266,46 @@ def cancel(vid):
             if p: p.terminate()
 
 
+# ---------- reading text in pictures (OCR) with the Mac's own text recognition ----------
+# A scanned PDF page comes in as a picture; the lines of text come back with where they are on the page
+# (x, y, w, h as fractions of the page, measured from the bottom left, as macOS gives them).
+OCR_JXA = r"""
+ObjC.import('Foundation'); ObjC.import('CoreGraphics'); ObjC.import('Vision');
+function run(argv) {
+  var req = $.VNRecognizeTextRequest.alloc.init;
+  var handler = $.VNImageRequestHandler.alloc.initWithURLOptions($.NSURL.fileURLWithPath(argv[0]), $({}));
+  if (!handler.performRequestsError($.NSArray.arrayWithObject(req), $())) throw new Error('macOS could not read the picture');
+  var res = req.results, out = [];
+  for (var i = 0; i < res.count; i++) {
+    var o = res.objectAtIndex(i), c = o.topCandidates(1);
+    if (!c.count) continue;
+    var b = o.boundingBox;
+    out.push({t: ObjC.unwrap(c.objectAtIndex(0).string), c: c.objectAtIndex(0).confidence, x: b.origin.x, y: b.origin.y, w: b.size.width, h: b.size.height});
+  }
+  return JSON.stringify(out);
+}
+"""
+OCR_TEST = 'iVBORw0KGgoAAAANSUhEUgAAAggAAAB4AQAAAAC/OjcmAAADG0lEQVR42u2WMXIbNxSGP4AYEZ7RhCjZBUdQ6cKOkFQ5hs7gyoVtQR5PkiqjI+Qo0MRF0uUIy4wLlauMCsgD4rnYpWiSayeOqmSwxXKx2P3wv7f/e6ASHnhoGqERGqERGqERGqERGuG/ThCzPV/F3WdW8aEaur/XsH5QLCIiidM6FxEZzkl2j3H862a82JnVAIk//sFaabPmYRQSyRUAlf/1tyhTi+2N34zD6g4IdTZK+HzCNhflUEMxR2C399SXR2EV8Jp3d0/d6qUb7l6uULDy3DnFlYc/78LKi0X/tNohmOHnZ+S8fvuy0L27BdHw7OYFIfkZ17dImAGEX64povc1ikheiGTLaQrPFykoUWUuolTPoqIkKVVQIolXKJmVOerQDwB5NG8SKBagJ1eEJJQhjRWhFjuVh9txEHAAOjtQdE8oc4iQ58DjxYt5JGbXfXNAMGtAdRCBBdB7qKTvCssoKmsepwhkG6LgJx3l4MjB1xFOInQBeMUFmYA2ML7mPKEPEwTNX2RrSWeZFIJwFREVL+DYUw0MbNd74AzCAUEhkY1VI/B6MztL+y3EpzgVRRqtP07ODKDlozeH0u3ClGE1wAkdZIZ4E++HqbUCFYrFcANkuPA4vd+yNMCCHj/g1Y5Z74Zr+9EHMNPV3eUefKQnoioFhmK9RkHFcL35HtbeB7tDWH6+x+ptRedPdJhdaWMkMynpHByoOEg6l9jnT3b70KMhaCJHFbAYIA6LPgd6iNAdtDANvN/bNWzcUVMs823HK1MafqTSwSl0Arogm1YWN+x75kX9kj1rHRHo84gLcIk+8JQGiHvSBuOXcknFAj9sHP9MzPmUhnD5myV2GIhGwBHBUUEK5B4hjt6v0zsON2EiBiXfu/gI7rwLTwHe+t91sWFbhFuCB5egQqpjAZIhJg/rNwBvNYDLJrtJRzk42+bb5PtshDBMewxgLLb3Pk1oOEbtWn14xBO9iRrPkiU4DK4L+w0GDcziV+PuqKCCH+phOWe5DComjjiDY2Z0KbruZD9f7d9gIzRCIzRCIzRCIzRCIzTC/4HwASWcXDJXtg2LAAAAAElFTkSuQmCC'  # a small picture that says "Shrink reads text"
+
+
+def ocr(path):
+    r = subprocess.run(['/usr/bin/osascript', '-l', 'JavaScript', '-e', OCR_JXA, str(path)], capture_output=True, text=True, encoding='utf-8', errors='replace', timeout=120)
+    if r.returncode: raise RuntimeError(r.stderr.strip()[-300:] or 'The text reader stopped with an error')
+    num = lambda v: isinstance(v, (int, float)) and not isinstance(v, bool) and v == v
+    return [{k: l[k] for k in 'tcxywh'} for l in json.loads(r.stdout)
+            if isinstance(l, dict) and isinstance(l.get('t'), str) and all(num(l.get(k)) for k in 'cxywh')]
+
+
+def ocr_bytes(data, ext='.jpg'):
+    d = WORK / 'ocr'
+    d.mkdir(parents=True, exist_ok=True)
+    f = d / (uuid.uuid4().hex + ext)
+    try:
+        f.write_bytes(data)
+        return ocr(f)
+    finally: f.unlink(missing_ok=True)
+
+
 # ---------- the green/red test ----------
 def run(cmd, secs=90):
     r = subprocess.run(cmd, capture_output=True, text=True, encoding='utf-8', errors='replace', timeout=secs, env=env())
@@ -276,6 +316,11 @@ def run(cmd, secs=90):
 def test(name):
     with Busy():
         try:
+            if name == 'ocr':
+                lines = ocr_bytes(base64.b64decode(OCR_TEST), '.png')
+                said = ' '.join(l['t'] for l in lines)
+                good = 'shrink' in said.lower() and all(0 <= l['x'] <= 1 and 0 < l['w'] <= 1 and 0 < l['h'] <= 1 for l in lines)
+                return good, f'Read “{said}” from a test picture' if good else f'Read “{said}” instead of the test words'
             if name == 'engine':
                 d = run([str(deno()), '--version'], 60).split()[1]
                 return True, f'yt-dlp {run(ytdlp("--version"))} · Deno {d}'
@@ -414,12 +459,22 @@ def dir_info():
 
 def reveal(name):
     """Show a file Shrink saved in Finder: looked for in the chosen folder, then in Downloads."""
+    f = find_saved(name)
+    if not f: return {'error': 'Couldn’t find ' + clean_name(name) + '. It may have been moved or renamed.'}
+    subprocess.run(['open', '-R', str(f)], timeout=20)
+    return {'ok': True}
+
+
+def find_saved(name):
+    """A file Shrink saved earlier, by its plain name: in the chosen folder, or in Downloads."""
     name = clean_name(name)
     for d in (save_dir(), Path.home() / 'Downloads'):
-        if d and (d / name).is_file():
-            subprocess.run(['open', '-R', str(d / name)], timeout=20)
-            return {'ok': True}
-    return {'error': 'Couldn’t find ' + name + '. It may have been moved or renamed.'}
+        if d and (d / name).is_file(): return d / name
+    return None
+
+
+SAVED_KINDS = {'.pdf': 'application/pdf', '.jpg': 'image/jpeg', '.jpeg': 'image/jpeg', '.png': 'image/png', '.webp': 'image/webp', '.gif': 'image/gif',
+               '.mp3': 'audio/mpeg', '.m4a': 'audio/mp4', '.mp4': 'video/mp4', '.mov': 'video/quicktime'}
 
 
 def clean_name(name):
@@ -475,6 +530,17 @@ class H(BaseHTTPRequestHandler):
         if self.headers.get('X-Shrink') != '1': return self.send(403, {'error': 'Shrink only'})
         u = urlsplit(self.path)
         q = {k: x[0] for k, x in parse_qs(u.query).items()}
+        if u.path == '/api/ocr':  # a picture of a scanned page in, its lines of text out
+            try: n = int(self.headers.get('Content-Length', ''))
+            except ValueError: return self.send(411, {'error': 'No picture was sent'})
+            if not 0 < n <= 80 << 20:
+                self.close_connection = True
+                return self.send(413, {'error': 'That picture is too big'})
+            data = self.rfile.read(n)
+            try: return self.send(200, {'lines': ocr_bytes(data)})
+            except Exception as e:
+                print('ocr:', e, file=sys.stderr, flush=True)
+                return self.send(200, {'error': 'The Mac text reader didn’t work'})
         if u.path != '/api/save': return self.send(404, {'error': 'Not found'})
         d = save_dir()
         if not d: return self.send(400, {'error': 'Choose a folder first'})
@@ -518,6 +584,11 @@ class H(BaseHTTPRequestHandler):
         if what == 'refresh':  # Check for updates: fetch the newest page and helper now (a new helper restarts itself)
             refresh_web(True)
             return self.send(200, {'helper': HELPER_VERSION})
+        if what == 'saved':  # hand a saved file back to the page, so Recent items can be played or shown
+            f = find_saved(q.get('name', ''))
+            kind = f and SAVED_KINDS.get(f.suffix.lower())
+            if not kind: return self.send(404, {'error': 'Couldn’t find that file. It may have been moved or renamed.'})
+            return self.send_file(str(f), kind)
         if what == 'reveal': return self.send(200, reveal(q.get('name', '')))
         if what == 'pickdir':
             try: return self.send(200, pick_dir(q.get('reset') == '1'))
