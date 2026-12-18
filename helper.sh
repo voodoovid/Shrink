@@ -27,7 +27,7 @@ main() {
   ok "Installer tool"
   [ -x "$APP/venv/bin/python" ] || "$APP/bin/uv" venv -q --managed-python --python 3.13 "$APP/venv" </dev/null || bad "Python didn't install"
   ok "Python (private copy, only for the helper)"
-  "$APP/bin/uv" pip install -q --python "$APP/venv/bin/python" -U "yt-dlp[default]" deno imageio-ffmpeg </dev/null || bad "The YouTube and MP3 engines didn't install"
+  "$APP/bin/uv" pip install -q --python "$APP/venv/bin/python" -U "yt-dlp[default,curl-cffi]" deno imageio-ffmpeg </dev/null || bad "The YouTube and MP3 engines didn't install"
   date +%s > "$APP/engine-checked"
   ok "YouTube and MP3 engines"
   curl -fsSL "${SITE}helper.py" -o "$APP/helper.new" && mv "$APP/helper.new" "$APP/helper.py" || bad "The helper didn't download"

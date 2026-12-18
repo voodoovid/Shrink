@@ -84,6 +84,8 @@ header h1{font-size:16px;letter-spacing:-.02em;white-space:nowrap}
 .tabs button:focus-visible{outline-offset:-4px;border-radius:10px}
 .tabs svg{flex:none;opacity:.85}
 .tabs .sm{display:none}
+.tabs button{white-space:nowrap}
+@media(min-width:641px) and (max-width:1060px){.tabs{gap:0}.tabs button{padding:0 9px}.tabs .lg{display:none}.tabs .sm{display:inline}}
 #winB.on{color:var(--ink)}#winB.on .wi{fill:currentColor}
 @media(pointer:coarse),(max-width:640px){#winB{display:none}}
 .tabs b{min-width:18px;height:18px;padding:0 5px;border-radius:99px;background:var(--acc);color:var(--card);font-size:11px;line-height:18px;font-weight:600}
@@ -310,7 +312,7 @@ footer{display:flex;justify-content:space-between;gap:6px 12px;flex-wrap:wrap;pa
 }
 /* ---- colour: one hue per tab ---- */
 :root{--hue:#d9480f}
-:root[data-tab=img]{--hue:#2563eb}:root[data-tab=vid]{--hue:#7c3aed}:root[data-tab=yt]{--hue:#e11d48}
+:root[data-tab=img]{--hue:#2563eb}:root[data-tab=vid]{--hue:#7c3aed}:root[data-tab=yt]{--hue:#e11d48}:root[data-tab=web]{--hue:#0d9488}
 :root{--tab:var(--hue);--tab-ink:light-dark(color-mix(in srgb,var(--hue) 88%,#000),color-mix(in srgb,var(--hue) 58%,#fff));
   --tab-bg:light-dark(color-mix(in srgb,var(--hue) 7%,#fff),color-mix(in srgb,var(--hue) 15%,#141517));
   --tab-line:light-dark(color-mix(in srgb,var(--hue) 40%,#fff),color-mix(in srgb,var(--hue) 55%,#141517));
@@ -325,7 +327,7 @@ body{background-image:radial-gradient(1000px 360px at 50% -90px,light-dark(color
 .lnk{color:var(--tab-ink);text-decoration-color:var(--tab-line)}
 .mark{background:linear-gradient(135deg,#34d399,#059669);box-shadow:0 2px 6px rgba(5,150,105,.35)}
 .mark path{stroke:#fff}
-#tab-pdf{--th:#d9480f}#tab-img{--th:#2563eb}#tab-vid{--th:#7c3aed}#tab-yt{--th:#e11d48}
+#tab-pdf{--th:#d9480f}#tab-img{--th:#2563eb}#tab-vid{--th:#7c3aed}#tab-yt{--th:#e11d48}#tab-web{--th:#0d9488}
 .tabs svg{opacity:1;color:light-dark(var(--th),color-mix(in srgb,var(--th) 62%,#fff))}
 .tabs button[aria-selected=true]{color:var(--tab-ink)}
 .tabs button[aria-selected=true]::after{background:var(--tab);height:3px;border-radius:3px 3px 0 0}
@@ -498,6 +500,25 @@ label.qual{cursor:pointer}
     <span>Video size</span>
     <div class="seg" id="segYR" role="group" aria-label="Video size"></div>
     <p class="hint" id="yrhint"></p>
+  </div>
+</form>
+
+<form class="yt card" id="web" novalidate hidden>
+  <div class="ytm">
+  <div class="yth">
+    <h2>Social video</h2>
+    <button class="ib pill" type="button" id="webTest" title="Set up or test the helper"><i></i><span>Mac helper</span></button>
+  </div>
+  <div class="ytgo">
+    <input class="in" id="webU" type="url" inputmode="url" autocomplete="off" spellcheck="false" placeholder="Paste an Instagram, Facebook, TikTok, X or Vimeo link" aria-label="Social video link" title="Paste a link">
+    <button class="save" type="submit" id="webGo" title="Get the video">Get video</button>
+  </div>
+  <p class="hint" id="webH" role="status">Paste a link to a public post, then press the button. For videos that are yours or that you have permission to copy.</p>
+  </div>
+  <div class="qual" data-tabs="web">
+    <span>Get</span>
+    <div class="seg" id="segWG" role="group" aria-label="What to get"></div>
+    <p class="hint" id="wghint"></p>
   </div>
 </form>
 
@@ -757,6 +778,15 @@ label.qual{cursor:pointer}
             <b>Fair use</b><span>YouTube’s terms don’t allow downloading without permission. Use it for your own videos or ones you may copy.</span>
           </div>
         </details>
+        <details class="help" data-t="web" style="--th:#0d9488"><summary><i class="hd"></i>Social video</summary>
+          <div class="kv">
+            <b>How</b><span>Pick MP4 or MP3, paste a link to a post, press the button.</span>
+            <b>Sites</b><span>Instagram, Facebook, TikTok, X, Threads, Vimeo, Reddit, Pinterest, Bluesky and a few more.</span>
+            <b>Public only</b><span>Private posts, Stories behind a sign-in and friends-only videos can’t be fetched. Shrink never asks for your passwords.</span>
+            <b>Needs</b><span>The Mac helper, like YouTube. See Settings › Mac helper.</span>
+            <b>Fair use</b><span>Only download videos that are yours or that you have permission to copy.</span>
+          </div>
+        </details>
         <details class="help" data-t="q"><summary><i class="hd"></i>Quality</summary>
           <div class="kv" id="kv"></div>
         </details>
@@ -831,7 +861,7 @@ label.qual{cursor:pointer}
 <script src="https://cdnjs.cloudflare.com/ajax/libs/pdf-lib/1.17.1/pdf-lib.min.js"></script>
 <script>
 {
-const VERSION = '2.14';
+const VERSION = '2.15';
 // what changed in this version, in plain words: shown after an update and in Settings (version.json carries the same list for the "ready" notice)
 const NOTES = ['Show in Finder is greyed out until a file is saved, and says Save first'];
 // earlier versions, one line each: shown in Settings › Updates
@@ -948,7 +978,8 @@ const TABS = {
         icon: '<rect x="3" y="4" width="18" height="16" rx="2"/><circle cx="8.5" cy="9.5" r="1.5"/><path d="m21 16-5-5-9 9"/>'},
   vid: {label: 'Video & audio', short: 'Video', title: 'Drop videos or audio here', sub: 'Videos shrink, or become a GIF or MP3. Audio becomes MP3.', accept: 'video/*,.mov,.mp4,.m4v,' + AUD,
         icon: '<rect x="3" y="5" width="13" height="14" rx="2"/><path d="m16 10 5-3v10l-5-3"/>'},
-  yt:  {label: 'YouTube', icon: '<rect x="2.5" y="5" width="19" height="14" rx="4"/><path d="m10 9 5 3-5 3z"/>'}
+  yt:  {label: 'YouTube', icon: '<rect x="2.5" y="5" width="19" height="14" rx="4"/><path d="m10 9 5 3-5 3z"/>'},
+  web: {label: 'Social video', short: 'Social', icon: '<circle cx="12" cy="12" r="9"/><path d="M3 12h18M12 3a14 14 0 0 1 0 18M12 3a14 14 0 0 0 0 18"/>'}
 };
 let tab = 'pdf', ptool = 'shrink';
 try { const t = localStorage.getItem('shrink.tab'); if (TABS[t]) tab = t; } catch (e) {}
@@ -959,14 +990,14 @@ function setTab(k, focus) {
   try { localStorage.setItem('shrink.tab', k); } catch (e) {}
   for (const b of $('tabs').children) { const on = b.dataset.k === k; b.setAttribute('aria-selected', on); b.tabIndex = on ? 0 : -1; if (on && focus) b.focus(); }
   const t = TABS[k];
-  $('drop').hidden = k === 'yt'; $('yt').hidden = k !== 'yt';
+  $('drop').hidden = k === 'yt' || k === 'web'; $('yt').hidden = k !== 'yt'; $('web').hidden = k !== 'web';
   if (t.title) {
     $('dropT').textContent = t.title; $('dropS').textContent = t.sub;
     $('drop').title = 'Drop or click to choose';
     $('pick').accept = t.accept;
   }
   for (const r of document.querySelectorAll('[data-tabs]')) r.hidden = !r.dataset.tabs.split(' ').includes(k);
-  if (window.shrinkReady) { drawSeg(); if (k === 'vid') drawVid(); if (k === 'yt') drawYt(); showTools(); summary(); hMode = false; hSel.clear(); drawHist(); }
+  if (window.shrinkReady) { drawSeg(); if (k === 'vid') drawVid(); if (k === 'yt') drawYt(); if (k === 'web') drawWeb(); showTools(); summary(); hMode = false; hSel.clear(); drawHist(); }
   const ed = k === 'pdf' && ptool === 'edit';
   $('board').hidden = !ed || !bpages.length;
   if (ed) { $('dropT').textContent = 'Drop PDFs to combine or edit'; $('dropS').textContent = 'Their pages appear below. Reorder, turn, remove, then make one PDF or split it.'; }
@@ -1182,10 +1213,10 @@ const isImg = f => /^image\//.test(f.type) || /\.(jpe?g|png|webp|heic)$/i.test(f
 const isAud = f => /^audio\//.test(f.type) || /\.(m4a|m4b|m4p|aac|wav|aiff?|flac|ogg|oga|opus|mp3)$/i.test(f.name);
 const isVid = f => !isAud(f) && (/^video\//.test(f.type) || /\.(mov|mp4|m4v|avi|mkv|webm)$/i.test(f.name));
 
-const size = it => it.yt ? 'YouTube' : fmt(it.file.size);
-const kindOf = it => it.yt ? 'yt' : isPdf(it.file) ? 'pdf' : isImg(it.file) ? 'img' : isVid(it.file) || isAud(it.file) ? 'vid' : it.kind; // a file Shrink can't use stays on the tab it was dropped on
+const size = it => it.web ? it.site : it.yt ? 'YouTube' : fmt(it.file.size);
+const kindOf = it => it.web ? 'web' : it.yt ? 'yt' : isPdf(it.file) ? 'pdf' : isImg(it.file) ? 'img' : isVid(it.file) || isAud(it.file) ? 'vid' : it.kind; // a file Shrink can't use stays on the tab it was dropped on
 const mine = () => items.filter(it => kindOf(it) === tab); // the files that belong to the open tab
-const TAG = it => it.yt ? 'YouTube' : isPdf(it.file) ? 'PDF' : isImg(it.file) ? 'Photo' : isAud(it.file) ? 'Audio' : isVid(it.file) ? 'Video' : 'File';
+const TAG = it => it.web ? 'Social' : it.yt ? 'YouTube' : isPdf(it.file) ? 'PDF' : isImg(it.file) ? 'Photo' : isAud(it.file) ? 'Audio' : isVid(it.file) ? 'Video' : 'File';
 function setName(it, text) {
   const nm = it.row.querySelector('.nm');
   nm.innerHTML = `<span class="tag">${TAG(it)}</span>`; nm.append(text); nm.title = text;
@@ -1855,7 +1886,7 @@ function done(it, blob, ext) {
   it.bar.style.width = '100%'; it.ext = ext;
   if (it.yt) {
     it.out = blob;
-    it.meta.innerHTML = `YouTube → <b>${fmt(blob.size)}</b>` + esc(it.note);
+    it.meta.innerHTML = `${esc(it.web ? it.site : 'YouTube')} → <b>${fmt(blob.size)}</b>` + esc(it.note);
   } else if (it.must) { // converted or made searchable: always hand over the new file, even if it isn't smaller
     it.out = blob;
     const pct = Math.round((1 - blob.size / it.file.size) * 100);
@@ -1911,7 +1942,7 @@ function drawYt() {
   $('ytGo').title = yget === 'mp3' ? 'Make the MP3' : 'Get the video';
 }
 drawYt();
-for (const [id, set] of [['segYG', k => { yget = k; keep('shrink.yget', k); }], ['segYK', k => { ykbps = k; keep('shrink.ykbps', k); redo(it => it.yt && it.ykind === 'mp3'); }],
+for (const [id, set] of [['segYG', k => { yget = k; keep('shrink.yget', k); }], ['segYK', k => { ykbps = k; keep('shrink.ykbps', k); redo(it => it.yt && !it.web && it.ykind === 'mp3'); }],
                          ['segYR', k => { yres = k; keep('shrink.yres', k); }]])
   $(id).addEventListener('click', e => { const b = e.target.closest('button'); if (b) { set(b.dataset.k); drawYt(); } });
 
@@ -1963,10 +1994,11 @@ function askList(text) {
 function ytBtn(it) { it.btn.disabled = false; it.btn.textContent = 'Cancel'; it.btn.title = 'Stop'; }
 function ytStop(it) {
   it.stop = true;
-  if (it.ykind === 'mp4') ask('vcancel', {id: it.yt, h: it.ytag}).catch(() => {}); else ask('cancel', {id: it.yt, kbps: it.ytag}).catch(() => {});
+  if (it.web) ask('wcancel', {u: it.yt, k: it.ykind}).catch(() => {}); else if (it.ykind === 'mp4') ask('vcancel', {id: it.yt, h: it.ytag}).catch(() => {}); else ask('cancel', {id: it.yt, kbps: it.ytag}).catch(() => {});
   const i = queue.indexOf(it); if (i >= 0) { queue.splice(i, 1); fail(it, 'Cancelled'); }
 }
 async function ytGet(it) {
+  if (it.web) return webGet(it);
   const mp4 = it.ykind === 'mp4', q = mp4 ? {id: it.yt, h: it.ytag} : {id: it.yt, kbps: it.ytag};
   ytBtn(it); prog(it, 0, 'finding the video…');
   let fresh = 1, height = 0;
@@ -1996,6 +2028,90 @@ async function ytGet(it) {
 $('yt').onsubmit = async e => { e.preventDefault(); if (await addLink($('ytU').value)) $('ytU').value = ''; };
 // a pasted link only fills the box: nothing starts until the button is pressed
 $('ytU').addEventListener('input', () => ytSay(ytId($('ytU').value) ? 'Press ' + $('ytGo').textContent + ' to start.' : YT0));
+
+// ---------- Social video: public posts from Instagram, Facebook, TikTok and similar sites, via the Mac helper ----------
+// the helper keeps its own copy of this list and refuses any other site
+const SITES = {'instagram.com': 'Instagram', 'facebook.com': 'Facebook', 'fb.watch': 'Facebook', 'fb.com': 'Facebook',
+  'tiktok.com': 'TikTok', 'x.com': 'X', 'twitter.com': 'X', 'threads.net': 'Threads', 'threads.com': 'Threads',
+  'vimeo.com': 'Vimeo', 'reddit.com': 'Reddit', 'redd.it': 'Reddit', 'dailymotion.com': 'Dailymotion', 'dai.ly': 'Dailymotion',
+  'twitch.tv': 'Twitch', 'pinterest.com': 'Pinterest', 'pin.it': 'Pinterest', 'bsky.app': 'Bluesky', 'linkedin.com': 'LinkedIn',
+  'snapchat.com': 'Snapchat', 'tumblr.com': 'Tumblr', 'soundcloud.com': 'SoundCloud', 'bilibili.com': 'Bilibili'};
+function webUrl(t) {
+  t = String(t).trim();
+  if (!/^https?:\/\//i.test(t)) t = 'https://' + t;
+  let u; try { u = new URL(t); } catch (e) { return null; }
+  if (u.username || u.password || u.port) return null;
+  const h = u.hostname.toLowerCase().replace(/\.$/, '');
+  const d = Object.keys(SITES).find(d => h === d || h.endsWith('.' + d));
+  if (!d) return null;
+  for (const k of [...u.searchParams.keys()]) if (/^(utm_|igsh|igshid|fbclid|si$|mibextid|_r$|_t$|is_from_webapp|sender_device|ref)/.test(k)) u.searchParams.delete(k); // sharing trackers
+  u.hash = '';
+  return {url: u.href, site: SITES[d]};
+}
+const webSite = t => (webUrl(t) || {}).site;
+const webSay = (msg, bad) => { $('webH').textContent = msg; $('webH').className = bad ? 'hint err' : 'hint'; };
+const WEB0 = $('webH').textContent;
+const WGET = {mp4: {label: 'MP4 video', hint: 'The whole video, up to 1080p.'}, mp3: {label: 'MP3 audio', hint: 'Sound only, 192 kbps.'}};
+let wget = 'mp4';
+try { const a = localStorage.getItem('shrink.wget'); if (WGET[a]) wget = a; } catch (e) {}
+function drawWeb() {
+  drawOpt('segWG', 'wghint', WGET, wget);
+  $('webGo').textContent = wget === 'mp3' ? 'Make MP3' : 'Get video';
+  $('webGo').title = wget === 'mp3' ? 'Make the MP3' : 'Get the video';
+}
+drawWeb();
+$('segWG').addEventListener('click', e => { const b = e.target.closest('button'); if (b) { wget = b.dataset.k; keep('shrink.wget', wget); drawWeb(); } });
+$('webTest').onclick = () => openYt();
+function addWeb(text) {
+  const w = webUrl(text);
+  if (!w) { webSay('Shrink can’t fetch from that site. Try Instagram, Facebook, TikTok, X, Threads, Vimeo or Reddit.', true); return false; }
+  if (!LOCAL) { openYt(); return false; }
+  if (items.find(i => i.web && i.yt === w.url && i.ykind === wget && !i.failed)) { webSay('That post is already in the list.'); return true; }
+  const name = w.site + ' video';
+  const it = {yt: w.url, web: true, site: w.site, ykind: wget, ytag: wget, file: {name: name + '.social', size: 0, type: ''}, out: null};
+  const row = document.createElement('div');
+  row.className = 'row';
+  row.innerHTML = `<div class="nm"></div><div class="meta"></div><div class="act"><button class="save"></button></div><div class="bar"><i></i></div>`;
+  it.row = row; it.meta = row.querySelector('.meta'); it.bar = row.querySelector('.bar i'); it.btn = row.querySelector('.save');
+  setName(it, name);
+  it.btn.onclick = () => it.out ? save(it) : ytStop(it);
+  list.prepend(row); items.push(it); row.hidden = tab !== 'web';
+  reset(it); ytBtn(it);
+  queue.push(it);
+  webSay(WEB0);
+  showTools(); summary(); counts(); run();
+  return true;
+}
+async function webGet(it) {
+  const mp3 = it.ykind === 'mp3', q = {u: it.yt, k: it.ykind};
+  ytBtn(it); prog(it, 0, 'finding the video…');
+  let fresh = 1, height = 0;
+  for (;;) {
+    if (it.again) return null;
+    const r = await ask('wjob', {...q, fresh}); fresh = 0;
+    if (it.stop) throw vErr('Cancelled');
+    if (r.error) throw vErr(/YouTube video link/.test(r.error) ? 'The Shrink helper is updating itself. Try again in a minute.' : r.error); // helper older than 1.8
+    if (r.title && !it.titled) {
+      it.titled = true;
+      const t = r.title.replace(/[\/\\:]+/g, '-').replace(/[\x00-\x1f]/g, '').replace(/^\.+/, '').trim().slice(0, 150) || it.site + ' video';
+      it.file.name = t + '.social';
+      setName(it, r.title);
+    }
+    height = r.height || height;
+    if (r.stage === 'done') break;
+    if (r.stage === 'download') prog(it, r.pct * .9, `downloading… ${Math.round(r.pct * 100)}%`);
+    if (r.stage === 'convert') prog(it, .92, mp3 ? 'making MP3…' : 'putting it together…');
+    await new Promise(f => setTimeout(f, 400));
+  }
+  prog(it, 1, 'handing over…');
+  let b; try { const r = await api('wfile', q); if (!r.ok) throw 0; b = await r.blob(); } catch (e) { throw vErr(NOHELP); }
+  it.note = mp3 ? ' · MP3, 192 kbps' : ` · MP4${height ? ', ' + height + 'p' : ''}`;
+  it.btn.textContent = 'Save';
+  return new Blob([b], {type: mp3 ? 'audio/mpeg' : 'video/mp4'});
+}
+$('web').onsubmit = e => { e.preventDefault(); if (addWeb($('webU').value)) $('webU').value = ''; };
+$('webU').addEventListener('input', () => { const v = $('webU').value.trim();
+  webSay(!v ? WEB0 : webSite(v) ? 'Press ' + $('webGo').textContent + ' to start.' : ytId(v) ? 'That’s a YouTube link. Use the YouTube tab.' : WEB0); });
 
 // the green/red helper test, in Settings › Mac helper (or the setup steps, when the helper isn't here)
 const TESTS = [['hello', 'Shrink helper'], ['engine', 'YouTube engine'], ['mp3', 'MP3 maker'], ['youtube', 'YouTube connection'], ['full', 'Real video to MP3'], ['ocr', 'Mac text reader (for scanned PDFs)']];
@@ -2118,7 +2234,7 @@ const when = t => { const d = (Date.now() - t) / 60000;
   return d < 1 ? 'just now' : d < 60 ? Math.round(d) + ' min ago' : d < 1440 ? Math.round(d / 60) + ' h ago' : new Date(t).toLocaleDateString(); };
 const hSave = h => { try { localStorage.setItem(HKEY, JSON.stringify(h)); } catch (e) {} };
 const hKey = r => r.t + '|' + r.n;
-const hTab = r => ({PDF: 'pdf', Photo: 'img', YouTube: 'yt'})[r.k] || 'vid';
+const hTab = r => ({PDF: 'pdf', Photo: 'img', YouTube: 'yt', Social: 'web'})[r.k] || 'vid';
 const hMine = () => hLoad().filter(r => hTab(r) === tab); // each tab has its own Recent list
 const hSel = new Set(); // ticked items, while Select is on
 let hMode = false, hSure = 0;
@@ -2331,7 +2447,8 @@ $('clear').onclick = () => { // clears this tab's list; a file that is being wor
 window.addEventListener('drop', e => { const d = e.dataTransfer; if (!d || bdrag) return;
   if (d.files.length) return addFiles([...d.files], editing());
   const t = (d.getData('text/uri-list') || d.getData('text/plain') || '').split('\n')[0]; // a link dragged from the browser
-  if (t && ytId(t)) { setTab('yt'); $('ytU').value = t.trim(); ytSay('Press ' + $('ytGo').textContent + ' to start.'); $('ytGo').focus(); } });
+  if (t && ytId(t)) { setTab('yt'); $('ytU').value = t.trim(); ytSay('Press ' + $('ytGo').textContent + ' to start.'); $('ytGo').focus(); }
+  else if (t && webSite(t)) { setTab('web'); $('webU').value = t.trim(); webSay('Press ' + $('webGo').textContent + ' to start.'); $('webGo').focus(); } });
 drop.onclick = () => pick.click();
 drop.onkeydown = e => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); pick.click(); } };
 const editing = () => tab === 'pdf' && ptool === 'edit';
@@ -2502,11 +2619,11 @@ drawWin();
 
 // the Mac helper: is it here, and which version (shown on the YouTube tab and in Settings)
 async function helperState(note) {
-  const set = (cls, pill, title, v, line) => { $('ytTest').className = 'ib pill ' + cls; $('ytTest').querySelector('span').textContent = pill;
+  const set = (cls, pill, title, v, line) => { for (const b of [$('ytTest'), $('webTest')]) { b.className = 'ib pill ' + cls; b.querySelector('span').textContent = pill; }
     $('helpS').className = 'hero ' + cls; $('sn-helper').querySelector('.dot').className = 'dot ' + cls;
     $('helpT').textContent = title; $('helpV').textContent = $('helpV2').textContent = v; $('helpH').textContent = line; $('helpU').hidden = !v; };
   $('ytLive').hidden = $('ytRun').hidden = !LOCAL; $('ytSet').hidden = LOCAL;
-  if (!LOCAL) return set('', 'Set up helper', 'Not on this page', '', 'A small program for your Mac. Only YouTube needs it.');
+  if (!LOCAL) return set('', 'Set up helper', 'Not on this page', '', 'A small program for your Mac. Only YouTube and Social video need it.');
   try { const r = await ask('hello'); if (!r.helper) throw 0; set('ok', 'Helper ready', 'Running', r.helper, 'On this Mac.' + (typeof note === 'string' ? note : ' Keeps itself up to date.')); }
   catch (e) { set('no', 'Helper not answering', 'Not answering', '', 'Press Run test to see what’s wrong.'); }
 }

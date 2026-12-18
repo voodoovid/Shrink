@@ -1,15 +1,15 @@
-"""Shrink helper: runs on this Mac only and gives Shrink its "YouTube to MP3" row.
+"""Shrink helper: runs on this Mac only and gives Shrink its YouTube and Social video tabs.
 
 It listens on 127.0.0.1 (this computer only, never the network), shows the same Shrink
 page that is on the web, and does the one thing a web page can't: fetch the sound of a
 YouTube video. Installed by helper.sh into ~/ShrinkHelper.
 """
-import base64, json, os, re, shutil, subprocess, sys, threading, time, urllib.request, uuid
+import base64, hashlib, importlib, importlib.util, json, os, re, shutil, subprocess, sys, threading, time, urllib.request, uuid
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from pathlib import Path
 from urllib.parse import parse_qs, urlsplit
 
-HELPER_VERSION = '1.7'
+HELPER_VERSION = '1.8'
 PORT = 8130
 SITE = os.environ.get('SHRINK_SITE', 'https://voodoovid.github.io/Shrink/')
 APP = Path(os.environ.get('SHRINK_HOME', Path.home() / 'ShrinkHelper'))
@@ -27,6 +27,7 @@ lock = threading.RLock()
 videos = {}     # id -> what we know about a video: stage, pct, title, error...
 mp3s = {}       # (id, kbps) -> {'pct', 'error', 'file'}
 mp4s = {}       # (id, height) -> {'stage', 'pct', 'title', 'error', 'file', 'at'}
+webs = {}      # key -> one Social video link: {'url', 'kind', 'stage', 'pct', 'title', 'error', 'file', 'at'}
 running = {}    # id -> the program working on it, so it can be cancelled
 busy = 0        # how many jobs or tests are under way (no restarts meanwhile)
 
@@ -68,7 +69,7 @@ def plain(err):
     """Turn the engine's error into something readable."""
     e = err.lower()
     for words, msg in [
-        (('not a bot', 'confirm you'), 'YouTube is asking for a sign-in check right now. Try again later'),
+        (('not a bot', 'confirm you’re', "confirm you're"), 'YouTube is asking for a sign-in check right now. Try again later'),
         (('confirm your age', 'age-restricted', 'inappropriate for some'), 'This video is age-restricted, so it can’t be fetched'),
         (('members-only', 'join this channel'), 'This video is for channel members only'),
         (('private video',), 'This video is private'),
@@ -76,7 +77,7 @@ def plain(err):
         (('not available in your country', 'in your country'), 'This video isn’t available in your country'),
         (('drm',), 'This video is copy-protected'),
         (('video unavailable', 'has been removed', 'not available', 'incomplete youtube id'), 'This video isn’t available'),
-        (('resolve host', 'failed to resolve', 'timed out', 'urlopen error', 'network is', 'unable to connect', 'proxy'), 'Couldn’t reach YouTube. Check the internet connection'),
+        (('resolve host', 'failed to resolve', 'timed out', 'urlopen error', 'network is', 'unable to connect', 'proxy', 'tunnel failed', 'could not resolve', 'connection refused'), 'Couldn’t reach YouTube. Check the internet connection'),
         (('403', 'signature', 'nsig', 'challenge', 'requested format'), 'YouTube changed something. Open the YouTube test and press Update engine'),
     ]:
         if any(w in e for w in words): return msg
@@ -266,6 +267,121 @@ def cancel(vid):
             if p: p.terminate()
 
 
+# ---------- Social video: public posts on Instagram, Facebook, TikTok and similar sites ----------
+# Only these sites, so the helper never fetches anything else (such as addresses on the home network).
+SITES = {'instagram.com': 'Instagram', 'facebook.com': 'Facebook', 'fb.watch': 'Facebook', 'fb.com': 'Facebook',
+         'tiktok.com': 'TikTok', 'x.com': 'X', 'twitter.com': 'X', 'threads.net': 'Threads', 'threads.com': 'Threads',
+         'vimeo.com': 'Vimeo', 'reddit.com': 'Reddit', 'redd.it': 'Reddit', 'dailymotion.com': 'Dailymotion', 'dai.ly': 'Dailymotion',
+         'twitch.tv': 'Twitch', 'pinterest.com': 'Pinterest', 'pin.it': 'Pinterest', 'bsky.app': 'Bluesky', 'linkedin.com': 'LinkedIn',
+         'snapchat.com': 'Snapchat', 'tumblr.com': 'Tumblr', 'soundcloud.com': 'SoundCloud', 'bilibili.com': 'Bilibili'}
+WEB_KINDS = {'mp4', 'mp3'}
+
+
+def site_of(url):
+    """The site's name if this is an https link to one of SITES, else ''."""
+    try: u = urlsplit(url)
+    except ValueError: return ''
+    if u.scheme not in ('http', 'https') or u.username or u.password or u.port not in (None, 80, 443) or len(url) > 2000: return ''
+    h = (u.hostname or '').lower().rstrip('.')
+    for d, name in SITES.items():
+        if h == d or h.endswith('.' + d): return name
+    return ''
+
+
+def web_plain(err, site):
+    err = re.sub(r'(?is);?\s*please report this issue.*', '', err)  # the engine's "report a bug" footer says "confirm you are on the latest version"
+    e = err.lower()
+    if any(w in e for w in ('resolve host', 'failed to resolve', 'timed out', 'tunnel failed', 'proxy', 'unable to connect', 'connection refused', 'network is')):
+        return f'Couldn’t reach {site}. Check the internet connection'
+    for words, msg in [
+        (('login', 'log in', 'sign in', 'cookies', 'authentication', 'not logged', 'requires account', 'private', 'restricted'),
+         f'{site} wants a sign-in for this post, so Shrink can’t fetch it. Only public posts work'),
+        (('rate-limit', 'rate limit', 'too many requests', '429'), f'{site} is limiting downloads right now. Try again in a while'),
+        (('no video', 'no media', 'there is no video', 'unsupported url', 'no formats'), 'Couldn’t find a video in this post'),
+        (('blocked', 'ip address', 'geo'), f'{site} isn’t letting this Mac fetch that post'),
+    ]:
+        if any(w in e for w in words): return msg
+    return plain(err).replace('YouTube', site).replace('Couldn’t get this video', 'Couldn’t get this post')
+
+
+def fetch_web(key, m):
+    d = WORK / ('w' + key)
+    shutil.rmtree(d, ignore_errors=True)
+    d.mkdir(parents=True)
+    if m['kind'] == 'mp3':
+        how = ['-f', 'ba/b', '-x', '--audio-format', 'mp3', '--audio-quality', '192K']
+    else:  # H.264 + AAC first, so it plays everywhere; up to 1080p
+        how = ['-f', 'bv*+ba/b', '-S', 'res:1080,vcodec:h264,acodec:aac,ext:mp4:m4a', '--merge-output-format', 'mp4']
+    cmd = ytdlp('--progress', '--newline', '--no-simulate', *how, '--playlist-items', '1', '--no-mtime', '--retries', '5',
+                '--match-filters', '!is_live', '--restrict-filenames',
+                '--progress-template', 'download:PCT %(progress.downloaded_bytes)s %(progress.total_bytes)s %(progress.total_bytes_estimate)s %(info.format_id)s',
+                '--print', 'before_dl:META %(.{title,description,uploader,height})j', '-o', str(d / 'media.%(ext)s'), '--', m['url'])
+    with open(d / 'err.txt', 'w+', encoding='utf-8') as ef:
+        p = subprocess.Popen(cmd, stdout=subprocess.PIPE, stderr=ef, text=True, encoding='utf-8', errors='replace', env=env())
+        running['w' + key] = p
+        out, parts, last = '', 0, -1
+        for line in p.stdout:
+            if line.startswith('META '):
+                meta = json.loads(line[5:])
+                t = meta.get('title') or ''
+                if not t or re.fullmatch(r'(Video|Post) by .*|[\w.-]+', t):  # Instagram and TikTok titles are often just the account: use the caption
+                    t = (meta.get('description') or '').strip().split('\n')[0][:80] or t
+                m.update(title=t or m['site'] + ' video', height=meta.get('height') or 0, stage='download')
+            elif line.startswith('PCT '):
+                x = line.split()
+                n = [float(v) if v.replace('.', '', 1).isdigit() else 0 for v in x[1:4]]
+                total = n[1] or n[2]
+                if total:
+                    f = min(1, n[0] / total)
+                    if f < last - .5: parts += 1  # picture then sound: two downloads in a row
+                    last = f
+                    m['pct'] = min(.99, (parts + f) / 2) if '+' in (x[4] if len(x) > 4 else '') else min(.99, f)
+            else:
+                out += line
+                if '[ExtractAudio]' in line or '[Merger]' in line: m['stage'] = 'convert'
+        p.wait()
+        running.pop('w' + key, None)
+        ef.seek(0)
+        err = ef.read()
+    if m.get('cancel'): raise RuntimeError('Cancelled')
+    f = d / ('media.' + m['kind'])
+    if p.returncode or not f.exists():
+        print('web', m['url'], err, out, file=sys.stderr, flush=True)
+        raise RuntimeError(web_plain(err or out, m['site']))
+    m.update(file=str(f), stage='done', pct=1)
+
+
+def work_web(key, m):
+    with Busy():
+        try: fetch_web(key, m)
+        except Exception as e: m['error'] = str(e) or 'Couldn’t get this post'
+
+
+def web_key(url, kind):
+    return hashlib.sha256(f'{kind} {url}'.encode()).hexdigest()[:20]
+
+
+def wjob(url, kind, fresh):
+    key = web_key(url, kind)
+    with lock:
+        m = webs.get(key)
+        if m and fresh and m.get('error'): m = None
+        if not m:
+            m = webs[key] = {'url': url, 'kind': kind, 'site': site_of(url), 'stage': 'look', 'pct': 0, 'at': time.time()}
+            threading.Thread(target=work_web, args=(key, m), daemon=True).start()
+        m['at'] = time.time()
+        return {'stage': m['stage'], 'pct': m['pct'], 'title': m.get('title', ''), 'height': m.get('height', 0), 'site': m['site'], 'error': m.get('error')}
+
+
+def wcancel(url, kind):
+    key = web_key(url, kind)
+    with lock:
+        m, p = webs.get(key), running.get('w' + key)
+        if m and not m.get('file'):
+            m['cancel'], m['error'] = True, 'Cancelled'
+            if p: p.terminate()
+
+
 # ---------- reading text in pictures (OCR) with the Mac's own text recognition ----------
 # A scanned PDF page comes in as a picture; the lines of text come back with where they are on the page
 # (x, y, w, h as fractions of the page, measured from the bottom left, as macOS gives them).
@@ -441,7 +557,7 @@ def test(name):
 # ---------- keeping everything up to date ----------
 def update_engine():
     with Busy():
-        run([str(BIN / 'uv'), 'pip', 'install', '-q', '--python', sys.executable, '-U', 'yt-dlp[default]', 'deno', 'imageio-ffmpeg'], 600)
+        run([str(BIN / 'uv'), 'pip', 'install', '-q', '--python', sys.executable, '-U', 'yt-dlp[default,curl-cffi]', 'deno', 'imageio-ffmpeg'], 600)
         link_ffmpeg()
         (APP / 'engine-checked').write_text(str(time.time()))
         return run(ytdlp('--version'))
@@ -502,8 +618,13 @@ def caretaker():
                 if time.time() - m['at'] > 86400 and f'{k[0]}:{k[1]}' not in running:
                     with lock: mp4s.pop(k, None)
                     if k[0] not in videos: shutil.rmtree(WORK / k[0], ignore_errors=True)
+            for k, m in list(webs.items()):
+                if time.time() - m['at'] > 86400 and 'w' + k not in running:
+                    with lock: webs.pop(k, None)
+                    shutil.rmtree(WORK / ('w' + k), ignore_errors=True)
             mark = APP / 'engine-checked'
-            if not busy and (not mark.exists() or time.time() - mark.stat().st_mtime > 86400): update_engine()
+            importlib.invalidate_caches()
+            if not busy and (not mark.exists() or time.time() - mark.stat().st_mtime > 86400 or not importlib.util.find_spec('curl_cffi')): update_engine()
         except Exception as e: print('caretaker:', e, file=sys.stderr, flush=True)
         time.sleep(600)
 
@@ -699,6 +820,16 @@ class H(BaseHTTPRequestHandler):
             if not LIST.fullmatch(lid): return self.send(400, {'error': 'That isn’t a YouTube playlist link'})
             try: return self.send(200, {'items': playlist(lid)})
             except Exception as e: return self.send(200, {'error': plain(str(e)).replace('this video', 'this playlist').replace('This video', 'This playlist')})
+        if what in ('wjob', 'wfile', 'wcancel'):  # Social video
+            url, kind = q.get('u', '').strip(), q.get('k', '')
+            if not site_of(url) or kind not in WEB_KINDS: return self.send(400, {'error': 'Shrink can’t fetch from that site'})
+            if what == 'wjob': return self.send(200, wjob(url, kind, q.get('fresh') == '1'))
+            if what == 'wcancel':
+                wcancel(url, kind)
+                return self.send(200, {'ok': True})
+            f = (webs.get(web_key(url, kind)) or {}).get('file')
+            if not f or not os.path.exists(f): return self.send(404, {'error': 'Not ready'})
+            return self.send_file(f, 'audio/mpeg' if kind == 'mp3' else 'video/mp4')
         if what in ('vjob', 'vfile', 'vcancel'):
             vid, h = q.get('id', ''), q.get('h', '')
             if not ID.fullmatch(vid) or h not in HEIGHTS: return self.send(400, {'error': 'That isn’t a YouTube video link'})
