@@ -700,7 +700,13 @@ label.qual{cursor:pointer}
           <div class="ht"><b><span id="helpT">Mac helper</span> <em id="helpV"></em></b><small id="helpH">Checking…</small></div>
           <button class="save" id="ytRun" title="Checks each part, about a minute" hidden>Run test</button>
         </div>
-        <ul class="adds" aria-label="What the helper adds">
+        <form id="pairF" hidden>
+          <h3 style="margin-top:16px">Pair with the Mac</h3>
+          <p class="hint">The code is on the Mac, in Settings › Mac helper › iPhone and iPad.</p>
+          <div class="acts" style="margin-top:8px"><input class="in" id="pairC" autocomplete="off" autocapitalize="characters" spellcheck="false" placeholder="ABCD-EFGH" aria-label="Pairing code" maxlength="12" style="max-width:180px"><button class="save" type="submit">Pair</button></div>
+          <p class="hint" id="pairE" role="status"></p>
+        </form>
+        <ul class="adds" id="helpAdds" aria-label="What the helper adds">
           <li>YouTube to MP3 and MP4</li><li>Fast reading of scans</li><li>Save folder in any browser</li><li>Show in Finder</li><li>Half size window</li>
         </ul>
         <div id="ytLive" hidden>
@@ -725,6 +731,27 @@ label.qual{cursor:pointer}
             <li>In about a minute Shrink opens and tests itself, green or red.</li>
             <li>In Safari, choose <b>File › Add to Dock</b>. Use that icon from then on.</li>
           </ol>
+          <h3>On iPhone or iPad?</h3>
+          <p class="hint">Set up the helper on a Mac that stays on at home (a Mac mini is ideal), turn on <b>iPhone and iPad</b> in its Settings › Mac helper, then open the address it shows here in Safari.</p>
+        </div>
+        <div id="lanMac" hidden>
+          <h3>iPhone and iPad</h3>
+          <div class="set">
+            <label class="qual" for="lanSw">
+              <span>Let iPhone and iPad at home use this helper</span>
+              <input type="checkbox" class="sw" id="lanSw" role="switch">
+              <p class="hint">Only on your home network, and only after a pairing code. For YouTube and Social video.</p>
+            </label>
+          </div>
+          <div id="lanOn" hidden>
+            <ol style="margin-top:12px">
+              <li>On the iPhone or iPad, open Safari and go to <code id="lanA"></code></li>
+              <li>Enter this pairing code in Settings › Mac helper there: <b id="lanC" style="font:600 15px ui-monospace,Menlo,monospace;letter-spacing:.06em"></b></li>
+              <li>Tap Share › <b>Add to Home Screen</b>, then enter the code once more in that icon.</li>
+            </ol>
+            <button class="lnk" id="lanNew" title="Paired devices will need the new code">New code</button>
+          </div>
+          <p class="hint" id="lanH" role="status"></p>
         </div>
       </section>
 
@@ -861,7 +888,7 @@ label.qual{cursor:pointer}
 <script src="https://cdnjs.cloudflare.com/ajax/libs/pdf-lib/1.17.1/pdf-lib.min.js"></script>
 <script>
 {
-const VERSION = '2.16';
+const VERSION = '2.17';
 // what changed in this version, in plain words: shown after an update and in Settings (version.json carries the same list for the "ready" notice)
 const NOTES = ['Show in Finder is greyed out until a file is saved, and says Save first'];
 // earlier versions, one line each: shown in Settings › Updates
@@ -876,6 +903,7 @@ const P = {
 // v1.5: videos are always made 1080p (1920×1080 or smaller) H.264 MP4 — plays smoothly on tablets like the Fire
 // v2.7: short hover tips in a larger font under the pointer; every setting's description is about its own tab
 // v2.6: right-click a file to give it its own size or quality (it.ov holds one file's own choices)
+// v2.17: iPhone and iPad at home: a Mac (e.g. an always-on Mac mini) can let devices on the home network use its helper, after a pairing code (helper 1.10). REMOTE = this page is served by a helper on another Mac
 // v2.14: Show in Finder no longer saves by itself: it is greyed out (right-click menu and preview) until the file is saved
 // v2.13: Help's topics are a list under Help in the Settings sidebar; one topic shows at a time
 // v2.12: Settings rebuilt as five panes (General, Saving, Mac helper, Updates, Help); the helper test moved into it
@@ -1778,7 +1806,7 @@ async function shrinkVid(it) {
   prog(it, 0, 'loading video engine…');
   let MB;
   try { MB = await getMB(); } catch (e) { throw vErr('Couldn’t load the video engine — check the internet connection'); }
-  if (typeof VideoEncoder === 'undefined') throw vErr('This browser can’t make videos — use Chrome or a recent Safari');
+  if (typeof VideoEncoder === 'undefined') throw vErr(REMOTE ? 'Shrinking videos needs the online Shrink Studio (voodoovid.github.io/Shrink) on this ' + DEV : 'This browser can’t make videos — use Chrome or a recent Safari');
   const {Input, Output, Conversion, BlobSource, ALL_FORMATS, Mp4OutputFormat, BufferTarget, QUALITY_HIGH} = MB;
   const input = new Input({formats: ALL_FORMATS, source: new BlobSource(it.file)});
   const vt = await input.getPrimaryVideoTrack();
@@ -1907,11 +1935,17 @@ function done(it, blob, ext) {
 
 // ---------- YouTube to MP3: the Shrink helper on this Mac does the fetching ----------
 const LOCAL = ['127.0.0.1', 'localhost'].includes(location.hostname) && location.port === '8130';
-const api = (what, q) => fetch('/api/' + what + '?' + new URLSearchParams(q || {}), {headers: {'X-Shrink': '1'}, cache: 'no-store'});
+const REMOTE = !LOCAL && location.port === '8130' && location.protocol === 'http:'; // an iPhone or iPad using the helper on a Mac at home
+const DEV = /iPad|Macintosh/.test(navigator.userAgent) && navigator.maxTouchPoints > 1 ? 'iPad' : /iPhone/.test(navigator.userAgent) ? 'iPhone' : 'device';
+const HELPER = LOCAL || REMOTE; // YouTube and Social video can work here (saving, Finder and Half size stay Mac-only)
+let pairKey = (() => { try { return localStorage.getItem('shrink.pair') || ''; } catch (e) { return ''; } })();
+{ const k = new URLSearchParams(location.search).get('pair'); if (REMOTE && k) { pairKey = k; try { localStorage.setItem('shrink.pair', k); } catch (e) {} history.replaceState(null, '', location.pathname); } }
+const api = (what, q) => fetch('/api/' + what + '?' + new URLSearchParams(q || {}), {headers: REMOTE ? {'X-Shrink': '1', 'X-Shrink-Key': pairKey} : {'X-Shrink': '1'}, cache: 'no-store'});
 const NOHELP = 'The Shrink helper isn’t answering. Open Settings › Mac helper.';
 async function ask(what, q) {
   let r; try { r = await api(what, q); } catch (e) { throw vErr(NOHELP); }
   const j = await r.json();
+  if (r.status === 401 && j && j.pair) { pairNeeded(j.error); throw vErr('Pair this ' + DEV + ' with the Mac first: Settings › Mac helper.'); }
   if (j && typeof j.error === 'string') j.error = j.error.replace('Open the YouTube test and press', 'Open Settings › Mac helper and press'); // the test moved into Settings
   return j;
 }
@@ -1970,7 +2004,7 @@ async function addLink(text, choice) {
     setTab('web'); $('webU').value = text.trim(); webSay('That isn’t a YouTube link, so it’s here. Press ' + $('webGo').textContent + ' to start.'); $('webGo').focus();
     return true; // clears the YouTube box
   }
-  if (!LOCAL) { openYt(); return false; }
+  if (!HELPER) { openYt(); return false; }
   if (id && lid && !choice) { askList(text); return false; } // a video inside a playlist: ask which
   if (lid && choice !== 'one') {
     ytSay('Reading the playlist…'); $('ytGo').disabled = true;
@@ -2070,7 +2104,7 @@ function addWeb(text) {
   const w = webUrl(text);
   if (!w) { webSay('That isn’t a link to a website.', true); return false; }
   if (ytId(text)) { webSay('That’s a YouTube link. Use the YouTube tab.', true); return false; }
-  if (!LOCAL) { openYt(); return false; }
+  if (!HELPER) { openYt(); return false; }
   if (items.find(i => i.web && i.yt === w.url && i.ykind === wget && !i.failed)) { webSay('That post is already in the list.'); return true; }
   const name = w.site + ' video';
   const it = {yt: w.url, web: true, site: w.site, ykind: wget, ytag: wget, file: {name: name + '.social', size: 0, type: ''}, out: null};
@@ -2123,7 +2157,7 @@ const TESTS = [['hello', 'Shrink helper'], ['engine', 'YouTube engine'], ['mp3',
 let testing = false;
 const drawLamps = () => { $('lamps').innerHTML = TESTS.map(([k, n]) => `<div class="lamp" id="t-${k}"><i></i><b>${n}</b><span>Not tested yet</span></div>`).join(''); };
 drawLamps(); $('ytSum').textContent = 'Run test checks each part. It takes about a minute.';
-function openYt() { openSet('helper'); if (LOCAL) runTests(); }
+function openYt() { openSet('helper'); if (HELPER && !(REMOTE && !pairKey)) runTests(); }
 async function runTests() {
   if (testing) return; testing = true; $('ytRun').disabled = $('ytUp').disabled = true;
   drawLamps(); for (const l of $('lamps').children) l.querySelector('span').textContent = 'Waiting…';
@@ -2627,11 +2661,56 @@ async function helperState(note) {
   const set = (cls, pill, title, v, line) => { for (const b of [$('ytTest'), $('webTest')]) { b.className = 'ib pill ' + cls; b.querySelector('span').textContent = pill; }
     $('helpS').className = 'hero ' + cls; $('sn-helper').querySelector('.dot').className = 'dot ' + cls;
     $('helpT').textContent = title; $('helpV').textContent = $('helpV2').textContent = v; $('helpH').textContent = line; $('helpU').hidden = !v; };
-  $('ytLive').hidden = $('ytRun').hidden = !LOCAL; $('ytSet').hidden = LOCAL;
-  if (!LOCAL) return set('', 'Set up helper', 'Not on this page', '', 'A small program for your Mac. Only YouTube and Social video need it.');
-  try { const r = await ask('hello'); if (!r.helper) throw 0; set('ok', 'Helper ready', 'Running', r.helper, 'On this Mac.' + (typeof note === 'string' ? note : ' Keeps itself up to date.')); }
-  catch (e) { set('no', 'Helper not answering', 'Not answering', '', 'Press Run test to see what’s wrong.'); }
+  $('ytLive').hidden = $('ytRun').hidden = !HELPER; $('ytSet').hidden = HELPER; $('lanMac').hidden = !LOCAL; $('helpAdds').hidden = REMOTE;
+  if (LOCAL) lanState();
+  if (!HELPER) return set('', 'Set up helper', 'Not on this page', '', 'A small program for your Mac. Only YouTube and Social video need it.');
+  if (REMOTE && !pairKey) return pairNeeded();
+  try { const r = await ask('hello'); if (!r.helper) throw 0; set('ok', 'Helper ready', 'Running', r.helper, (REMOTE ? 'On ' + location.hostname.replace(/\.local$/, '') + ', paired.' : 'On this Mac.') + (typeof note === 'string' ? note : ' Keeps itself up to date.')); $('pairF').hidden = true; }
+  catch (e) { if (REMOTE && !$('pairF').hidden) return; set('no', 'Helper not answering', 'Not answering', '', REMOTE ? 'Is the Mac on and awake, and is this ' + DEV + ' on the home Wi-Fi?' : 'Press Run test to see what’s wrong.'); }
 }
+// iPhone and iPad at home: on the Mac, a switch that lets them use this helper; on the iPhone or iPad, the pairing code
+function pairNeeded(why) {
+  for (const b of [$('ytTest'), $('webTest')]) { b.className = 'ib pill no'; b.querySelector('span').textContent = 'Pair with Mac'; }
+  $('helpS').className = 'hero no'; $('sn-helper').querySelector('.dot').className = 'dot no';
+  $('helpT').textContent = 'Not paired yet'; $('helpV').textContent = ''; $('helpU').hidden = true;
+  $('helpH').textContent = 'Enter the pairing code from the Mac to use its helper.';
+  $('ytLive').hidden = $('ytRun').hidden = $('helpAdds').hidden = true;
+  $('pairF').hidden = false; $('pairE').textContent = why && why !== 'Enter the pairing code shown on the Mac' ? why : '';
+}
+$('pairF').onsubmit = async e => {
+  e.preventDefault();
+  pairKey = $('pairC').value.toUpperCase().replace(/[^A-Z0-9]/g, '');
+  try { localStorage.setItem('shrink.pair', pairKey); } catch (e) {}
+  $('pairE').textContent = 'Checking…';
+  await helperState(); if ($('pairF').hidden) { $('pairC').value = ''; $('pairE').textContent = ''; }
+};
+let lanBusy = false;
+async function lanState(r) {
+  try { r = r || await ask('lan'); } catch (e) { return; }
+  $('lanSw').checked = !!r.on; $('lanOn').hidden = !r.on;
+  $('lanA').textContent = r.addr || ''; $('lanC').textContent = r.code || '';
+  $('lanH').textContent = r.on && !r.listening ? 'Starting… If macOS asks whether to accept incoming network connections, click Allow.' : '';
+}
+async function lanSet(on, fresh) {
+  if (lanBusy) return; lanBusy = true;
+  try {
+    const r = await ask('lan', {on: on ? 1 : 0, new: fresh ? 1 : 0});
+    await lanState(r);
+    if (r.restarting) { // the helper restarts to listen wider (or narrower); wait for it
+      for (let i = 0; i < 40; i++) { await new Promise(r => setTimeout(r, 500)); try { const s = await ask('lan'); if (s.listening === on) { await lanState(s); break; } } catch (e) {} }
+    }
+  } catch (e) { $('lanH').textContent = NOHELP; }
+  lanBusy = false; helperState();
+}
+$('lanSw').onchange = () => {
+  const on = $('lanSw').checked;
+  if (!on) return lanSet(false);
+  $('lanSw').checked = false;
+  notice('Let iPhone and iPad use this Mac’s helper?', 'Only devices on your home network, and only after they enter a pairing code. They can fetch YouTube and Social videos; saving, Finder and Half size stay on this Mac.',
+    ['If the macOS firewall is on, macOS asks whether “python3.13” may accept incoming network connections. Click Allow. (If it’s off, nothing pops up.)', 'Keep this Mac on and awake: System Settings › Energy › Prevent automatic sleeping.'],
+    'Turn on', () => { hideNotice(); lanSet(true); }, true);
+};
+$('lanNew').onclick = () => lanSet(true, true);
 helperState();
 if (LOCAL && new URLSearchParams(location.search).get('test')) { setTab('yt'); openYt(); }
 window.shrinkReady = true;

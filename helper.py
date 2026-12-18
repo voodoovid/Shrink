@@ -1,15 +1,20 @@
-"""Shrink helper: runs on this Mac only and gives Shrink its YouTube and Social video tabs.
+"""Shrink helper: gives Shrink its YouTube and Social video tabs.
 
-It listens on 127.0.0.1 (this computer only, never the network), shows the same Shrink
-page that is on the web, and does the one thing a web page can't: fetch the sound of a
-YouTube video. Installed by helper.sh into ~/ShrinkHelper.
+It listens on 127.0.0.1 (this computer only), shows the same Shrink page that is on the
+web, and does the one thing a web page can't: fetch the sound of a YouTube video.
+Installed by helper.sh into ~/ShrinkHelper.
+
+Home network (off unless turned on in Settings › Mac helper on this Mac): the helper also
+answers iPhones and iPads on the same home network, only from private addresses, and only
+for the fetching jobs, after they enter this Mac's pairing code. Saving, Finder, window and
+folder actions stay this-Mac-only.
 """
-import base64, hashlib, importlib, importlib.util, ipaddress, json, socket, os, re, shutil, subprocess, sys, threading, time, urllib.request, uuid
+import base64, hashlib, hmac, importlib, importlib.util, ipaddress, json, secrets, socket, os, re, shutil, subprocess, sys, threading, time, urllib.request, uuid
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from pathlib import Path
 from urllib.parse import parse_qs, urlsplit
 
-HELPER_VERSION = '1.9'
+HELPER_VERSION = '1.10'
 PORT = 8130
 SITE = os.environ.get('SHRINK_SITE', 'https://voodoovid.github.io/Shrink/')
 APP = Path(os.environ.get('SHRINK_HOME', Path.home() / 'ShrinkHelper'))
@@ -736,9 +741,13 @@ class H(BaseHTTPRequestHandler):
         try: self.route_post()
         except (BrokenPipeError, ConnectionResetError): pass
 
-    def route_post(self):
+    def here(self):
+        """Is this request from this Mac itself (and addressed to 127.0.0.1, so no other website can reach it by a trick name)?"""
         port = self.server.server_address[1]
-        if self.headers.get('Host') not in (f'127.0.0.1:{port}', f'localhost:{port}'): return self.send(403, {'error': 'This computer only'})
+        return is_loop(self.client_address[0]) and self.headers.get('Host') in (f'127.0.0.1:{port}', f'localhost:{port}')
+
+    def route_post(self):
+        if not self.here(): return self.send(403, {'error': 'This computer only'})
         if self.headers.get('X-Shrink') != '1': return self.send(403, {'error': 'Shrink only'})
         u = urlsplit(self.path)
         q = {k: x[0] for k, x in parse_qs(u.query).items()}
@@ -777,8 +786,8 @@ class H(BaseHTTPRequestHandler):
         return self.send(200, {'name': dest.name})
 
     def route(self):
-        port = self.server.server_address[1]
-        if self.headers.get('Host') not in (f'127.0.0.1:{port}', f'localhost:{port}'): return self.send(403, {'error': 'This computer only'})
+        here = self.here()
+        if not here and not (lan()['on'] and is_home(self.client_address[0])): return self.send(403, {'error': 'This computer only'})
         u = urlsplit(self.path)
         q = {k: x[0] for k, x in parse_qs(u.query).items()}
         if not u.path.startswith('/api/'):
@@ -791,6 +800,14 @@ class H(BaseHTTPRequestHandler):
         # only Shrink's own page may use these: other websites can't send this header here
         if self.headers.get('X-Shrink') != '1': return self.send(403, {'error': 'Shrink only'})
         what = u.path[5:]
+        if what == 'lan':  # Settings › Mac helper › iPhone and iPad, on this Mac only
+            if not here: return self.send(403, {'error': 'This computer only'})
+            if q.get('on') in ('0', '1'): return self.send(200, set_lan(q['on'] == '1', q.get('new') == '1'))
+            return self.send(200, lan_info())
+        if not here:  # an iPhone or iPad at home: the pairing code first, then only the fetching jobs
+            ok, why = paired(self.client_address[0], self.headers.get('X-Shrink-Key', ''))
+            if not ok: return self.send(401, {'error': why, 'pair': True})
+            if what not in AWAY_OK: return self.send(403, {'error': 'Only on the Mac itself'})
         if what == 'hello': return self.send(200, {'helper': HELPER_VERSION})
         if what == 'savedir': return self.send(200, dir_info())
         if what == 'refresh':  # Check for updates: fetch the newest page and helper now (a new helper restarts itself)
@@ -860,14 +877,100 @@ class H(BaseHTTPRequestHandler):
         self.send(404, {'error': 'Not found'})
 
 
+# ---------- iPhone and iPad at home (off unless turned on, on this Mac) ----------
+AWAY_OK = {'hello', 'test', 'update', 'playlist', 'job', 'file', 'cancel', 'vjob', 'vfile', 'vcancel', 'wjob', 'wfile', 'wcancel'}
+CODE_ABC = 'ABCDEFGHJKLMNPQRSTUVWXYZ23456789'  # no 0/O or 1/I to mix up
+misses = []     # times of wrong pairing codes, to slow down guessing
+
+
+def is_loop(ip):
+    try: return ipaddress.ip_address(ip.removeprefix('::ffff:')).is_loopback
+    except ValueError: return False
+
+
+def is_home(ip):
+    """A device on this home network: a private or link-local address, never the internet."""
+    try: a = ipaddress.ip_address(ip.split('%')[0])
+    except ValueError: return False
+    if a.version == 6 and a.ipv4_mapped: a = a.ipv4_mapped
+    return (a.is_private or a.is_link_local) and not a.is_loopback and not a.is_multicast
+
+
+def lan():
+    l = settings().get('lan') or {}
+    return {'on': bool(l.get('on')) and bool(l.get('code')), 'code': l.get('code', '')}
+
+
+def new_code():
+    return ''.join(secrets.choice(CODE_ABC) for _ in range(8))
+
+
+def paired(ip, key):
+    with lock:
+        now = time.time()
+        misses[:] = [t for t in misses if now - t < 600]
+        if len(misses) >= 20: return False, 'Too many wrong codes. Wait ten minutes, then try again.'
+        code = lan()['code']
+        if code and hmac.compare_digest(key.upper().replace('-', '').replace(' ', '').encode(), code.encode()): return True, ''
+        if key: misses.append(now)
+        return False, 'Enter the pairing code shown on the Mac' if not key else 'That pairing code isn’t right'
+
+
+def mac_name():
+    try: n = subprocess.run(['scutil', '--get', 'LocalHostName'], capture_output=True, text=True, timeout=5).stdout.strip()
+    except Exception: n = ''
+    return (n or socket.gethostname().split('.')[0]) + '.local'
+
+
+def lan_info():
+    l = lan()
+    return {'on': l['on'], 'code': l['code'][:4] + '-' + l['code'][4:] if l['on'] else '', 'addr': f'http://{mac_name()}:{PORT}/', 'listening': listening_wide}
+
+
+def set_lan(on, fresh=False):
+    s = settings()
+    l = s.get('lan') or {}
+    if on and (fresh or not l.get('code')): l['code'] = new_code()
+    l['on'] = on
+    s['lan'] = l
+    SETTINGS.write_text(json.dumps(s))
+    if on != listening_wide: threading.Thread(target=restart_when_idle, daemon=True).start()  # listen wider, or narrower again
+    return dict(lan_info(), restarting=on != listening_wide)
+
+
+def restart_when_idle():
+    time.sleep(.5)  # let the answer reach the page first
+    while busy: time.sleep(2)
+    print('home network setting changed, restarting', flush=True)
+    os._exit(0)  # macOS starts it again straight away
+
+
+class Wide(ThreadingHTTPServer):
+    address_family = socket.AF_INET6
+    def server_bind(self):
+        self.socket.setsockopt(socket.IPPROTO_IPV6, socket.IPV6_V6ONLY, 0)  # IPv4 and IPv6 both
+        super().server_bind()
+
+
+listening_wide = False
+
+
 def main():
+    global listening_wide
     shutil.rmtree(WORK, ignore_errors=True)
     WORK.mkdir(parents=True)
     link_ffmpeg()
-    srv = ThreadingHTTPServer(('127.0.0.1', PORT), H)
+    srv = None
+    if lan()['on']:
+        for make, where in ((Wide, '::'), (ThreadingHTTPServer, '0.0.0.0')):  # IPv6 and IPv4 together, or IPv4 alone
+            try:
+                srv, listening_wide = make((where, PORT), H), True
+                break
+            except OSError as e: print('home network: couldn’t listen on', where, e, file=sys.stderr, flush=True)
+    if not srv: srv = ThreadingHTTPServer(('127.0.0.1', PORT), H)
     srv.daemon_threads = True
     threading.Thread(target=caretaker, daemon=True).start()
-    print(f'Shrink helper {HELPER_VERSION} on http://127.0.0.1:{PORT}', flush=True)
+    print(f'Shrink helper {HELPER_VERSION} on http://127.0.0.1:{PORT}' + (f' and http://{mac_name()}:{PORT} (home network)' if listening_wide else ''), flush=True)
     srv.serve_forever()
 
 
