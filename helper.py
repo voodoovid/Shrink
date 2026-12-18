@@ -14,7 +14,7 @@ from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from pathlib import Path
 from urllib.parse import parse_qs, urlsplit
 
-HELPER_VERSION = '1.10'
+HELPER_VERSION = '1.11'
 PORT = 8130
 SITE = os.environ.get('SHRINK_SITE', 'https://voodoovid.github.io/Shrink/')
 APP = Path(os.environ.get('SHRINK_HOME', Path.home() / 'ShrinkHelper'))
@@ -394,6 +394,79 @@ def wcancel(url, kind):
             if p: p.terminate()
 
 
+# ---------- Video tab on this Mac: ffmpeg with the Mac's own H.264 hardware (VideoToolbox), much faster than a browser ----------
+convs = {}      # id -> {'pct', 'error', 'file', 'at', 'hw'}
+CONV_ID = re.compile(r'[0-9a-f]{16}')
+
+
+def conv_cmd(src, out, o, hw):
+    cmd = [str(BIN / 'ffmpeg'), '-nostdin', '-y', '-v', 'error', '-progress', 'pipe:1']
+    if o['ss'] > 0: cmd += ['-ss', f"{o['ss']:.3f}"]
+    if o['t'] > 0: cmd += ['-t', f"{o['t']:.3f}"]
+    cmd += ['-i', str(src), '-map', '0:v:0']
+    if not o['mute']: cmd += ['-map', '0:a:0?']
+    vf = [f"scale={o['w']}:{o['h']}:flags=bicubic"] + (['fps=30'] if o['fps30'] else []) + ['format=yuv420p']
+    cmd += ['-vf', ','.join(vf)]
+    vb = str(o['vb'])
+    if hw: cmd += ['-c:v', 'h264_videotoolbox', '-b:v', vb, '-profile:v', 'high', '-allow_sw', '1']
+    else: cmd += ['-c:v', 'libx264', '-preset', 'veryfast', '-b:v', vb, '-maxrate', str(o['vb'] * 3 // 2), '-bufsize', str(o['vb'] * 2), '-profile:v', 'high']
+    cmd += ['-an'] if o['mute'] else ['-c:a', 'aac', '-b:a', str(o['ab'])]
+    return cmd + ['-sn', '-dn', '-tag:v', 'avc1', '-movflags', '+faststart', str(out)]
+
+
+def conv_run(cid, c, o):
+    d = WORK / ('c' + cid)
+    src, part, out = d / 'in', d / 'out.part.mp4', d / 'out.mp4'
+    def go(hw):
+        with open(d / 'err.txt', 'w+', encoding='utf-8') as ef:
+            p = subprocess.Popen(conv_cmd(src, part, o, hw), stdout=subprocess.PIPE, stderr=ef, text=True, env=env())
+            running['c' + cid] = p
+            for line in p.stdout:
+                if line.startswith('out_time_us=') and o['len'] > 0:
+                    try: c['pct'] = max(0, min(.99, int(line[12:]) / 1e6 / o['len']))
+                    except ValueError: pass
+            p.wait()
+            running.pop('c' + cid, None)
+            ef.seek(0)
+            if p.returncode and not c.get('cancel'): print('convert', cid, 'hw' if hw else 'sw', ef.read()[-2000:], file=sys.stderr, flush=True)
+        return p.returncode == 0
+    with Busy():
+        try:
+            ok = go(True)
+            if not ok and not c.get('cancel'):  # no hardware encoder for this video: the slower software one
+                c.update(pct=0, hw=False)
+                ok = go(False)
+            if c.get('cancel'): raise RuntimeError('Cancelled')
+            if not ok: raise RuntimeError('The Mac couldn’t convert this video')
+            part.replace(out)
+            src.unlink(missing_ok=True)
+            c.update(file=str(out), pct=1)
+        except Exception as e:
+            c['error'] = str(e) or 'The Mac couldn’t convert this video'
+            shutil.rmtree(d, ignore_errors=True)
+
+
+def conv_opts(q):
+    try:
+        o = {'w': int(q['w']), 'h': int(q['h']), 'vb': int(q['vb']), 'ab': int(q.get('ab', '128000')),
+             'ss': float(q.get('ss', '0')), 't': float(q.get('t', '0')), 'len': float(q['len']),
+             'mute': q.get('mute') == '1', 'fps30': q.get('fps') == '30'}
+    except (KeyError, ValueError): return None
+    if not (2 <= o['w'] <= 8192 and 2 <= o['h'] <= 8192 and o['w'] % 2 == 0 and o['h'] % 2 == 0): return None
+    if not (50_000 <= o['vb'] <= 200_000_000 and o['ab'] in (64000, 128000)): return None
+    if not all(0 <= o[k] < 1e6 for k in ('ss', 't', 'len')): return None
+    return o
+
+
+def conv_cancel(cid):
+    with lock:
+        c, p = convs.get(cid), running.get('c' + cid)
+        if c and not c.get('file'):
+            c['cancel'], c['error'] = True, 'Cancelled'
+            if p: p.terminate()
+    if c and c.get('file'): shutil.rmtree(WORK / ('c' + cid), ignore_errors=True)
+
+
 # ---------- reading text in pictures (OCR) with the Mac's own text recognition ----------
 # A scanned PDF page comes in as a picture; the lines of text come back with where they are on the page
 # (x, y, w, h as fractions of the page, measured from the bottom left, as macOS gives them).
@@ -634,6 +707,10 @@ def caretaker():
                 if time.time() - m['at'] > 86400 and 'w' + k not in running:
                     with lock: webs.pop(k, None)
                     shutil.rmtree(WORK / ('w' + k), ignore_errors=True)
+            for cid, c in list(convs.items()):  # conversions the page never collected
+                if time.time() - c['at'] > 3600 and 'c' + cid not in running:
+                    with lock: convs.pop(cid, None)
+                    shutil.rmtree(WORK / ('c' + cid), ignore_errors=True)
             mark = APP / 'engine-checked'
             importlib.invalidate_caches()
             if not busy and (not mark.exists() or time.time() - mark.stat().st_mtime > 86400 or not importlib.util.find_spec('curl_cffi')): update_engine()
@@ -762,6 +839,31 @@ class H(BaseHTTPRequestHandler):
             except Exception as e:
                 print('ocr:', e, file=sys.stderr, flush=True)
                 return self.send(200, {'error': 'The Mac text reader didn’t work'})
+        if u.path == '/api/vconv':  # a video in; converting starts at once and is followed with /api/vcstat
+            o = conv_opts(q)
+            if not o: return self.send(400, {'error': 'Bad conversion settings'})
+            try: left = int(self.headers.get('Content-Length', ''))
+            except ValueError: return self.send(411, {'error': 'No video was sent'})
+            if not 0 < left <= 20 << 30:
+                self.close_connection = True
+                return self.send(413, {'error': 'That video is too big'})
+            cid = secrets.token_hex(8)
+            d = WORK / ('c' + cid)
+            d.mkdir(parents=True, exist_ok=True)
+            try:
+                with open(d / 'in', 'wb') as f:
+                    while left > 0:
+                        chunk = self.rfile.read(min(left, 1 << 20))
+                        if not chunk: raise ConnectionError('cut off')
+                        f.write(chunk)
+                        left -= len(chunk)
+            except Exception as e:
+                shutil.rmtree(d, ignore_errors=True)
+                self.close_connection = True
+                return self.send(500, {'error': 'Couldn’t hand the video to the helper'})
+            with lock: c = convs[cid] = {'pct': 0, 'at': time.time(), 'hw': True}
+            threading.Thread(target=conv_run, args=(cid, c, o), daemon=True).start()
+            return self.send(200, {'id': cid})
         if u.path != '/api/save': return self.send(404, {'error': 'Not found'})
         d = save_dir()
         if not d: return self.send(400, {'error': 'Choose a folder first'})
@@ -844,6 +946,21 @@ class H(BaseHTTPRequestHandler):
             if not LIST.fullmatch(lid): return self.send(400, {'error': 'That isn’t a YouTube playlist link'})
             try: return self.send(200, {'items': playlist(lid)})
             except Exception as e: return self.send(200, {'error': plain(str(e)).replace('this video', 'this playlist').replace('This video', 'This playlist')})
+        if what in ('vcstat', 'vcfile', 'vccancel'):  # Video tab conversions (this Mac only: not in AWAY_OK)
+            cid = q.get('id', '')
+            c = convs.get(cid) if CONV_ID.fullmatch(cid) else None
+            if not c: return self.send(404, {'error': 'Gone'})
+            c['at'] = time.time()
+            if what == 'vccancel':
+                conv_cancel(cid)
+                return self.send(200, {'ok': True})
+            if what == 'vcstat': return self.send(200, {'pct': c['pct'], 'done': bool(c.get('file')), 'hw': c.get('hw', True), 'error': c.get('error')})
+            f = c.get('file')
+            if not f or not os.path.exists(f): return self.send(404, {'error': 'Not ready'})
+            self.send_file(f, 'video/mp4')
+            with lock: convs.pop(cid, None)
+            shutil.rmtree(WORK / ('c' + cid), ignore_errors=True)
+            return
         if what in ('wjob', 'wfile', 'wcancel'):  # Social video
             url, kind = q.get('u', '').strip(), q.get('k', '')
             if not site_of(url) or kind not in WEB_KINDS: return self.send(400, {'error': 'Shrink can’t fetch from that address'})

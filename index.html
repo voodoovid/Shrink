@@ -888,7 +888,7 @@ label.qual{cursor:pointer}
 <script src="https://cdnjs.cloudflare.com/ajax/libs/pdf-lib/1.17.1/pdf-lib.min.js"></script>
 <script>
 {
-const VERSION = '2.17';
+const VERSION = '2.18';
 // what changed in this version, in plain words: shown after an update and in Settings (version.json carries the same list for the "ready" notice)
 const NOTES = ['Show in Finder is greyed out until a file is saved, and says Save first'];
 // earlier versions, one line each: shown in Settings › Updates
@@ -903,6 +903,7 @@ const P = {
 // v1.5: videos are always made 1080p (1920×1080 or smaller) H.264 MP4 — plays smoothly on tablets like the Fire
 // v2.7: short hover tips in a larger font under the pointer; every setting's description is about its own tab
 // v2.6: right-click a file to give it its own size or quality (it.ov holds one file's own choices)
+// v2.18: Video tab on the Mac converts in the helper with the Mac's H.264 hardware (helper 1.11, /api/vconv); videos never get bigger for nothing; time left shown
 // v2.17: iPhone and iPad at home: a Mac (e.g. an always-on Mac mini) can let devices on the home network use its helper, after a pairing code (helper 1.10). REMOTE = this page is served by a helper on another Mac
 // v2.14: Show in Finder no longer saves by itself: it is greyed out (right-click menu and preview) until the file is saved
 // v2.13: Help's topics are a list under Help in the Settings sidebar; one topic shows at a time
@@ -1803,17 +1804,17 @@ async function clip(it, input) { // the part of the video to use, in seconds
   return {dur, a, b, len: b - a, trimmed: a > 0 || b < dur - .05};
 }
 async function shrinkVid(it) {
-  prog(it, 0, 'loading video engine…');
+  prog(it, 0, 'loading video engine…'); it.t0 = 0;
   let MB;
   try { MB = await getMB(); } catch (e) { throw vErr('Couldn’t load the video engine — check the internet connection'); }
   if (typeof VideoEncoder === 'undefined') throw vErr(REMOTE ? 'Shrinking videos needs the online Shrink Studio (voodoovid.github.io/Shrink) on this ' + DEV : 'This browser can’t make videos — use Chrome or a recent Safari');
-  const {Input, Output, Conversion, BlobSource, ALL_FORMATS, Mp4OutputFormat, BufferTarget, QUALITY_HIGH} = MB;
+  const {Input, Output, Conversion, BlobSource, ALL_FORMATS, Mp4OutputFormat, BufferTarget} = MB;
   const input = new Input({formats: ALL_FORMATS, source: new BlobSource(it.file)});
   const vt = await input.getPrimaryVideoTrack();
   if (!vt) throw vErr('No picture found in this video');
   const [dw, dh] = await dims(vt), c = await clip(it, input), mute = sound === 'mute';
   const vsize = own(it, 'vsize', window.shrinkVsize());
-  let edge = VSIZES[vsize].edge || 1e5, short = edge === 1e5 ? 1e5 : Math.round(edge * 9 / 16), bitrate = QUALITY_HIGH, aBits = 128000, label;
+  let edge = VSIZES[vsize].edge || 1e5, short = edge === 1e5 ? 1e5 : Math.round(edge * 9 / 16), bitrate = 0, aBits = 128000, label;
   if (vsize === 'mb') { // pick bits per second to land just under the target, and a picture size that suits it
     const total = targetMb * 1048576 * 8 * .95 / c.len;
     if (mute || total < 400000) aBits = 64000;
@@ -1824,10 +1825,29 @@ async function shrinkVid(it) {
     it.must = true; // the user asked for this size: hand it over even if it isn't smaller
   }
   const [w, h] = fit(dw, dh, edge, short);
-  const video = {codec: 'avc', width: w, bitrate, forceTranscode: true};
-  try { const st = await vt.computePacketStats(120); if (st && st.averagePacketRate > 31) video.frameRate = 30; } catch (e) {}
-  const trim = c.trimmed ? {start: c.a, end: c.b} : undefined;
+  // v2.18: what the video already is, so it never comes out bigger for nothing
+  const codec = await vt.getCodec().catch(() => null), at = await input.getPrimaryAudioTrack().catch(() => null);
+  let aSrc = 0; try { if (at) aSrc = (await at.computePacketStats(300)).averageBitrate || 0; } catch (e) {}
+  const vSrc = Math.max(0, it.file.size * 8 / c.dur - aSrc); // the picture's bits per second now
+  let fps30 = false; try { const st = await vt.computePacketStats(120); fps30 = !!(st && st.averagePacketRate > 31); } catch (e) {}
+  if (vsize !== 'mb') {
+    const px = r => Math.pow(r, .95), hi = Math.ceil(6.11e6 * px(w * h / (1920 * 1080)) / 1000) * 1000; // H.264 at "high"
+    const same = VEFF[codec] ? vSrc / VEFF[codec] * px(w * h / (dw * dh)) : Infinity; // the same quality in H.264
+    bitrate = Math.max(300000, Math.round(Math.min(hi, same * 1.15)));
+    if (codec === 'avc' && w === dw && h === dh && !c.trimmed && !mute && !fps30 && vSrc <= hi * 1.1) {
+      it.note = ' · already H.264 at this size';
+      return it.file; // nothing to gain: hand back the original at once
+    }
+    if (codec && codec !== 'avc') { it.must = true; it.vnote = ' · now H.264, plays everywhere'; }
+  }
   if (c.trimmed || mute) it.must = true;
+  if (LOCAL) { // on this Mac the helper converts with the Mac's own video hardware: far faster than a browser
+    const r = await macVid(it, {w, h, vb: bitrate, ab: aBits, mute: mute ? 1 : 0, ss: c.trimmed ? c.a : 0, t: c.trimmed ? c.len : 0, len: c.len, fps: fps30 ? 30 : 0}, label || `making ${w}×${h}`);
+    if (r) { it.vnote = ` · ${w}×${h}` + (mute ? ' · muted' : '') + (c.trimmed ? ` · ${tfmt(c.a)}–${tfmt(c.b)}` : '') + (it.vnote || ''); return r; }
+  }
+  const video = {codec: 'avc', width: w, bitrate, forceTranscode: true};
+  if (fps30) video.frameRate = 30;
+  const trim = c.trimmed ? {start: c.a, end: c.b} : undefined;
   const mk = () => new Output({format: new Mp4OutputFormat({fastStart: 'in-memory'}), target: new BufferTarget()});
   let output = mk();
   let conv = await Conversion.init({input, output, video, trim, audio: mute ? {discard: true} : {codec: 'aac', bitrate: aBits}});
@@ -1839,10 +1859,38 @@ async function shrinkVid(it) {
   const noSound = !mute && conv.discardedTracks.some(d => d.track && d.track.type === 'audio');
   label = label || `making ${w}×${h}`;
   prog(it, 0, label + '…');
-  conv.onProgress = f => prog(it, f, `${label}… ${Math.round(f * 100)}%`);
-  await conv.execute();
-  it.vnote = ` · ${w}×${h}` + (mute ? ' · muted' : noSound ? ' · no sound (couldn’t convert it)' : '') + (c.trimmed ? ` · ${tfmt(c.a)}–${tfmt(c.b)}` : '');
+  conv.onProgress = f => { if (it.again) conv.cancel().catch(() => {}); prog(it, f, `${label}… ${Math.round(f * 100)}%` + eta(it, f, c.len)); };
+  try { await conv.execute(); } catch (e) { if (it.again) return null; throw e; }
+  it.vnote = ` · ${w}×${h}` + (mute ? ' · muted' : noSound ? ' · no sound (couldn’t convert it)' : '') + (c.trimmed ? ` · ${tfmt(c.a)}–${tfmt(c.b)}` : '') + (it.vnote || '');
   return new Blob([output.target.buffer], {type: 'video/mp4'});
+}
+const VEFF = {avc: 1, hevc: .6, vp9: .6, av1: .4, vp8: 1.2}; // how many bits each needs next to H.264 for the same picture
+function eta(it, f, len) { // " · 14 min video · about 2 min left"
+  const now = performance.now();
+  if (!it.t0 || f < .002) { it.t0 = now; it.f0 = f; return len > 120 ? ` · ${Math.round(len / 60)} min video` : ''; }
+  const el = (now - it.t0) / 1000, left = (f - it.f0) > .01 && el > 3 ? el / (f - it.f0) * (1 - f) : 0;
+  return (len > 120 ? ` · ${Math.round(len / 60)} min video` : '') + (left ? ` · about ${left > 90 ? Math.round(left / 60) + ' min' : Math.max(5, Math.round(left / 5) * 5) + ' s'} left` : '');
+}
+async function macVid(it, q, label) { // null = the helper can't do it (an older helper): the browser does it instead
+  prog(it, 0, 'handing the video to the Mac…');
+  let r;
+  try {
+    r = await fetch('/api/vconv?' + new URLSearchParams(q), {method: 'POST', headers: {'X-Shrink': '1'}, body: it.file});
+    if (r.status === 404) return null;
+    r = await r.json();
+  } catch (e) { return null; }
+  if (!r.id) { if (r.error === 'Bad conversion settings') return null; throw vErr(r.error || NOHELP); }
+  const id = r.id; it.t0 = 0;
+  for (;;) {
+    if (it.again || it.stop) { api('vccancel', {id}).catch(() => {}); if (it.again) return null; throw vErr('Cancelled'); }
+    let s; try { s = await (await api('vcstat', {id})).json(); } catch (e) { throw vErr(NOHELP); }
+    if (s.error) throw vErr(s.error);
+    if (s.done) break;
+    prog(it, s.pct, `${label}${s.hw ? '' : ' (no video hardware, slower)'}… ${Math.round(s.pct * 100)}%` + eta(it, s.pct, q.len));
+    await new Promise(f => setTimeout(f, 500));
+  }
+  prog(it, 1, 'handing over…');
+  try { const f = await api('vcfile', {id}); if (!f.ok) throw 0; return new Blob([await f.blob()], {type: 'video/mp4'}); } catch (e) { throw vErr(NOHELP); }
 }
 
 // GIF: pictures at 10 frames a second, each with its own 256-colour palette
