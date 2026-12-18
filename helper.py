@@ -9,12 +9,12 @@ answers iPhones and iPads on the same home network, only from private addresses,
 for the fetching jobs, after they enter this Mac's pairing code. Saving, Finder, window and
 folder actions stay this-Mac-only.
 """
-import base64, hashlib, hmac, ipaddress, secrets, socket, importlib, importlib.util, json, os, re, shutil, subprocess, sys, threading, time, urllib.request, uuid
+import base64, hashlib, hmac, importlib, importlib.util, ipaddress, json, secrets, socket, os, re, shutil, subprocess, sys, threading, time, urllib.request, uuid
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from pathlib import Path
 from urllib.parse import parse_qs, urlsplit
 
-HELPER_VERSION = '1.9'
+HELPER_VERSION = '1.10'
 PORT = 8130
 SITE = os.environ.get('SHRINK_SITE', 'https://voodoovid.github.io/Shrink/')
 APP = Path(os.environ.get('SHRINK_HOME', Path.home() / 'ShrinkHelper'))
@@ -283,14 +283,21 @@ WEB_KINDS = {'mp4', 'mp3'}
 
 
 def site_of(url):
-    """The site's name if this is an https link to one of SITES, else ''."""
-    try: u = urlsplit(url)
+    """A short name for the site if this is a link to a public website, else ''.
+    Addresses on this Mac or the home network (router, printer...) are refused, so a link can't reach them."""
+    try:
+        u = urlsplit(url)
+        if u.scheme not in ('http', 'https') or u.username or u.password or u.port not in (None, 80, 443) or len(url) > 2000: return ''
     except ValueError: return ''
-    if u.scheme not in ('http', 'https') or u.username or u.password or u.port not in (None, 80, 443) or len(url) > 2000: return ''
     h = (u.hostname or '').lower().rstrip('.')
     for d, name in SITES.items():
         if h == d or h.endswith('.' + d): return name
-    return ''
+    if not h or '.' not in h or h.endswith(('.local', '.lan', '.home', '.internal', '.localhost', '.arpa')): return ''
+    try: addrs = {a[4][0] for a in socket.getaddrinfo(h, None, proto=socket.IPPROTO_TCP)}
+    except (OSError, UnicodeError): return h.removeprefix('www.')  # can't look it up now: the engine will say it can't reach it
+    for a in addrs:
+        if not ipaddress.ip_address(a.split('%')[0]).is_global: return ''
+    return h.removeprefix('www.')
 
 
 def web_plain(err, site):
@@ -302,7 +309,7 @@ def web_plain(err, site):
         (('login', 'log in', 'sign in', 'cookies', 'authentication', 'not logged', 'requires account', 'private', 'restricted'),
          f'{site} wants a sign-in for this post, so Shrink can’t fetch it. Only public posts work'),
         (('rate-limit', 'rate limit', 'too many requests', '429'), f'{site} is limiting downloads right now. Try again in a while'),
-        (('no video', 'no media', 'there is no video', 'unsupported url', 'no formats'), 'Couldn’t find a video in this post'),
+        (('no video', 'no media', 'there is no video', 'unsupported url', 'no formats', 'no suitable', 'not a valid url'), 'Couldn’t find a video on that page'),
         (('blocked', 'ip address', 'geo'), f'{site} isn’t letting this Mac fetch that post'),
     ]:
         if any(w in e for w in words): return msg
@@ -839,7 +846,7 @@ class H(BaseHTTPRequestHandler):
             except Exception as e: return self.send(200, {'error': plain(str(e)).replace('this video', 'this playlist').replace('This video', 'This playlist')})
         if what in ('wjob', 'wfile', 'wcancel'):  # Social video
             url, kind = q.get('u', '').strip(), q.get('k', '')
-            if not site_of(url) or kind not in WEB_KINDS: return self.send(400, {'error': 'Shrink can’t fetch from that site'})
+            if not site_of(url) or kind not in WEB_KINDS: return self.send(400, {'error': 'Shrink can’t fetch from that address'})
             if what == 'wjob': return self.send(200, wjob(url, kind, q.get('fresh') == '1'))
             if what == 'wcancel':
                 wcancel(url, kind)

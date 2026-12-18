@@ -510,7 +510,7 @@ label.qual{cursor:pointer}
     <button class="ib pill" type="button" id="webTest" title="Set up or test the helper"><i></i><span>Mac helper</span></button>
   </div>
   <div class="ytgo">
-    <input class="in" id="webU" type="url" inputmode="url" autocomplete="off" spellcheck="false" placeholder="Paste an Instagram, Facebook, TikTok, X or Vimeo link" aria-label="Social video link" title="Paste a link">
+    <input class="in" id="webU" type="url" inputmode="url" autocomplete="off" spellcheck="false" placeholder="Paste a link: Instagram, Facebook, TikTok or any website with a video" aria-label="Social video link" title="Paste a link">
     <button class="save" type="submit" id="webGo" title="Get the video">Get video</button>
   </div>
   <p class="hint" id="webH" role="status">Paste a link to a public post, then press the button. For videos that are yours or that you have permission to copy.</p>
@@ -808,7 +808,7 @@ label.qual{cursor:pointer}
         <details class="help" data-t="web" style="--th:#0d9488"><summary><i class="hd"></i>Social video</summary>
           <div class="kv">
             <b>How</b><span>Pick MP4 or MP3, paste a link to a post, press the button.</span>
-            <b>Sites</b><span>Instagram, Facebook, TikTok, X, Threads, Vimeo, Reddit, Pinterest, Bluesky and a few more.</span>
+            <b>Sites</b><span>Instagram, Facebook, TikTok, X, Threads, Vimeo, Reddit and most websites with a video on the page. Some sites can’t be fetched.</span>
             <b>Public only</b><span>Private posts, Stories behind a sign-in and friends-only videos can’t be fetched. Shrink never asks for your passwords.</span>
             <b>Needs</b><span>The Mac helper, like YouTube. See Settings › Mac helper.</span>
             <b>Fair use</b><span>Only download videos that are yours or that you have permission to copy.</span>
@@ -888,7 +888,7 @@ label.qual{cursor:pointer}
 <script src="https://cdnjs.cloudflare.com/ajax/libs/pdf-lib/1.17.1/pdf-lib.min.js"></script>
 <script>
 {
-const VERSION = '2.16';
+const VERSION = '2.17';
 // what changed in this version, in plain words: shown after an update and in Settings (version.json carries the same list for the "ready" notice)
 const NOTES = ['Show in Finder is greyed out until a file is saved, and says Save first'];
 // earlier versions, one line each: shown in Settings › Updates
@@ -903,7 +903,7 @@ const P = {
 // v1.5: videos are always made 1080p (1920×1080 or smaller) H.264 MP4 — plays smoothly on tablets like the Fire
 // v2.7: short hover tips in a larger font under the pointer; every setting's description is about its own tab
 // v2.6: right-click a file to give it its own size or quality (it.ov holds one file's own choices)
-// v2.16: iPhone and iPad at home: a Mac (e.g. an always-on Mac mini) can let devices on the home network use its helper, after a pairing code (helper 1.9). REMOTE = this page is served by a helper on another Mac
+// v2.17: iPhone and iPad at home: a Mac (e.g. an always-on Mac mini) can let devices on the home network use its helper, after a pairing code (helper 1.10). REMOTE = this page is served by a helper on another Mac
 // v2.14: Show in Finder no longer saves by itself: it is greyed out (right-click menu and preview) until the file is saved
 // v2.13: Help's topics are a list under Help in the Settings sidebar; one topic shows at a time
 // v2.12: Settings rebuilt as five panes (General, Saving, Mac helper, Updates, Help); the helper test moved into it
@@ -1999,7 +1999,11 @@ function addYt(id, title) {
 }
 async function addLink(text, choice) {
   const {id, list: lid} = ytUrl(text);
-  if (!id && !lid) { ytSay('That isn’t a YouTube video or playlist link.', true); return false; }
+  if (!id && !lid) {
+    if (!webUrl(text)) { ytSay('That isn’t a YouTube video or playlist link.', true); return false; }
+    setTab('web'); $('webU').value = text.trim(); webSay('That isn’t a YouTube link, so it’s here. Press ' + $('webGo').textContent + ' to start.'); $('webGo').focus();
+    return true; // clears the YouTube box
+  }
   if (!HELPER) { openYt(); return false; }
   if (id && lid && !choice) { askList(text); return false; } // a video inside a playlist: ask which
   if (lid && choice !== 'one') {
@@ -2076,11 +2080,11 @@ function webUrl(t) {
   let u; try { u = new URL(t); } catch (e) { return null; }
   if (u.username || u.password || u.port) return null;
   const h = u.hostname.toLowerCase().replace(/\.$/, '');
+  if (!h.includes('.') || /^[\d.]+$|^\[|\.(local|lan|home|internal|localhost|arpa)$/.test(h)) return null; // a real website, not this Mac or the home network
   const d = Object.keys(SITES).find(d => h === d || h.endsWith('.' + d));
-  if (!d) return null;
   for (const k of [...u.searchParams.keys()]) if (/^(utm_|igsh|igshid|fbclid|si$|mibextid|_r$|_t$|is_from_webapp|sender_device|ref)/.test(k)) u.searchParams.delete(k); // sharing trackers
   u.hash = '';
-  return {url: u.href, site: SITES[d]};
+  return {url: u.href, site: d ? SITES[d] : h.replace(/^www\./, '')};
 }
 const webSite = t => (webUrl(t) || {}).site;
 const webSay = (msg, bad) => { $('webH').textContent = msg; $('webH').className = bad ? 'hint err' : 'hint'; };
@@ -2098,7 +2102,8 @@ $('segWG').addEventListener('click', e => { const b = e.target.closest('button')
 $('webTest').onclick = () => openYt();
 function addWeb(text) {
   const w = webUrl(text);
-  if (!w) { webSay('Shrink can’t fetch from that site. Try Instagram, Facebook, TikTok, X, Threads, Vimeo or Reddit.', true); return false; }
+  if (!w) { webSay('That isn’t a link to a website.', true); return false; }
+  if (ytId(text)) { webSay('That’s a YouTube link. Use the YouTube tab.', true); return false; }
   if (!HELPER) { openYt(); return false; }
   if (items.find(i => i.web && i.yt === w.url && i.ykind === wget && !i.failed)) { webSay('That post is already in the list.'); return true; }
   const name = w.site + ' video';
@@ -2124,7 +2129,7 @@ async function webGet(it) {
     if (it.again) return null;
     const r = await ask('wjob', {...q, fresh}); fresh = 0;
     if (it.stop) throw vErr('Cancelled');
-    if (r.error) throw vErr(/YouTube video link/.test(r.error) ? 'The Shrink helper is updating itself. Try again in a minute.' : r.error); // helper older than 1.8
+    if (r.error) throw vErr(/YouTube video link|fetch from that site/.test(r.error) ? 'The Shrink helper is updating itself. Try again in a minute.' : r.error); // helper older than 1.9
     if (r.title && !it.titled) {
       it.titled = true;
       const t = r.title.replace(/[\/\\:]+/g, '-').replace(/[\x00-\x1f]/g, '').replace(/^\.+/, '').trim().slice(0, 150) || it.site + ' video';
@@ -2145,7 +2150,7 @@ async function webGet(it) {
 }
 $('web').onsubmit = e => { e.preventDefault(); if (addWeb($('webU').value)) $('webU').value = ''; };
 $('webU').addEventListener('input', () => { const v = $('webU').value.trim();
-  webSay(!v ? WEB0 : webSite(v) ? 'Press ' + $('webGo').textContent + ' to start.' : ytId(v) ? 'That’s a YouTube link. Use the YouTube tab.' : WEB0); });
+  webSay(!v ? WEB0 : ytId(v) ? 'That’s a YouTube link. Use the YouTube tab.' : webSite(v) ? 'Press ' + $('webGo').textContent + ' to start.' : WEB0); });
 
 // the green/red helper test, in Settings › Mac helper (or the setup steps, when the helper isn't here)
 const TESTS = [['hello', 'Shrink helper'], ['engine', 'YouTube engine'], ['mp3', 'MP3 maker'], ['youtube', 'YouTube connection'], ['full', 'Real video to MP3'], ['ocr', 'Mac text reader (for scanned PDFs)']];
