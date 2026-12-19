@@ -14,7 +14,7 @@ from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from pathlib import Path
 from urllib.parse import parse_qs, urlsplit
 
-HELPER_VERSION = '1.14'
+HELPER_VERSION = '1.15'
 PORT = 8130
 SITE = os.environ.get('SHRINK_SITE', 'https://voodoovid.github.io/Shrink/')
 APP = Path(os.environ.get('SHRINK_HOME', Path.home() / 'ShrinkHelper'))
@@ -835,6 +835,28 @@ def _ipinfo(px):
     return {'ip': j.get('ip', '?'), 'where': where, 'org': org, 'city': j.get('city') or '', 'country': j.get('country') or ''}
 
 
+# Settings › Proxy lists Nord's and TorGuard's places: check them here, on the Mac, so the list shows only ones that answer
+CHECKABLE = re.compile(r'(?:[a-z-]{2,30}\.)?[a-z]{2}\.socks\.nordhold\.net|proxy\.torguard\.org', re.A)
+checked = {}  # host:port -> (time, 'ok' | 'nohost' | 'noanswer')
+
+
+def proxy_check(names):
+    def one(hp):
+        host, port = hp.rsplit(':', 1)
+        try: socket.getaddrinfo(host, int(port), type=socket.SOCK_STREAM)
+        except OSError: return 'nohost'
+        try: socket.create_connection((host, int(port)), 4).close()
+        except OSError: return 'noanswer'
+        return 'ok'
+    todo = [n for n in names if time.time() - checked.get(n, (0, ''))[0] > 3600]
+    ts = []
+    for n in todo:
+        t = threading.Thread(target=lambda n=n: checked.__setitem__(n, (time.time(), one(n))), daemon=True)
+        t.start(); ts.append(t)
+    for t in ts: t.join(8)
+    return {n: checked.get(n, (0, 'noanswer'))[1] for n in names}
+
+
 proxy_at = {}  # where the proxy comes out: {'url', 'at', 't'}, so the YouTube tab can say "Downloading through VPN in …"
 
 
@@ -1039,6 +1061,9 @@ class H(BaseHTTPRequestHandler):
             if what not in AWAY_OK: return self.send(403, {'error': 'Only on the Mac itself'})
         if what == 'proxy':  # Settings › Proxy, on this Mac only (saving it is a POST)
             if not here: return self.send(403, {'error': 'This computer only'})
+            if 'check' in q:  # check=host:port,host:port (Nord and TorGuard places only)
+                names = [n for n in q['check'].split(',')[:30] if ':' in n and CHECKABLE.fullmatch(n.rsplit(':', 1)[0]) and n.rsplit(':', 1)[1] in ('1080', '1085', '1090')]
+                return self.send(200, {'check': proxy_check(names)})
             if q.get('where') == '1': return self.send(200, proxy_where(q.get('fresh') == '1'))
             if q.get('test') == '1':
                 with Busy(): return self.send(200, proxy_test())
