@@ -327,7 +327,7 @@ async function smoke() {
     out.helperReady = await openShrink();
     win.webContents.on('console-message', onConsole);
     const loaded = new Promise(r => win.webContents.once('did-finish-load', r)); win.webContents.reload(); await loaded; // again, now listening for page errors
-    out.hello = await get('/api/hello');
+    for (let i = 0; i < 40 && !(out.hello && out.hello.helper); i++) { out.hello = await get('/api/hello'); if (!(out.hello && out.hello.helper)) await new Promise(r => setTimeout(r, 500)); } // it may be restarting after updating itself
     await new Promise(r => setTimeout(r, 4000));
     out.title = win.getTitle();
     out.page = await win.webContents.executeJavaScript(`({version: (document.body.innerText.match(/Shrink (\\d+\\.\\d+)/) || [])[1] || null, local: !!document.querySelector('#ytLive:not([hidden])'), hasApp: !!window.shrinkApp})`);
