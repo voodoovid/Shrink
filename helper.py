@@ -14,7 +14,7 @@ from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from pathlib import Path
 from urllib.parse import parse_qs, urlsplit
 
-HELPER_VERSION = '1.13'
+HELPER_VERSION = '1.15'
 PORT = 8130
 SITE = os.environ.get('SHRINK_SITE', 'https://voodoovid.github.io/Shrink/')
 APP = Path(os.environ.get('SHRINK_HOME', Path.home() / 'ShrinkHelper'))
@@ -66,7 +66,7 @@ def link_ffmpeg():
 
 
 def ytdlp(*args):
-    px = proxy_url()  # Settings › Mac helper › Proxy: every fetch goes through it, or fails (never quietly around it)
+    px = proxy_url()  # Settings › Proxy: every fetch goes through it, or fails (never quietly around it)
     via = ['--proxy', px, '--downloader', 'm3u8:native'] if px else []  # native: ffmpeg would ignore a SOCKS proxy
     return [sys.executable, '-m', 'yt_dlp', '--ignore-config', '--no-playlist', '--no-warnings', '--color', 'never',
             '--ffmpeg-location', str(BIN), '--js-runtimes', f'deno:{deno()}', *via, *args]
@@ -84,9 +84,9 @@ def plain(err):
         (('not available in your country', 'in your country'), 'This video isn’t available in your country'),
         (('drm',), 'This video is copy-protected'),
         (('video unavailable', 'has been removed', 'not available', 'incomplete youtube id'), 'This video isn’t available'),
-        *([(('407', 'socks', 'proxy', 'tunnel failed', 'tunnel connection failed'), 'The download proxy didn’t work. Check Settings › Mac helper › Proxy, or turn it off')] if px else []),
+        *([(('407', 'socks', 'proxy', 'tunnel failed', 'tunnel connection failed'), 'The download proxy didn’t work. Check Settings › Proxy, or turn it off')] if px else []),
         (('resolve host', 'failed to resolve', 'timed out', 'urlopen error', 'network is', 'unable to connect', 'proxy', 'tunnel failed', 'could not resolve', 'connection refused'),
-         'Couldn’t reach YouTube. Check the internet connection' + (', or the proxy in Settings › Mac helper' if px else '')),
+         'Couldn’t reach YouTube. Check the internet connection' + (', or Settings › Proxy' if px else '')),
         (('403', 'signature', 'nsig', 'challenge', 'requested format'), 'YouTube changed something. Open the YouTube test and press Update engine'),
     ]:
         if any(w in e for w in words): return msg
@@ -754,7 +754,7 @@ def pick_dir(reset=False):
     return dir_info()
 
 
-# ---------- Download through proxy (Settings › Mac helper › Proxy, this Mac only) ----------
+# ---------- Download through proxy (Settings › Proxy, this Mac only) ----------
 # Only the helper's fetching (yt-dlp) uses it; the rest of the Mac is untouched. The password stays in
 # settings.json on this Mac (owner-only) and is never sent back to the page.
 PROXY_KINDS = {'socks5': 'socks5h', 'http': 'http'}  # socks5h: names are looked up by the proxy too
@@ -832,7 +832,43 @@ def _ipinfo(px):
     except ValueError: raise RuntimeError('The address checker sent back something odd. Try again in a minute')
     where = ', '.join(x for x in (j.get('city'), j.get('country')) if x)
     org = re.sub(r'^AS\d+\s*', '', j.get('org') or '')
-    return {'ip': j.get('ip', '?'), 'where': where, 'org': org}
+    return {'ip': j.get('ip', '?'), 'where': where, 'org': org, 'city': j.get('city') or '', 'country': j.get('country') or ''}
+
+
+# Settings › Proxy lists Nord's and TorGuard's places: check them here, on the Mac, so the list shows only ones that answer
+CHECKABLE = re.compile(r'(?:[a-z-]{2,30}\.)?[a-z]{2}\.socks\.nordhold\.net|proxy\.torguard\.org', re.A)
+checked = {}  # host:port -> (time, 'ok' | 'nohost' | 'noanswer')
+
+
+def proxy_check(names):
+    def one(hp):
+        host, port = hp.rsplit(':', 1)
+        try: socket.getaddrinfo(host, int(port), type=socket.SOCK_STREAM)
+        except OSError: return 'nohost'
+        try: socket.create_connection((host, int(port)), 4).close()
+        except OSError: return 'noanswer'
+        return 'ok'
+    todo = [n for n in names if time.time() - checked.get(n, (0, ''))[0] > 3600]
+    ts = []
+    for n in todo:
+        t = threading.Thread(target=lambda n=n: checked.__setitem__(n, (time.time(), one(n))), daemon=True)
+        t.start(); ts.append(t)
+    for t in ts: t.join(8)
+    return {n: checked.get(n, (0, 'noanswer'))[1] for n in names}
+
+
+proxy_at = {}  # where the proxy comes out: {'url', 'at', 't'}, so the YouTube tab can say "Downloading through VPN in …"
+
+
+def proxy_where(fresh=False):
+    px = proxy_url()
+    if not px: return {'on': False}
+    if fresh or proxy_at.get('url') != px or time.time() - proxy_at.get('t', 0) > 900:
+        try: at = _ipinfo(px)
+        except Exception: at = None
+        proxy_at.clear(); proxy_at.update(url=px, at=at, t=time.time() if at else time.time() - 840)  # a failure is asked again in a minute
+    a = proxy_at.get('at')
+    return {'on': True, 'at': a and {k: a[k] for k in ('city', 'country', 'ip')}}
 
 
 def proxy_test():
@@ -842,6 +878,8 @@ def proxy_test():
     out = {}
     try: out['via'] = _ipinfo(proxy_url(dict(p)))
     except Exception as e: return {'ok': False, 'text': str(e)}
+    if p.get('on'):
+        proxy_at.clear(); proxy_at.update(url=proxy_url(), at=out['via'], t=time.time())
     try: out['mine'] = _ipinfo('')
     except Exception: out['mine'] = None
     out['ok'] = not out['mine'] or out['mine']['ip'] != out['via']['ip']
@@ -1021,8 +1059,12 @@ class H(BaseHTTPRequestHandler):
             ok, why = paired(self.client_address[0], self.headers.get('X-Shrink-Key', ''))
             if not ok: return self.send(401, {'error': why, 'pair': True})
             if what not in AWAY_OK: return self.send(403, {'error': 'Only on the Mac itself'})
-        if what == 'proxy':  # Settings › Mac helper › Proxy, on this Mac only (saving it is a POST)
+        if what == 'proxy':  # Settings › Proxy, on this Mac only (saving it is a POST)
             if not here: return self.send(403, {'error': 'This computer only'})
+            if 'check' in q:  # check=host:port,host:port (Nord and TorGuard places only)
+                names = [n for n in q['check'].split(',')[:30] if ':' in n and CHECKABLE.fullmatch(n.rsplit(':', 1)[0]) and n.rsplit(':', 1)[1] in ('1080', '1085', '1090')]
+                return self.send(200, {'check': proxy_check(names)})
+            if q.get('where') == '1': return self.send(200, proxy_where(q.get('fresh') == '1'))
             if q.get('test') == '1':
                 with Busy(): return self.send(200, proxy_test())
             return self.send(200, proxy_info())

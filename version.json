@@ -1,1 +1,1 @@
-{"version": "2.33", "notes": ["Proxy: pick a Nord place from a list (US cities, Amsterdam, Stockholm)", "Choosing a service fills in its address; Save turns the proxy on"]}
+{"version": "2.35", "notes": ["Proxy: the Nord list shows only places that answer from your Mac"]}
