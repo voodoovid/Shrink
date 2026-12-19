@@ -1052,14 +1052,14 @@ section>[data-v][hidden]{display:none!important}
 <script src="https://cdnjs.cloudflare.com/ajax/libs/pdf-lib/1.17.1/pdf-lib.min.js"></script>
 <script>
 {
-const VERSION = '2.31';
+const VERSION = '2.32';
 // v2.21: false = dropped files wait for Go (Settings › General › Start right away)
 let goNow = false;
 try { goNow = localStorage.getItem('shrink.gonow') === '1'; } catch (e) {}
 // what changed in this version, in plain words: shown after an update and in Settings (version.json carries the same list for the "ready" notice)
-const NOTES = ['Right-click Process again on downloads and in Processed Files'];
+const NOTES = ['Proxy: choosing Nord or TorGuard fills in the address, and Save turns the proxy on'];
 // earlier versions, one line each: shown in Settings › Updates
-const OLDER = [['2.30', 'Half size: YouTube and Social video line up'], ['2.29', 'Download through a VPN proxy'], ['2.28', 'Right-click Delete on a finished file'], ['2.27', 'Processed Files can always be saved'], ['2.26', 'Settings fit without scrolling; cleaner Processed Files'], ['2.25', 'Never hands back a bigger file'], ['2.24', 'Processed Files stay savable after reopening'], ['2.23', 'Half size shows the whole tab on one screen'], ['2.22', 'Stop button on a file part way through'], ['2.21', 'Go button: change options before files start'], ['2.20', 'Choose folder in Settings › Saving works again'], ['2.19', 'Never makes a video bigger'], ['2.18', 'Fast video on a Mac'], ['2.17', 'iPhone and iPad through a Mac'], ['2.16', 'Social video from any website'], ['2.15', 'Social video tab'], ['2.14', 'Show in Finder waits until a file is saved'], ['2.13', 'Help topics listed on the left in Settings'], ['2.12', 'Settings rebuilt in five sections'], ['2.11', 'Renamed Shrink Studio'], ['2.10', 'Half size works again'], ['2.9', 'Colour: each tab has its own'], ['2.8', 'Half size only touches Shrink’s own window'], ['2.7', 'Short hover tips under the pointer'], ['2.6', 'Right-click a file to change its size'],
+const OLDER = [['2.31', 'Right-click Process again'], ['2.30', 'Half size: YouTube and Social video line up'], ['2.29', 'Download through a VPN proxy'], ['2.28', 'Right-click Delete on a finished file'], ['2.27', 'Processed Files can always be saved'], ['2.26', 'Settings fit without scrolling; cleaner Processed Files'], ['2.25', 'Never hands back a bigger file'], ['2.24', 'Processed Files stay savable after reopening'], ['2.23', 'Half size shows the whole tab on one screen'], ['2.22', 'Stop button on a file part way through'], ['2.21', 'Go button: change options before files start'], ['2.20', 'Choose folder in Settings › Saving works again'], ['2.19', 'Never makes a video bigger'], ['2.18', 'Fast video on a Mac'], ['2.17', 'iPhone and iPad through a Mac'], ['2.16', 'Social video from any website'], ['2.15', 'Social video tab'], ['2.14', 'Show in Finder waits until a file is saved'], ['2.13', 'Help topics listed on the left in Settings'], ['2.12', 'Settings rebuilt in five sections'], ['2.11', 'Renamed Shrink Studio'], ['2.10', 'Half size works again'], ['2.9', 'Colour: each tab has its own'], ['2.8', 'Half size only touches Shrink’s own window'], ['2.7', 'Short hover tips under the pointer'], ['2.6', 'Right-click a file to change its size'],
   ['2.5', 'Half size window'], ['2.4', 'Much faster reading of scanned PDFs on a Mac'], ['2.3', 'Show in Finder'], ['2.2', 'New look, in light and dark'], ['2.1', 'YouTube video and playlists'], ['2.0', 'Combine and edit PDF pages; photo formats']];
 const P = {
   small:    {label:'Smallest', dpi:96,  q:.55, edge:1600, pdfEdge:1200, mp3:128, hint:{pdf:'Smallest PDF. Fine for email and screens.', img:'Smallest photo, up to 1600 px.', vid:'Smallest MP3. Fine for speech.'}},
@@ -1071,6 +1071,7 @@ const P = {
 // v2.7: short hover tips in a larger font under the pointer; every setting's description is about its own tab
 // v2.31: right-click Process again on downloads, made PDFs and Processed Files: the finished file goes back in as a new file (waits for Go)
 // v2.30: Half size: the YouTube and Social video link boxes keep their own height, so the tabs line up
+// v2.32: Proxy: a service's address is filled in (not just a greyed hint); Save turns the proxy on
 // v2.29: Settings › Mac helper › Proxy: YouTube and Social video can go through a VPN's SOCKS5/HTTP proxy (helper 1.13 /api/proxy; yt-dlp --proxy); Test shows the exit address
 // v2.28: right-click Delete on a finished file takes it off the list and Processed Files
 // v2.27: Processed Files can always save a finished file: held for the session at once, lasting copy in IndexedDB (web) or ~/ShrinkHelper/kept (Mac app)
@@ -3156,11 +3157,14 @@ async function pxState(r) {
   try { r = r || await ask('proxy'); } catch (e) { return; }
   if (!r || r.error || !('on' in r)) return; // an older helper: nothing to show yet
   px = r; $('pxSw').checked = !!r.on;
-  $('pxHost').value = r.host || ''; $('pxPort').value = r.port || ''; $('pxUser').value = r.user || ''; $('pxPass').value = '';
+  const sv = PXS[r.service] || PXS.other; // nothing saved yet: the service's own address is filled in, not just shown greyed
+  $('pxHost').value = r.host || sv.host; $('pxPort').value = r.port || sv.port; $('pxUser').value = r.user || ''; $('pxPass').value = '';
   pxDraw();
 }
 async function pxSave(on) {
   if (pxBusy) return null; pxBusy = true;
+  if (!$('pxHost').value.trim()) $('pxHost').value = (PXS[px.service] || PXS.other).host;
+  if (!$('pxPort').value.trim()) $('pxPort').value = (PXS[px.service] || PXS.other).port;
   const body = {service: px.service, kind: px.kind, host: $('pxHost').value.trim(), port: $('pxPort').value.trim(), user: $('pxUser').value.trim(), on};
   if ($('pxPass').value) body.pass = $('pxPass').value;
   let r = null;
@@ -3180,7 +3184,7 @@ $('pxSv').addEventListener('click', e => { const b = e.target.closest('button');
   if (!$('pxPort').value || +$('pxPort').value === was.port) $('pxPort').value = sv.port;
   px.kind = sv.kind; pxDraw(); pxSay(''); });
 $('pxK').addEventListener('click', e => { const b = e.target.closest('button'); if (b) { px.kind = b.dataset.k; pxDraw(); } });
-$('pxSave').onclick = async () => { pxSay('Saving…'); if (await pxSave($('pxSw').checked)) pxSay(px.on ? 'Saved. YouTube and Social video now go through the proxy. Press Test to check.' : 'Saved. Turn the switch on to use it.'); };
+$('pxSave').onclick = async () => { pxSay('Saving…'); if (await pxSave(true)) pxSay('Saved and on. YouTube and Social video now go through the proxy. Press Test to check.'); }; // Save means use it
 $('pxSw').onchange = async () => { const on = $('pxSw').checked; pxSay(on ? 'Turning on…' : 'Turning off…');
   if (await pxSave(on)) pxSay(on ? 'On. If the proxy stops working, downloads stop too, rather than go around it.' : 'Off. Downloads come straight from this Mac again.'); };
 $('pxTest').onclick = async () => {
