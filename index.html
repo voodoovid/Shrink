@@ -460,6 +460,8 @@ section[data-view=st]>[data-v=st],section[data-view=test]>[data-v=test],section[
 section[data-view=old]>[data-v=old]{display:grid}
 section>[data-v][hidden]{display:none!important}
 /* v2.34: "Downloading through VPN in …" on YouTube and Social video */
+#vtoast{position:fixed;left:50%;bottom:20px;transform:translate(-50%,20px);max-width:min(560px,calc(100vw - 32px));padding:10px 16px;border-radius:12px;background:var(--ink);color:var(--card);font-size:13px;line-height:1.35;box-shadow:var(--sh1);opacity:0;pointer-events:none;transition:opacity .2s,transform .2s;z-index:60}
+#vtoast.on{opacity:1;transform:translate(-50%,0)}
 .vpnp{flex:none}.vpnp span{white-space:nowrap} /* v2.40: never clipped: the heading gives way instead */
 .yth{flex-wrap:wrap;row-gap:8px}.yth h2{flex:1 0 auto;white-space:nowrap}
 /* v2.29: Settings › Proxy */
@@ -1114,14 +1116,14 @@ section>[data-v][hidden]{display:none!important}
 <script src="https://cdnjs.cloudflare.com/ajax/libs/pdf-lib/1.17.1/pdf-lib.min.js"></script>
 <script>
 {
-const VERSION = '2.41';
+const VERSION = '2.43';
 // v2.21: false = dropped files wait for Go (Settings › General › Start right away)
 let goNow = false;
 try { goNow = localStorage.getItem('shrink.gonow') === '1'; } catch (e) {}
 // what changed in this version, in plain words: shown after an update and in Settings (version.json carries the same list for the "ready" notice)
-const NOTES = ['Downloading through VPN in Atlanta, US: city and country code, never cut off'];
+const NOTES = ['VPN: if a city fails, Shrink switches to another city in the same country and tells you', 'It never falls back to no VPN'];
 // earlier versions, one line each: shown in Settings › Updates
-const OLDER = [['2.38', 'Audio tab'], ['2.37', 'Proxy renamed VPN; places checked with your login'], ['2.36', 'Presets on PDF, Images and Video'], ['2.35', 'Nord list shows only places that answer'], ['2.34', 'Proxy page; Downloading through VPN in …'], ['2.33', 'Nord proxy places in a list'], ['2.32', 'Proxy address filled in for you'], ['2.31', 'Right-click Process again'], ['2.30', 'Half size: YouTube and Social video line up'], ['2.29', 'Download through a VPN proxy'], ['2.28', 'Right-click Delete on a finished file'], ['2.27', 'Processed Files can always be saved'], ['2.26', 'Settings fit without scrolling; cleaner Processed Files'], ['2.25', 'Never hands back a bigger file'], ['2.24', 'Processed Files stay savable after reopening'], ['2.23', 'Half size shows the whole tab on one screen'], ['2.22', 'Stop button on a file part way through'], ['2.21', 'Go button: change options before files start'], ['2.20', 'Choose folder in Settings › Saving works again'], ['2.19', 'Never makes a video bigger'], ['2.18', 'Fast video on a Mac'], ['2.17', 'iPhone and iPad through a Mac'], ['2.16', 'Social video from any website'], ['2.15', 'Social video tab'], ['2.14', 'Show in Finder waits until a file is saved'], ['2.13', 'Help topics listed on the left in Settings'], ['2.12', 'Settings rebuilt in five sections'], ['2.11', 'Renamed Shrink Studio'], ['2.10', 'Half size works again'], ['2.9', 'Colour: each tab has its own'], ['2.8', 'Half size only touches Shrink’s own window'], ['2.7', 'Short hover tips under the pointer'], ['2.6', 'Right-click a file to change its size'],
+const OLDER = [['2.40', 'VPN label: city and country code'], ['2.38', 'Audio tab'], ['2.37', 'Proxy renamed VPN; places checked with your login'], ['2.36', 'Presets on PDF, Images and Video'], ['2.35', 'Nord list shows only places that answer'], ['2.34', 'Proxy page; Downloading through VPN in …'], ['2.33', 'Nord proxy places in a list'], ['2.32', 'Proxy address filled in for you'], ['2.31', 'Right-click Process again'], ['2.30', 'Half size: YouTube and Social video line up'], ['2.29', 'Download through a VPN proxy'], ['2.28', 'Right-click Delete on a finished file'], ['2.27', 'Processed Files can always be saved'], ['2.26', 'Settings fit without scrolling; cleaner Processed Files'], ['2.25', 'Never hands back a bigger file'], ['2.24', 'Processed Files stay savable after reopening'], ['2.23', 'Half size shows the whole tab on one screen'], ['2.22', 'Stop button on a file part way through'], ['2.21', 'Go button: change options before files start'], ['2.20', 'Choose folder in Settings › Saving works again'], ['2.19', 'Never makes a video bigger'], ['2.18', 'Fast video on a Mac'], ['2.17', 'iPhone and iPad through a Mac'], ['2.16', 'Social video from any website'], ['2.15', 'Social video tab'], ['2.14', 'Show in Finder waits until a file is saved'], ['2.13', 'Help topics listed on the left in Settings'], ['2.12', 'Settings rebuilt in five sections'], ['2.11', 'Renamed Shrink Studio'], ['2.10', 'Half size works again'], ['2.9', 'Colour: each tab has its own'], ['2.8', 'Half size only touches Shrink’s own window'], ['2.7', 'Short hover tips under the pointer'], ['2.6', 'Right-click a file to change its size'],
   ['2.5', 'Half size window'], ['2.4', 'Much faster reading of scanned PDFs on a Mac'], ['2.3', 'Show in Finder'], ['2.2', 'New look, in light and dark'], ['2.1', 'YouTube video and playlists'], ['2.0', 'Combine and edit PDF pages; photo formats']];
 const P = {
   small:    {label:'Smallest', dpi:96,  q:.55, edge:1600, pdfEdge:1200, mp3:128, hint:{pdf:'Smallest PDF. Fine for email and screens.', img:'Smallest photo, up to 1600 px.', vid:'Smallest MP3. Fine for speech.'}},
@@ -1264,7 +1266,7 @@ try { const s = localStorage.getItem('shrink.preset'); if (P[s]) preset = s; } c
 
 $('ver').textContent = 'Shrink ' + VERSION;
 $('ver2').textContent = VERSION;
-$('hver').textContent = VERSION; document.title = 'Shrink Studio ' + VERSION; // v2.41: the version beside the name and in the window title
+$('hver').textContent = VERSION; document.title = 'Shrink Studio ' + VERSION; // v2.43: the version beside the name and in the window title
 
 // ---------- tabs: each kind of work has its own page; the results list is shared ----------
 const AUD = 'audio/*,.m4a,.m4b,.aac,.wav,.aif,.aiff,.flac,.ogg,.opus,.mp3';
@@ -2736,6 +2738,7 @@ async function ytGet(it) {
     if (it.again) return null; // quality changed: this run is thrown away
     const r = await ask(mp4 ? 'vjob' : 'job', mp4 ? {...q, fresh} : q); fresh = 0;
     if (it.stop) throw vErr('Cancelled');
+    vpnNote(it, r.vpn);
     if (r.error) throw vErr(r.error);
     if (r.title && !it.titled) {
       it.titled = true;
@@ -2821,6 +2824,7 @@ async function webGet(it) {
     if (it.again) return null;
     const r = await ask('wjob', {...q, fresh}); fresh = 0;
     if (it.stop) throw vErr('Cancelled');
+    vpnNote(it, r.vpn);
     if (r.error) throw vErr(/YouTube video link|fetch from that site/.test(r.error) ? 'The Shrink helper is updating itself. Try again in a minute.' : r.error); // helper older than 1.9
     if (r.title && !it.titled) {
       it.titled = true;
@@ -3644,6 +3648,14 @@ async function pxWhere(fresh) {
   pxPill();
 }
 $('ytVpn').onclick = $('webVpn').onclick = () => openSet('px');
+// v2.42: a VPN city that failed was swapped for another in the same country (helper 1.18): say so, once per file
+let vtT = 0;
+function vpnNote(it, t) {
+  if (!t || it.vpnSeen === t) return; it.vpnSeen = t;
+  let el = $('vtoast'); if (!el) { el = document.createElement('div'); el.id = 'vtoast'; el.setAttribute('role', 'status'); document.body.append(el); }
+  el.textContent = t; el.classList.add('on'); clearTimeout(vtT); vtT = setTimeout(() => el.classList.remove('on'), 8000);
+  pxAsked = 0; pxWhere(true);
+}
 helperState(); pxWhere();
 if (LOCAL && new URLSearchParams(location.search).get('test')) { setTab('yt'); openYt(); }
 window.shrinkReady = true; hTidy(); drawDock(); loadOuts();
