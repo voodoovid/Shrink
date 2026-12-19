@@ -1,1 +1,1 @@
-{"version": "2.37", "notes": ["Proxy is now called VPN, in Settings and on the tabs", "VPN: each Nord place is checked with your login, all the way to YouTube; places that don’t work are left out", "San Francisco is off the Nord list"]}
+{"version": "2.38", "notes": ["New Audio tab: shrink or convert sound to MP3, M4A or WAV", "Trim audio and even out its volume", "Audio never comes out bigger, unless you pick a new format"]}
