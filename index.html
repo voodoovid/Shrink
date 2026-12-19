@@ -337,7 +337,7 @@ footer{display:flex;justify-content:space-between;gap:6px 12px;flex-wrap:wrap;pa
 }
 /* ---- colour: one hue per tab ---- */
 :root{--hue:#d9480f}
-:root[data-tab=img]{--hue:#2563eb}:root[data-tab=vid]{--hue:#7c3aed}:root[data-tab=yt]{--hue:#e11d48}:root[data-tab=web]{--hue:#0d9488}
+:root[data-tab=img]{--hue:#2563eb}:root[data-tab=vid]{--hue:#7c3aed}:root[data-tab=aud]{--hue:#c026d3}:root[data-tab=yt]{--hue:#e11d48}:root[data-tab=web]{--hue:#0d9488}
 :root{--tab:var(--hue);--tab-ink:light-dark(color-mix(in srgb,var(--hue) 88%,#000),color-mix(in srgb,var(--hue) 58%,#fff));
   --tab-bg:light-dark(color-mix(in srgb,var(--hue) 7%,#fff),color-mix(in srgb,var(--hue) 15%,#141517));
   --tab-line:light-dark(color-mix(in srgb,var(--hue) 40%,#fff),color-mix(in srgb,var(--hue) 55%,#141517));
@@ -352,7 +352,7 @@ body{background-image:radial-gradient(1000px 360px at 50% -90px,light-dark(color
 .lnk{color:var(--tab-ink);text-decoration-color:var(--tab-line)}
 .mark{background:linear-gradient(135deg,#34d399,#059669);box-shadow:0 2px 6px rgba(5,150,105,.35)}
 .mark path{stroke:#fff}
-#tab-pdf{--th:#d9480f}#tab-img{--th:#2563eb}#tab-vid{--th:#7c3aed}#tab-yt{--th:#e11d48}#tab-web{--th:#0d9488}
+#tab-pdf{--th:#d9480f}#tab-img{--th:#2563eb}#tab-vid{--th:#7c3aed}#tab-aud{--th:#c026d3}#tab-yt{--th:#e11d48}#tab-web{--th:#0d9488}
 .tabs svg{opacity:1;color:light-dark(var(--th),color-mix(in srgb,var(--th) 62%,#fff))}
 .tabs button[aria-selected=true]{color:var(--tab-ink)}
 .tabs button[aria-selected=true]::after{background:var(--tab);height:3px;border-radius:3px 3px 0 0}
@@ -701,12 +701,17 @@ section>[data-v][hidden]{display:none!important}
   <p class="hint" id="bH" style="margin-top:12px">Drag pages to reorder them. ↻ turns a page, ✕ removes it.</p>
 </div>
 
-<div class="opts card" id="opts" data-tabs="pdf img vid">
+<div class="opts card" id="opts" data-tabs="pdf img vid aud">
 <div class="pre" id="preRow">
   <span>Presets</span>
   <div class="chips" id="pre" role="group" aria-label="Presets"></div>
 </div>
-<div class="qual" data-tabs="pdf img vid">
+<div class="qual" data-tabs="aud">
+  <span>Make</span>
+  <div class="seg" id="segAF" role="group" aria-label="Audio format"></div>
+  <p class="hint" id="afhint"></p>
+</div>
+<div class="qual" data-tabs="pdf img vid aud" id="qRow">
   <span id="qlab">Quality</span>
   <div class="seg" id="seg" role="group" aria-label="Quality"></div>
   <p class="hint" id="qhint"></p>
@@ -758,6 +763,11 @@ section>[data-v][hidden]{display:none!important}
   <span>Sound</span>
   <div class="seg" id="seg7" role="group" aria-label="Sound"></div>
   <p class="hint" id="snhint"></p>
+</div>
+<div class="qual" data-tabs="aud">
+  <span>Volume</span>
+  <div class="seg" id="segAV" role="group" aria-label="Volume"></div>
+  <p class="hint" id="avhint"></p>
 </div>
 </div>
 
@@ -1004,6 +1014,14 @@ section>[data-v][hidden]{display:none!important}
             <b>MP3</b><span>Sound only. Title and artwork are kept.</span>
           </div>
         </details>
+        <details class="help" data-t="aud" style="--th:#c026d3"><summary><i class="hd"></i>Audio</summary>
+          <div class="kv">
+            <b>Same type</b><span>MP3 stays MP3, M4A stays M4A. WAV, AIFF and FLAC become MP3.</span>
+            <b>Trim</b><span>Press Trim on a file to keep just part.</span>
+            <b>Even out</b><span>Makes quiet files louder and loud ones softer.</span>
+            <b>Size</b><span>Never bigger, unless you pick a new format.</span>
+          </div>
+        </details>
         <details class="help" data-t="yt" style="--th:#e11d48"><summary><i class="hd"></i>YouTube</summary>
           <div class="kv">
             <b>How</b><span>Pick MP3 or MP4, paste a link, press the button.</span>
@@ -1094,14 +1112,14 @@ section>[data-v][hidden]{display:none!important}
 <script src="https://cdnjs.cloudflare.com/ajax/libs/pdf-lib/1.17.1/pdf-lib.min.js"></script>
 <script>
 {
-const VERSION = '2.37';
+const VERSION = '2.38';
 // v2.21: false = dropped files wait for Go (Settings › General › Start right away)
 let goNow = false;
 try { goNow = localStorage.getItem('shrink.gonow') === '1'; } catch (e) {}
 // what changed in this version, in plain words: shown after an update and in Settings (version.json carries the same list for the "ready" notice)
-const NOTES = ['Proxy is now called VPN, in Settings and on the tabs', 'VPN: each Nord place is checked with your login, all the way to YouTube; places that don’t work are left out', 'San Francisco is off the Nord list'];
+const NOTES = ['New Audio tab: shrink or convert sound to MP3, M4A or WAV', 'Trim audio and even out its volume', 'Audio never comes out bigger, unless you pick a new format'];
 // earlier versions, one line each: shown in Settings › Updates
-const OLDER = [['2.36', 'Presets on PDF, Images and Video'], ['2.35', 'Nord list shows only places that answer'], ['2.34', 'Proxy page; Downloading through VPN in …'], ['2.33', 'Nord proxy places in a list'], ['2.32', 'Proxy address filled in for you'], ['2.31', 'Right-click Process again'], ['2.30', 'Half size: YouTube and Social video line up'], ['2.29', 'Download through a VPN proxy'], ['2.28', 'Right-click Delete on a finished file'], ['2.27', 'Processed Files can always be saved'], ['2.26', 'Settings fit without scrolling; cleaner Processed Files'], ['2.25', 'Never hands back a bigger file'], ['2.24', 'Processed Files stay savable after reopening'], ['2.23', 'Half size shows the whole tab on one screen'], ['2.22', 'Stop button on a file part way through'], ['2.21', 'Go button: change options before files start'], ['2.20', 'Choose folder in Settings › Saving works again'], ['2.19', 'Never makes a video bigger'], ['2.18', 'Fast video on a Mac'], ['2.17', 'iPhone and iPad through a Mac'], ['2.16', 'Social video from any website'], ['2.15', 'Social video tab'], ['2.14', 'Show in Finder waits until a file is saved'], ['2.13', 'Help topics listed on the left in Settings'], ['2.12', 'Settings rebuilt in five sections'], ['2.11', 'Renamed Shrink Studio'], ['2.10', 'Half size works again'], ['2.9', 'Colour: each tab has its own'], ['2.8', 'Half size only touches Shrink’s own window'], ['2.7', 'Short hover tips under the pointer'], ['2.6', 'Right-click a file to change its size'],
+const OLDER = [['2.37', 'Proxy renamed VPN; places checked with your login'], ['2.36', 'Presets on PDF, Images and Video'], ['2.35', 'Nord list shows only places that answer'], ['2.34', 'Proxy page; Downloading through VPN in …'], ['2.33', 'Nord proxy places in a list'], ['2.32', 'Proxy address filled in for you'], ['2.31', 'Right-click Process again'], ['2.30', 'Half size: YouTube and Social video line up'], ['2.29', 'Download through a VPN proxy'], ['2.28', 'Right-click Delete on a finished file'], ['2.27', 'Processed Files can always be saved'], ['2.26', 'Settings fit without scrolling; cleaner Processed Files'], ['2.25', 'Never hands back a bigger file'], ['2.24', 'Processed Files stay savable after reopening'], ['2.23', 'Half size shows the whole tab on one screen'], ['2.22', 'Stop button on a file part way through'], ['2.21', 'Go button: change options before files start'], ['2.20', 'Choose folder in Settings › Saving works again'], ['2.19', 'Never makes a video bigger'], ['2.18', 'Fast video on a Mac'], ['2.17', 'iPhone and iPad through a Mac'], ['2.16', 'Social video from any website'], ['2.15', 'Social video tab'], ['2.14', 'Show in Finder waits until a file is saved'], ['2.13', 'Help topics listed on the left in Settings'], ['2.12', 'Settings rebuilt in five sections'], ['2.11', 'Renamed Shrink Studio'], ['2.10', 'Half size works again'], ['2.9', 'Colour: each tab has its own'], ['2.8', 'Half size only touches Shrink’s own window'], ['2.7', 'Short hover tips under the pointer'], ['2.6', 'Right-click a file to change its size'],
   ['2.5', 'Half size window'], ['2.4', 'Much faster reading of scanned PDFs on a Mac'], ['2.3', 'Show in Finder'], ['2.2', 'New look, in light and dark'], ['2.1', 'YouTube video and playlists'], ['2.0', 'Combine and edit PDF pages; photo formats']];
 const P = {
   small:    {label:'Smallest', dpi:96,  q:.55, edge:1600, pdfEdge:1200, mp3:128, hint:{pdf:'Smallest PDF. Fine for email and screens.', img:'Smallest photo, up to 1600 px.', vid:'Smallest MP3. Fine for speech.'}},
@@ -1220,6 +1238,21 @@ try {
 } catch (e) {}
 let ocr = 'on', vmode = 'mp4';
 try { const a = localStorage.getItem('shrink.ocr'), b = localStorage.getItem('shrink.video'); if (OCR[a]) ocr = a; if (VMODES[b]) vmode = b; } catch (e) {}
+// v2.34: the Audio tab: what to make, and whether to even out the volume
+const AFMT = {
+  same: {label:'Same type', hint:'MP3 stays MP3, M4A stays M4A. WAV, AIFF and FLAC become MP3.'},
+  mp3:  {label:'MP3', hint:'Plays everywhere.'},
+  m4a:  {label:'M4A', hint:'Smaller than MP3 for the same sound.'},
+  wav:  {label:'WAV', hint:'No quality loss, but much bigger.'}
+};
+const AVOL = {
+  keep: {label:'Leave as is', hint:'The volume stays as it is.'},
+  even: {label:'Even out', hint:'Quiet files louder, loud ones softer. Never clips.'}
+};
+const AKB = {small: {mp3: 128, m4a: 96}, balanced: {mp3: 192, m4a: 160}, sharp: {mp3: 320, m4a: 256}};
+const aKbps = (q, f) => AKB[q === 'hd' ? 'balanced' : q][f];
+let afmt = 'same', avol = 'keep';
+try { const a = localStorage.getItem('shrink.afmt'), b = localStorage.getItem('shrink.avol'); if (AFMT[a]) afmt = a; if (AVOL[b]) avol = b; } catch (e) {}
 let mode = 'keep';
 try { const s = localStorage.getItem('shrink.mode'); if (MODES[s]) mode = s; } catch (e) {}
 const $ = id => document.getElementById(id);
@@ -1237,8 +1270,10 @@ const TABS = {
         icon: '<path d="M14 3H7a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2V8z"/><path d="M14 3v5h5M9 13h6M9 17h4"/>'},
   img: {label: 'Images', title: 'Drop photos here', sub: 'JPEG, PNG, WebP or HEIC. They shrink the moment they land.', subGo: 'JPEG, PNG, WebP or HEIC. Pick your options, then press Go.', accept: 'image/jpeg,image/png,image/webp,image/heic,.heic',
         icon: '<rect x="3" y="4" width="18" height="16" rx="2"/><circle cx="8.5" cy="9.5" r="1.5"/><path d="m21 16-5-5-9 9"/>'},
-  vid: {label: 'Video & audio', short: 'Video', title: 'Drop videos or audio here', sub: 'Videos shrink, or become a GIF or MP3. Audio becomes MP3.', subGo: 'Videos shrink, or become a GIF or MP3. Pick your options, then press Go.', accept: 'video/*,.mov,.mp4,.m4v,' + AUD,
+  vid: {label: 'Video', title: 'Drop videos here', sub: 'They shrink, or become a GIF or MP3.', subGo: 'They shrink, or become a GIF or MP3. Pick your options, then press Go.', accept: 'video/*,.mov,.mp4,.m4v,.mkv,.webm',
         icon: '<rect x="3" y="5" width="13" height="14" rx="2"/><path d="m16 10 5-3v10l-5-3"/>'},
+  aud: {label: 'Audio', title: 'Drop audio here', sub: 'MP3, M4A, WAV, AIFF, FLAC and more. They shrink the moment they land.', subGo: 'MP3, M4A, WAV, AIFF, FLAC and more. Pick your options, then press Go.', accept: AUD,
+        icon: '<path d="M9 18V5l12-2v13"/><circle cx="6" cy="18" r="3"/><circle cx="18" cy="16" r="3"/>'},
   yt:  {label: 'YouTube', icon: '<rect x="2.5" y="5" width="19" height="14" rx="4"/><path d="m10 9 5 3-5 3z"/>'},
   web: {label: 'Social video', short: 'Social', icon: '<circle cx="12" cy="12" r="9"/><path d="M3 12h18M12 3a14 14 0 0 1 0 18M12 3a14 14 0 0 0 0 18"/>'}
 };
@@ -1259,7 +1294,7 @@ function setTab(k, focus) {
     $('pick').accept = t.accept;
   }
   for (const r of document.querySelectorAll('[data-tabs]')) r.hidden = !r.dataset.tabs.split(' ').includes(k);
-  if (window.shrinkReady) { drawSeg(); drawPre(); if (k === 'vid') drawVid(); if (k === 'yt') drawYt(); if (k === 'web') drawWeb(); showTools(); summary(); hMode = false; hSel.clear(); drawHist(); }
+  if (window.shrinkReady) { drawSeg(); drawPre(); if (k === 'vid') drawVid(); if (k === 'aud') drawAud(); if (k === 'yt') drawYt(); if (k === 'web') drawWeb(); showTools(); summary(); hMode = false; hSel.clear(); drawHist(); }
   const ed = k === 'pdf' && ptool === 'edit';
   $('board').hidden = !ed || !bpages.length;
   if (ed) { $('dropT').textContent = 'Drop PDFs to combine or edit'; $('dropS').textContent = 'Their pages appear below. Reorder, turn, remove, then make one PDF or split it.'; }
@@ -1335,6 +1370,7 @@ $('oldL').innerHTML = OLDER.slice(0, 16).map(([v, t]) => `<div title="${v}: ${t}
 $('kv').innerHTML = Object.values(P).map(p => `<b>${p.label}</b><span>PDF pages ${p.dpi} dpi · photos up to ${p.edge} px · JPEG ${Math.round(p.q*100)}% · MP3 ${p.mp3} kbps</span>`).join('');
 
 function drawSeg() { // on the Video & audio tab this is the MP3 quality: three bitrates (1080p and Balanced are both 192)
+  if (tab === 'aud') return drawAudQ();
   const v = tab === 'vid', t = P.small.hint[tab] ? tab : 'pdf', cur = v && preset === 'hd' ? 'balanced' : preset;
   $('seg').innerHTML = Object.entries(P).filter(([k]) => !v || k !== 'hd').map(([k, p]) =>
     `<button type="button" data-k="${k}" aria-pressed="${k === cur}" title="${p.hint[t]}">${v ? p.mp3 + ' kbps' : p.label}</button>`).join('');
@@ -1378,6 +1414,22 @@ function drawVid() {
   drawOpt('seg7', 'snhint', SOUNDS, sound);
 }
 drawVid();
+// the Audio tab's rows; Quality shows the bitrates of the format being made (WAV has none)
+function drawAudQ() {
+  const f = afmt === 'm4a' ? 'm4a' : 'mp3', cur = preset === 'hd' ? 'balanced' : preset, up = afmt === 'same' ? ' or less' : '';
+  $('seg').innerHTML = ['small', 'balanced', 'sharp'].map(k =>
+    `<button type="button" data-k="${k}" aria-pressed="${k === cur}" title="${P[k].label}">${aKbps(k, f)} kbps</button>`).join('');
+  $('qlab').textContent = 'Quality';
+  $('qhint').textContent = {small: 'Smallest. Fine for speech.', balanced: 'Good for music.', sharp: 'Best sound, bigger file.'}[cur] + (up ? ' Never more than the file has now.' : '');
+  $('qRow').hidden = tab !== 'aud' ? $('qRow').hidden : afmt === 'wav';
+}
+function drawAud() {
+  drawOpt('segAF', 'afhint', AFMT, afmt); drawOpt('segAV', 'avhint', AVOL, avol);
+  if (tab === 'aud') drawAudQ(); else $('qRow').hidden = !['pdf', 'img', 'vid'].includes(tab);
+}
+drawAud();
+onSeg('segAF', () => afmt, k => { afmt = k; keep('shrink.afmt', k); drawAud(); drawPre(); redo(it => isAud(it.file)); }, true);
+onSeg('segAV', () => avol, k => { avol = k; keep('shrink.avol', k); drawAud(); drawPre(); redo(it => isAud(it.file)); }, true);
 function drawPdfImg() {
   drawOpt('segT', 'thint', PTOOLS, ptool); drawOpt('segPT', 'pthint', PTARGET, ptarget);
   drawOpt('segF', 'fhint', IFMT, ifmt); drawOpt('segR', 'rhint', IRES, ires);
@@ -1398,7 +1450,7 @@ $('seg7').addEventListener('click', e => {
   const b = e.target.closest('button'); if (!b || b.dataset.k === sound) return;
   sound = b.dataset.k; keep('shrink.sound', sound); drawVid(); redo(it => isVid(it.file));
 });
-const onSeg = (id, get, set) => $(id).addEventListener('click', e => { const b = e.target.closest('button'); if (b && b.dataset.k !== get()) { set(b.dataset.k); drawPdfImg(); } });
+function onSeg(id, get, set, own) { $(id).addEventListener('click', e => { const b = e.target.closest('button'); if (b && b.dataset.k !== get()) { set(b.dataset.k); if (!own) drawPdfImg(); } }); }
 onSeg('segT', () => ptool, k => { ptool = k; keep('shrink.ptool', k); });
 onSeg('segPT', () => ptarget, k => { ptarget = k; keep('shrink.ptarget', k); if (k === 'mb') setTimeout(() => $('pmb').focus()); redo(it => isPdf(it.file) && !it.made); });
 onSeg('segF', () => ifmt, k => { ifmt = k; keep('shrink.ifmt', k); redo(it => isImg(it.file)); });
@@ -1452,13 +1504,13 @@ function nameIt(it) {
   const base = it.file.name.replace(/\.[^.]+$/, '');
   const ext = it.kept ? (it.file.name.match(/\.[^.]+$/) || [''])[0] : it.ext;
   // a new MP3 can't clash with the original's name, so it needs no ending
-  it.outName = base + (it.trim && !it.kept ? '-trimmed' : it.yt || (ext === '.mp3' && !/\.mp3$/i.test(it.file.name)) ? '' : sufFor(it)) + ext;
+  it.outName = base + (it.trim && !it.kept ? '-trimmed' : it.yt || (/^\.(mp3|m4a|wav)$/.test(ext) && !it.file.name.toLowerCase().endsWith(ext)) ? '' : sufFor(it)) + ext;
   it.btn.title = 'Save as ' + it.outName;
 }
 $('seg').addEventListener('click', e => {
   const b = e.target.closest('button'); if (!b) return;
   if (b.dataset.k === preset) return;
-  preset = b.dataset.k; drawSeg();
+  preset = b.dataset.k; drawSeg(); drawPre();
   try { localStorage.setItem('shrink.preset', preset); } catch (e) {}
   redo(it => !it.yt && (!isVid(it.file) || vmode === 'mp3')); // video is the same at every quality, so it doesn't need redoing
 });
@@ -1478,9 +1530,11 @@ const PV = { // name: [get, set, check]
   vsize: [() => vsize, v => { vsize = v; keep('shrink.vsize', v); }, v => !!VSIZES[v]],
   targetMb: [() => targetMb, v => { targetMb = +v; keep('shrink.mb', v); }, num],
   gsize: [() => gsize, v => { gsize = v; keep('shrink.gsize', v); }, v => !!GSIZES[v]],
-  sound: [() => sound, v => { sound = v; keep('shrink.sound', v); }, v => !!SOUNDS[v]]
+  sound: [() => sound, v => { sound = v; keep('shrink.sound', v); }, v => !!SOUNDS[v]],
+  afmt: [() => afmt, v => { afmt = v; keep('shrink.afmt', v); }, v => !!AFMT[v]],
+  avol: [() => avol, v => { avol = v; keep('shrink.avol', v); }, v => !!AVOL[v]]
 };
-const PKEYS = {pdf: ['preset', 'ptarget', 'pdfMb', 'mode', 'ocr'], img: ['preset', 'ifmt', 'ires', 'itarget', 'imgMb'], vid: ['vmode', 'vsize', 'targetMb', 'gsize', 'sound', 'preset']};
+const PKEYS = {pdf: ['preset', 'ptarget', 'pdfMb', 'mode', 'ocr'], img: ['preset', 'ifmt', 'ires', 'itarget', 'imgMb'], vid: ['vmode', 'vsize', 'targetMb', 'gsize', 'sound', 'preset'], aud: ['afmt', 'preset', 'avol']};
 const PBUILT = {
   pdf: [{id: 'b-mail', name: 'Email', v: {ptarget: 'mb', pdfMb: 10, preset: 'balanced', mode: 'keep'}},
         {id: 'b-tiny', name: 'Smallest', v: {ptarget: 'off', preset: 'small', mode: 'flat'}},
@@ -1491,9 +1545,12 @@ const PBUILT = {
   vid: [{id: 'b-mail', name: 'Email', v: {vmode: 'mp4', vsize: 'mb', targetMb: 24, sound: 'keep'}},
         {id: 'b-insta', name: 'Instagram', v: {vmode: 'mp4', vsize: '1080', sound: 'keep'}},
         {id: 'b-phone', name: 'Phone', v: {vmode: 'mp4', vsize: '720', sound: 'keep'}},
-        {id: 'b-gif', name: 'GIF', v: {vmode: 'gif', gsize: '480'}}]
+        {id: 'b-gif', name: 'GIF', v: {vmode: 'gif', gsize: '480'}}],
+  aud: [{id: 'b-pod', name: 'Podcast', v: {afmt: 'mp3', preset: 'small', avol: 'even'}},
+        {id: 'b-music', name: 'Music', v: {afmt: 'same', preset: 'sharp', avol: 'keep'}},
+        {id: 'b-tiny', name: 'Smallest', v: {afmt: 'same', preset: 'small', avol: 'keep'}}]
 };
-let pUser = {pdf: [], img: [], vid: []}, pHide = [];
+let pUser = {pdf: [], img: [], vid: [], aud: []}, pHide = [];
 try { const o = JSON.parse(localStorage.getItem('shrink.presets')) || {}; for (const k in pUser) if (Array.isArray(o[k])) pUser[k] = o[k].filter(x => x && x.name && x.v); if (Array.isArray(o.hide)) pHide = o.hide; } catch (e) {}
 const pKeep = () => keep('shrink.presets', JSON.stringify({...pUser, hide: pHide}));
 const pList = k => [...PBUILT[k].filter(x => !pHide.includes(k + ':' + x.id)), ...pUser[k]];
@@ -1508,6 +1565,7 @@ function pSay(x) { // a short summary for the hover tip
   if (v.ptarget === 'mb') o.push('under ' + fmtMb(v.pdfMb || pdfMb)); if (v.itarget === 'mb') o.push('under ' + fmtMb(v.imgMb || imgMb));
   if (v.preset && !(v.ptarget === 'mb')) o.push(P[v.preset].label.toLowerCase() + ' quality');
   if (v.mode === 'flat') o.push('flattened'); if (v.sound === 'mute') o.push('muted');
+  if (v.afmt) { o.length = 0; o.push(AFMT[v.afmt].label + (v.afmt === 'wav' ? '' : ', ' + aKbps(v.preset || preset, v.afmt === 'm4a' ? 'm4a' : 'mp3') + ' kbps' + (v.afmt === 'same' ? ' or less' : ''))); if (v.avol === 'even') o.push('volume evened out'); }
   return o.join(', ').replace(/^./, c => c.toUpperCase());
 }
 let pNaming = false;
@@ -1538,7 +1596,7 @@ function pAdd(name) {
 }
 function pApply(k, x) {
   for (const [n, v] of Object.entries(x.v)) if (PV[n] && PV[n][2](v)) PV[n][1](v);
-  drawSeg(); drawSeg3(); drawOpt('seg4', 'ohint', OCR, ocr); drawOpt('seg5', 'vhint', VMODES, vmode); drawVid(); drawPdfImg();
+  drawSeg(); drawSeg3(); drawOpt('seg4', 'ohint', OCR, ocr); drawOpt('seg5', 'vhint', VMODES, vmode); drawVid(); drawAud(); drawPdfImg();
   if (ocr === 'on' && k === 'pdf') warmOcr();
   redo(it => !it.yt && kindOf(it) === k, k === 'vid');
 }
@@ -1592,7 +1650,7 @@ const isAud = f => /^audio\//.test(f.type) || /\.(m4a|m4b|m4p|aac|wav|aiff?|flac
 const isVid = f => !isAud(f) && (/^video\//.test(f.type) || /\.(mov|mp4|m4v|avi|mkv|webm)$/i.test(f.name));
 
 const size = it => it.web ? it.site : it.yt ? 'YouTube' : fmt(it.file.size);
-const kindOf = it => it.web ? 'web' : it.yt ? 'yt' : isPdf(it.file) ? 'pdf' : isImg(it.file) ? 'img' : isVid(it.file) || isAud(it.file) ? 'vid' : it.kind; // a file Shrink can't use stays on the tab it was dropped on
+const kindOf = it => it.web ? 'web' : it.yt ? 'yt' : isPdf(it.file) ? 'pdf' : isImg(it.file) ? 'img' : isVid(it.file) ? 'vid' : isAud(it.file) ? 'aud' : it.kind; // a file Shrink can't use stays on the tab it was dropped on
 const mine = () => items.filter(it => kindOf(it) === tab); // the files that belong to the open tab
 const TAG = it => it.web ? 'Social' : it.yt ? 'YouTube' : isPdf(it.file) ? 'PDF' : isImg(it.file) ? 'Photo' : isAud(it.file) ? 'Audio' : isVid(it.file) ? 'Video' : 'File';
 function setName(it, text) {
@@ -1666,7 +1724,7 @@ function addFiles(files, toBoard, now) {
     if (now || goNow) { it.meta.textContent = fmt(f.size) + ' · waiting…'; queue.push(it); } else waitForGo(it);
   }
   // files for another tab were dropped here: go to where they are listed
-  const ks = files.map(f => isPdf(f) ? 'pdf' : isImg(f) ? 'img' : isVid(f) || isAud(f) ? 'vid' : tab);
+  const ks = files.map(f => isPdf(f) ? 'pdf' : isImg(f) ? 'img' : isVid(f) ? 'vid' : isAud(f) ? 'aud' : tab);
   if (ks.length && !ks.includes(tab)) setTab(ks[0]);
   showTools(); summary();
   counts(); run();
@@ -1677,17 +1735,17 @@ async function run() {
   while (queue.length) {
     const it = queue.shift(), p = P[own(it, 'preset', preset)];
     it.working = true; it.halt = false; it.note = ''; it.must = false; it.conv = false; it.vnote = ''; drawStops();
-    const toMp3 = (it.yt && it.ykind !== 'mp4') || (!it.yt && isAud(it.file)) || (isVid(it.file) && vmode === 'mp3'), toGif = !toMp3 && isVid(it.file) && vmode === 'gif';
+    const toAud = !it.yt && isAud(it.file), toMp3 = !toAud && ((it.yt && it.ykind !== 'mp4') || (isVid(it.file) && vmode === 'mp3')), toGif = !toMp3 && isVid(it.file) && vmode === 'gif';
     try {
-      const job = it.yt ? ytGet(it) : toMp3 ? makeMp3(it, p) : toGif ? makeGif(it) : isVid(it.file) ? shrinkVid(it) : isPdf(it.file) ? (ptarget === 'mb' && !it.made ? pdfToTarget(it, p) : doPdf(it, p)) : shrinkImg(it, p);
+      const job = it.yt ? ytGet(it) : toAud ? doAudio(it, own(it, 'preset', preset)) : toMp3 ? makeMp3(it, p) : toGif ? makeGif(it) : isVid(it.file) ? shrinkVid(it) : isPdf(it.file) ? (ptarget === 'mb' && !it.made ? pdfToTarget(it, p) : doPdf(it, p)) : shrinkImg(it, p);
       job.catch(() => {}); // after Stop nobody waits for it
       const blob = await Promise.race([job, new Promise(r => { it.halted = r; })]); // Stop settles this at once
       it.working = false; it.halted = null;
       if (it.halt) continue; // stopped: the row already says so
       if (it.again) { reset(it); queue.push(it); continue; } // settings changed mid-way
       if (it.ov && it.ov.preset && !it.yt) it.note += ` · ${P[it.ov.preset].label} quality`;
-      done(it, blob, it.yt ? (it.ykind === 'mp4' ? '.mp4' : '.mp3') : toMp3 ? '.mp3' : toGif ? '.gif' : isVid(it.file) ? '.mp4' : isPdf(it.file) ? '.pdf' : IFMT[ifmt].ext);
-    } catch (e) { it.working = false; it.halted = null; if (it.halt) continue; if (it.again) { reset(it); queue.push(it); continue; } console.error(e); fail(it, e && e.shrinkMsg ? e.shrinkMsg : (toMp3 ? 'Couldn’t convert this file' : 'Couldn’t shrink this file') + (/password|encrypt/i.test(e && e.name + e.message) ? ' — it is password-protected' : '')); }
+      done(it, blob, it.yt ? (it.ykind === 'mp4' ? '.mp4' : '.mp3') : toAud ? it.aext : toMp3 ? '.mp3' : toGif ? '.gif' : isVid(it.file) ? '.mp4' : isPdf(it.file) ? '.pdf' : IFMT[ifmt].ext);
+    } catch (e) { it.working = false; it.halted = null; if (it.halt) continue; if (it.again) { reset(it); queue.push(it); continue; } console.error(e); fail(it, e && e.shrinkMsg ? e.shrinkMsg : (toMp3 || toAud ? 'Couldn’t convert this file' : 'Couldn’t shrink this file') + (/password|encrypt/i.test(e && e.name + e.message) ? ' — it is password-protected' : '')); }
     finally { it.working = false; }
   }
   busy = false; drop.classList.remove('busy'); summary(); counts();
@@ -2200,6 +2258,155 @@ async function makeMp3(it, p) {
   }
   await output.finalize();
   return finish(output);
+}
+
+// v2.34: the Audio tab. Shrinks or converts sound, trims it, evens out the volume.
+// Never bigger in the same format: the bitrate is capped at what the file has now, and a file that can't get smaller is kept as it is.
+// Only a format the user picks (MP3 from M4A, WAV) may come out bigger, and the row says so.
+const AEXT = {mp3: '.mp3', m4a: '.m4a', wav: '.wav'}, ATYPE = {mp3: 'audio/mpeg', m4a: 'audio/mp4', wav: 'audio/wav'};
+const MP3K = [32, 40, 48, 56, 64, 80, 96, 112, 128, 160, 192, 224, 256, 320]; // the bitrates MP3 allows
+const AEFF = {mp3: 1, aac: .75, opus: .6, vorbis: .7}; // bits each needs next to MP3 for the same sound
+async function doAudio(it, q) {
+  prog(it, 0, 'loading audio engine…');
+  let MB;
+  try { MB = await getMP3(); } catch (e) { console.error(e); throw vErr('Couldn’t load the audio engine — check the internet connection'); }
+  const {Input, Output, Conversion, BlobSource, ALL_FORMATS, Mp3OutputFormat, Mp4OutputFormat, WavOutputFormat, BufferTarget, AudioSampleSink, AudioSample, AudioBufferSource, canEncodeAudio} = MB;
+  const name = it.file.name.toLowerCase(), ext = (name.match(/\.[^.]+$/) || [''])[0];
+  let input = null, track = null;
+  try { input = new Input({formats: ALL_FORMATS, source: new BlobSource(it.file)}); track = await input.getPrimaryAudioTrack(); }
+  catch (e) { console.warn(e); input = null; }
+  if (input && !track) throw vErr('There’s no sound in this file');
+  const codec = track ? await track.getCodec().catch(() => null) : null;
+  const lossless = !codec || /^(pcm|flac|alac|ulaw|alaw)/.test(codec);
+  const hasAac = await canEncodeAudio('aac').catch(() => false);
+  // what to make: 'same' keeps MP3 as MP3 and M4A as M4A; lossless sound becomes MP3, other kinds the nearest we can make
+  const srcF = codec === 'mp3' && ext === '.mp3' ? 'mp3' : codec === 'aac' && /^\.(m4a|m4b|mp4)$/.test(ext) ? 'm4a' : /^pcm-s16$|^pcm-s24$|^pcm-f32$/.test(codec || '') && ext === '.wav' ? 'wav' : null;
+  let fmt = afmt;
+  if (fmt === 'same') fmt = srcF && srcF !== 'wav' ? srcF : lossless ? 'mp3' : codec === 'aac' || hasAac && codec !== 'mp3' ? 'm4a' : 'mp3';
+  if (afmt === 'same' && fmt === 'm4a' && !hasAac && avol === 'even') fmt = 'mp3'; // this browser can only copy AAC, not make it
+  const same = fmt === srcF, newFmt = !same && afmt !== 'same'; // only a format the user picked may be bigger
+  const small = !newFmt; // Same type: never bigger, even when the type had to change
+  if (fmt === 'm4a' && !hasAac && !same) throw vErr('This browser can’t make M4A files — pick MP3, or use Chrome or the Shrink Studio app');
+  it.aext = AEXT[fmt];
+  if (!track || !(typeof AudioDecoder !== 'undefined' && await track.canDecode().catch(() => false))) return audOld(it, q, fmt, MB);
+  const c = await clip(it, input), even = avol === 'even';
+  const sr = typeof track.getSampleRate === 'function' ? await track.getSampleRate() : track.sampleRate;
+  const ch = typeof track.getNumberOfChannels === 'function' ? await track.getNumberOfChannels() : track.numberOfChannels;
+  let srcBits = 0; try { srcBits = (await track.computePacketStats(400)).averageBitrate || 0; } catch (e) {}
+  if (!srcBits) srcBits = it.file.size * 8 / c.dur;
+  const scaled = it.file.size * c.len / c.dur; // the original's size for the part being kept
+  // the bitrate: the chosen one, but never more than the sound has now (in MP3 or AAC terms)
+  let kb = fmt === 'wav' ? 0 : aKbps(q, fmt), copy = false;
+  if (kb && (small || !lossless) && (lossless || AEFF[codec])) {
+    const cap = lossless ? srcBits / 1000 * .9 : srcBits / 1000 / AEFF[codec] * (fmt === 'm4a' ? AEFF.aac : 1);
+    if (same && kb >= cap * .95) { copy = true; kb = Math.max(32, Math.floor(cap * .9 / 8) * 8); } // re-encoding can't shrink it
+    else kb = Math.min(kb, Math.max(32, Math.round(cap)));
+  }
+  if (fmt === 'wav' && same && !/^pcm-s16/.test(codec)) copy = false; else if (fmt === 'wav' && same) copy = true;
+  const cut = c.trimmed ? ` · ${tfmt(c.a)}–${tfmt(c.b)}` : '';
+  // even out: measure the loudness of the part being kept (quiet gaps don't count), then pick a gain that never clips
+  let gain = 1, vnote = '';
+  if (even) {
+    const sink = new AudioSampleSink(track);
+    let sum = 0, n = 0, all = 0, alln = 0, peak = 0, buf = new Float32Array(4096);
+    for await (const s of sink.samples(c.a, c.b)) {
+      if (it.halt || it.again) { s.close(); if (it.again) return null; throw vErr('Stopped'); }
+      const fr = s.numberOfFrames; if (buf.length < fr) buf = new Float32Array(fr);
+      let bs = 0;
+      for (let i = 0; i < s.numberOfChannels; i++) {
+        const v = buf.subarray(0, fr); s.copyTo(v, {planeIndex: i, format: 'f32-planar'});
+        for (let k = 0; k < fr; k++) { const x = v[k]; bs += x * x; const a = x < 0 ? -x : x; if (a > peak) peak = a; }
+      }
+      const m = bs / (fr * s.numberOfChannels);
+      all += bs; alln += fr * s.numberOfChannels;
+      if (m > 1e-6) { sum += bs; n += fr * s.numberOfChannels; } // quieter than -60 dB: a gap, not counted
+      prog(it, .4 * Math.min(1, (s.timestamp - c.a) / c.len), `measuring the volume… ${Math.round(100 * Math.min(1, (s.timestamp - c.a) / c.len))}%`);
+      s.close();
+    }
+    if (!n) { sum = all; n = alln; }
+    if (n && peak > 0) {
+      const rms = 10 * Math.log10(sum / n), want = Math.pow(10, (-16 - rms) / 20);
+      gain = Math.min(want, .891 / peak); // -16 dB loudness, peaks no higher than -1 dB
+      const db = 20 * Math.log10(gain);
+      if (Math.abs(db) < .5) { gain = 1; vnote = ' · volume already even'; } else vnote = ` · volume ${db > 0 ? '+' : '−'}${Math.abs(db).toFixed(1)} dB`;
+    }
+  }
+  const changed = c.trimmed || gain !== 1;
+  // nothing to do: same format, can't get smaller, no trim, no volume change
+  if (same && copy && !changed) { it.must = false; it.conv = false; it.note = (fmt === 'wav' ? ' · WAV can’t get smaller — pick MP3 or M4A' : '') + vnote; return it.file; }
+  const off = even ? .4 : 0, label = copy && gain === 1 ? 'trimming' : `making ${AFMT[fmt].label}`;
+  let used = kb;
+  const run1 = async kbps => {
+    used = kbps;
+    const output = new Output({format: fmt === 'mp3' ? new Mp3OutputFormat() : fmt === 'm4a' ? new Mp4OutputFormat({fastStart: 'in-memory'}) : new WavOutputFormat(), target: new BufferTarget()});
+    let audio;
+    if (copy && gain === 1) audio = {}; // the sound copied as it is, only cut
+    else {
+      audio = {codec: fmt === 'wav' ? 'pcm-s16' : fmt === 'm4a' ? 'aac' : 'mp3', numberOfChannels: Math.min(2, ch), forceTranscode: true,
+        sampleRate: fmt === 'mp3' ? [32000, 44100, 48000, 16000, 22050, 24000].includes(sr) ? sr : sr % 11025 === 0 ? 44100 : 48000 : fmt === 'm4a' ? ([44100, 48000].includes(sr) ? sr : 48000) : sr};
+      if (kbps) audio.bitrate = (fmt === 'mp3' ? MP3K.filter(x => x <= kbps).pop() || 32 : kbps) * 1000;
+      if (gain !== 1) audio.process = s => {
+        const fr = s.numberOfFrames, nc = s.numberOfChannels, d = new Float32Array(fr * nc);
+        for (let i = 0; i < nc; i++) { const v = d.subarray(i * fr, (i + 1) * fr); s.copyTo(v, {planeIndex: i, format: 'f32-planar'}); for (let k = 0; k < fr; k++) v[k] *= gain; }
+        const o = new AudioSample({data: d, format: 'f32-planar', numberOfChannels: nc, sampleRate: s.sampleRate, timestamp: s.timestamp}); s.close(); return o;
+      };
+    }
+    const conv = await Conversion.init({input, output, showWarnings: false, video: {discard: true}, trim: c.trimmed ? {start: c.a, end: c.b} : undefined,
+      copy: {shiftTolerance: .5}, audio: t => t.id === track.id ? audio : {discard: true}}); // a copied cut may start up to 1/4 s early (MP3 needs its lead-in)
+    if (!conv.isValid) throw vErr(fmt === 'm4a' ? 'This browser can’t make M4A files — pick MP3' : 'This browser can’t convert this sound');
+    conv.onProgress = f => { if (it.again || it.halt) conv.cancel().catch(() => {}); prog(it, off + (1 - off) * f, `${label}… ${Math.round(f * 100)}%` + eta(it, f, c.len)); };
+    try { await conv.execute(); } catch (e) { if (it.again) return null; throw e; }
+    return new Blob([output.target.buffer], {type: ATYPE[fmt]});
+  };
+  it.t0 = 0;
+  let out = await run1(kb);
+  if (!out) return null;
+  // the last check: the same format never comes out bigger
+  if (small && out.size > scaled && kb && !(copy && gain === 1)) { out = await run1(Math.max(32, Math.floor(kb * scaled / out.size * .9 / 8) * 8)); if (!out) return null; }
+  if (small && out.size > scaled) {
+    if (!changed || !same) { it.must = false; it.conv = false; it.note = ' · making it smaller didn’t work' + vnote; return it.file; }
+    if (!changed) { it.must = false; it.conv = false; it.note = vnote; return it.file; }
+    if (gain === 1) { copy = true; out = await run1(0); if (!out) return null; } // a trim: copy the sound, only cut
+  }
+  it.must = changed || !same; it.conv = !same;
+  it.note = (fmt === 'wav' ? ' · WAV' + (newFmt && out.size > it.file.size ? ', which doesn’t compress' : '') : copy && gain === 1 ? ' · sound copied as it is' : ` · ${AFMT[fmt].label}, ${fmt === 'mp3' ? MP3K.filter(x => x <= used).pop() || 32 : used} kbps`) + vnote + cut;
+  if (newFmt && out.size > scaled) it.note += ` · ${AFMT[fmt].label} needs more room than this ${(codec || '').toUpperCase().replace(/^PCM.*/, 'WAV')}`;
+  return out;
+}
+// browsers that can't open the sound themselves: the built-in player opens it, then the new file is made from that
+async function audOld(it, q, fmt, MB) {
+  const {Output, Mp3OutputFormat, Mp4OutputFormat, WavOutputFormat, BufferTarget, AudioBufferSource} = MB;
+  prog(it, .05, 'opening…');
+  let buf;
+  try { buf = await new OfflineAudioContext(2, 1, 44100).decodeAudioData(await it.file.arrayBuffer()); }
+  catch (e) { console.error(e); throw vErr('This browser can’t open the sound in this file' + (/\.m4p$/i.test(it.file.name) ? ' — it’s copy-protected' : /\.(m4a|m4b)$/i.test(it.file.name) ? ' — if it’s Apple Lossless, try Shrink in Safari' : '')); }
+  const dur = buf.duration, a = Math.min(it.trim && it.trim.start || 0, dur), b = Math.min(it.trim && it.trim.end || dur, dur);
+  if (b - a < .1) throw vErr('The trimmed part is too short');
+  const f0 = Math.floor(a * buf.sampleRate), f1 = Math.floor(b * buf.sampleRate), ch = Math.min(2, buf.numberOfChannels);
+  let gain = 1, vnote = '';
+  if (avol === 'even') {
+    let sum = 0, n = 0, peak = 0;
+    for (let c = 0; c < ch; c++) { const d = buf.getChannelData(c); for (let k = f0; k < f1; k++) { const x = d[k], ax = x < 0 ? -x : x; if (ax > peak) peak = ax; if (ax > .001) { sum += x * x; n++; } } }
+    if (n && peak) { gain = Math.min(Math.pow(10, (-16 - 10 * Math.log10(sum / n)) / 20), .891 / peak); const db = 20 * Math.log10(gain);
+      if (Math.abs(db) < .5) { gain = 1; vnote = ' · volume already even'; } else vnote = ` · volume ${db > 0 ? '+' : '−'}${Math.abs(db).toFixed(1)} dB`; }
+  }
+  const kb = fmt === 'wav' ? 0 : aKbps(q, fmt);
+  const output = new Output({format: fmt === 'mp3' ? new Mp3OutputFormat() : fmt === 'm4a' ? new Mp4OutputFormat({fastStart: 'in-memory'}) : new WavOutputFormat(), target: new BufferTarget()});
+  const src = new AudioBufferSource(fmt === 'wav' ? {codec: 'pcm-s16'} : {codec: fmt === 'm4a' ? 'aac' : 'mp3', bitrate: kb * 1000});
+  output.addAudioTrack(src); await output.start();
+  const step = buf.sampleRate * 10;
+  for (let o = f0; o < f1; o += step) {
+    const n = Math.min(step, f1 - o), part = new AudioBuffer({length: n, numberOfChannels: ch, sampleRate: buf.sampleRate});
+    for (let c = 0; c < ch; c++) { const v = buf.getChannelData(c).slice(o, o + n); if (gain !== 1) for (let k = 0; k < n; k++) v[k] *= gain; part.copyToChannel(v, c); }
+    await src.add(part); prog(it, .1 + .9 * (o - f0) / (f1 - f0), `making ${AFMT[fmt].label}…`);
+  }
+  await output.finalize();
+  const out = new Blob([output.target.buffer], {type: ATYPE[fmt]}), same = it.aext === (it.file.name.toLowerCase().match(/\.[^.]+$/) || [''])[0];
+  const changed = (a > 0 || b < dur - .05) || gain !== 1;
+  if (same && out.size > it.file.size * (b - a) / dur && !changed) { it.must = false; it.conv = false; it.note = vnote; return it.file; }
+  it.must = true; it.conv = !same;
+  it.note = (fmt === 'wav' ? ' · WAV' : ` · ${AFMT[fmt].label}, ${kb} kbps`) + vnote + (a > 0 || b < dur - .05 ? ` · ${tfmt(a)}–${tfmt(b)}` : '');
+  return out;
 }
 
 // video: re-encode to H.264 MP4 at the chosen size (or to aim for a file size), at most 30 frames a second
@@ -2798,7 +3005,7 @@ const hSame = (x, r) => x.n === r.n && x.k === r.k && x.a === r.a; // the same f
 function hTidy() { const h = hLoad(), seen = [], gone = new Set();
   const k = h.filter(x => { if (!x.s && seen.some(y => hSame(x, y))) { gone.add(hKey(x)); return false; } seen.push(x); return true; });
   if (gone.size) { hSave(k); outDel(gone); } }
-const hTab = r => ({PDF: 'pdf', Photo: 'img', YouTube: 'yt', Social: 'web'})[r.k] || 'vid';
+const hTab = r => ({PDF: 'pdf', Photo: 'img', YouTube: 'yt', Social: 'web', Audio: 'aud'})[r.k] || 'vid';
 const hMine = () => { const live = new Set(mine().map(it => it.hk).filter(Boolean)); // each tab has its own list, without the files still shown above it
   return hLoad().filter(r => hTab(r) === tab && !live.has(hKey(r))); };
 const hSel = new Set(); // ticked items, while Select is on
@@ -2886,7 +3093,8 @@ function ownChoices(it) {
   const f = it.file, q = ['Quality', 'preset', P, preset];
   if (isPdf(f)) return [q];
   if (isImg(f)) return [q, ['Resize', 'ires', IRES, ires]];
-  if (isAud(f) || (isVid(f) && vmode === 'mp3')) return [['MP3 quality', 'preset', P, preset]];
+  if (isAud(f)) return afmt === 'wav' ? [] : [['Quality', 'preset', Object.fromEntries(['small', 'balanced', 'sharp'].map(k => [k, {label: `${P[k].label} (${aKbps(k, afmt === 'm4a' ? 'm4a' : 'mp3')} kbps${afmt === 'same' ? ' or less' : ''})`}])), preset === 'hd' ? 'balanced' : preset]];
+  if (isVid(f) && vmode === 'mp3') return [['MP3 quality', 'preset', P, preset]];
   if (isVid(f) && vmode === 'gif') return [['GIF size', 'gsize', GSIZES, gsize]];
   if (isVid(f)) return [['Video size', 'vsize', Object.fromEntries(Object.entries(VSIZES).filter(([k]) => k !== 'mb')), vsize]];
   return [];
