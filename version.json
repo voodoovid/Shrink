@@ -1,1 +1,1 @@
-{"version": "2.26", "notes": ["Processed Files shows each file once, never repeating the list above", "Trim and every Settings page fit without scrolling", "Help: bigger text, fewer words", "Name ending: type your own, or number files 1, 2, 3"]}
+{"version": "2.27", "notes": ["Processed Files: every finished file can be saved, also after Remove from list", "Mac app: Processed Files are kept on the Mac, so they can be saved after reopening"]}

@@ -1024,12 +1024,12 @@ section>[data-v][hidden]{display:none!important}
 <script src="https://cdnjs.cloudflare.com/ajax/libs/pdf-lib/1.17.1/pdf-lib.min.js"></script>
 <script>
 {
-const VERSION = '2.26';
+const VERSION = '2.27';
 // v2.21: false = dropped files wait for Go (Settings › General › Start right away)
 let goNow = false;
 try { goNow = localStorage.getItem('shrink.gonow') === '1'; } catch (e) {}
 // what changed in this version, in plain words: shown after an update and in Settings (version.json carries the same list for the "ready" notice)
-const NOTES = ['Processed Files shows each file once, never repeating the list above', 'Trim and every Settings page fit without scrolling', 'Help: bigger text, fewer words', 'Name ending: type your own, or number files 1, 2, 3'];
+const NOTES = ['Processed Files: every finished file can be saved, also after Remove from list', 'Mac app: Processed Files are kept on the Mac, so they can be saved after reopening'];
 // earlier versions, one line each: shown in Settings › Updates
 const OLDER = [['2.25', 'Never hands back a bigger file'], ['2.24', 'Processed Files stay savable after reopening'], ['2.23', 'Half size shows the whole tab on one screen'], ['2.22', 'Stop button on a file part way through'], ['2.21', 'Go button: change options before files start'], ['2.20', 'Choose folder in Settings › Saving works again'], ['2.19', 'Never makes a video bigger'], ['2.18', 'Fast video on a Mac'], ['2.17', 'iPhone and iPad through a Mac'], ['2.16', 'Social video from any website'], ['2.15', 'Social video tab'], ['2.14', 'Show in Finder waits until a file is saved'], ['2.13', 'Help topics listed on the left in Settings'], ['2.12', 'Settings rebuilt in five sections'], ['2.11', 'Renamed Shrink Studio'], ['2.10', 'Half size works again'], ['2.9', 'Colour: each tab has its own'], ['2.8', 'Half size only touches Shrink’s own window'], ['2.7', 'Short hover tips under the pointer'], ['2.6', 'Right-click a file to change its size'],
   ['2.5', 'Half size window'], ['2.4', 'Much faster reading of scanned PDFs on a Mac'], ['2.3', 'Show in Finder'], ['2.2', 'New look, in light and dark'], ['2.1', 'YouTube video and playlists'], ['2.0', 'Combine and edit PDF pages; photo formats']];
@@ -1041,6 +1041,7 @@ const P = {
 };
 // v1.5: videos are always made 1080p (1920×1080 or smaller) H.264 MP4 — plays smoothly on tablets like the Fire
 // v2.7: short hover tips in a larger font under the pointer; every setting's description is about its own tab
+// v2.27: Processed Files can always save a finished file: held for the session at once, lasting copy in IndexedDB (web) or ~/ShrinkHelper/kept (Mac app)
 // v2.26: Processed Files shows each file once (a file made again replaces its unsaved earlier copy) and leaves out files still in the list; Trim fits the window; Settings never scroll (Mac helper and Updates split into parts listed on the left, fitPane shrinks what's left); shorter Help; own or numbered name endings
 // v2.25: nothing is ever handed over bigger in the same format: trims/mutes copy the picture when re-encoding can't shrink it (helper 1.12 /api/vcopy), a last size check keeps the original otherwise; trimmed files end in -trimmed
 // v2.24: Processed Files (was Recent) keeps each finished file in this browser's IndexedDB (up to 2 GB, 1 GB a file), so it can be played and saved after Shrink is reopened
@@ -2528,19 +2529,28 @@ function remember(it) {
 }
 // v2.24: the finished file itself is kept in this browser (up to OUT_MAX in all, newest first), so it can be saved after Shrink is reopened
 const OUT_MAX = 2e9, OUT_ONE = 1e9, outKeys = new Set();
-const outGet = k => idb('readonly', st => st.get(k), 'outs').catch(() => null);
-const outDel = keys => { keys = [...keys].filter(k => outKeys.has(k)); if (!keys.length) return; keys.forEach(k => outKeys.delete(k)); idb('readwrite', st => keys.forEach(k => st.delete(k)), 'outs').catch(() => {}); };
+// v2.27: every finished file is also held for this session at once, so Processed Files can always save it,
+// even before (or without) a lasting copy; the Mac app keeps its lasting copies on disk (SHRINK_KEEP) instead of in the browser
+const memOuts = new Map(), KEEP = window.SHRINK_KEEP || null;
+const outGet = async k => memOuts.has(k) ? {b: memOuts.get(k)} : KEEP ? KEEP.get(k).then(b => b && {b}).catch(() => null) : idb('readonly', st => st.get(k), 'outs').catch(() => null);
+const outDel = keys => { keys = [...keys].filter(k => outKeys.has(k)); if (!keys.length) return; keys.forEach(k => { outKeys.delete(k); memOuts.delete(k); });
+  if (KEEP) keys.forEach(k => KEEP.del(k).catch(() => {})); else idb('readwrite', st => keys.forEach(k => st.delete(k)), 'outs').catch(() => {}); };
 async function keepOut(k, blob) {
-  if (!blob || blob.size > OUT_ONE || !window.indexedDB) return;
+  if (!blob) return;
+  memOuts.set(k, blob); outKeys.add(k); drawHist();
+  if (blob.size > OUT_ONE) return; // too big for a lasting copy: savable until Shrink closes
+  if (KEEP) { try { await KEEP.put(k, blob, hLoad().map(hKey)); memOuts.delete(k); } catch (e) { console.warn('Couldn’t keep a copy of ' + k, e); } return; }
+  if (!window.indexedDB) return;
   try {
     const all = await idb('readonly', st => st.getAll(), 'outs') || [], live = new Set(hLoad().map(hKey));
     let total = blob.size; const drop = [];
     all.sort((a, b) => b.t - a.t).forEach(o => { if (!live.has(o.k) || total + o.b.size > OUT_MAX) drop.push(o.k); else total += o.b.size; });
     await idb('readwrite', st => { drop.forEach(x => st.delete(x)); st.put({k, t: Date.now(), b: new Blob([blob], {type: blob.type})}, k); }, 'outs');
-    drop.forEach(x => outKeys.delete(x)); outKeys.add(k); drawHist();
-  } catch (e) { console.warn('Couldn’t keep a copy of ' + k, e); }
+    drop.forEach(x => { if (!memOuts.has(x)) outKeys.delete(x); }); outKeys.add(k); memOuts.delete(k); drawHist();
+  } catch (e) { console.warn('Couldn’t keep a copy of ' + k, e); } // the session copy stays, so it can still be saved
 }
 async function loadOuts() {
+  if (KEEP) { try { const live = new Set(hLoad().map(hKey)); (await KEEP.keys()).forEach(k => { if (live.has(k)) outKeys.add(k); else KEEP.del(k).catch(() => {}); }); drawHist(); } catch (e) {} return; }
   try { const ks = await idb('readonly', st => st.getAllKeys(), 'outs') || [], live = new Set(hLoad().map(hKey));
     const stale = ks.filter(k => !live.has(k)); ks.forEach(k => { if (live.has(k)) outKeys.add(k); });
     if (stale.length) idb('readwrite', st => stale.forEach(k => st.delete(k)), 'outs').catch(() => {});

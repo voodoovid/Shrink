@@ -23,7 +23,7 @@ async function writeBlob(path, blob) { // in parts, so a big video never crosses
 async function readBlob(path, type) {
   const size = (await desktop.fs.stat(path)).size;
   if (size <= PART) return new Blob([await desktop.fs.readFile(path)], {type});
-  const pre = path + '.p.';
+  const pre = `${IO}/p${Date.now().toString(36)}${seq++}.`;
   const r = await sh(`split -b ${PART} ${q(path)} ${q(pre)}`, 120000);
   if (r.code !== 0) throw new Error('split failed');
   const names = (await desktop.fs.readdir(IO)).map(e => IO + '/' + e.name).filter(n => n.startsWith(pre)).sort();
@@ -76,6 +76,28 @@ if (APP) {
     const r = await sh(`mv -n ${q(tmp)} ${q(dir + '/' + n)}`);
     if (r.code !== 0) { desktop.fs.rm(tmp, {force: true}).catch(() => {}); throw new Error(r.stderr || 'mv failed'); }
     return n;
+  };
+  // Processed Files: lasting copies of finished files kept on disk in ~/ShrinkHelper/kept (the app's browser storage may not last)
+  const KDIR = () => HOME + '/ShrinkHelper/kept';
+  const kid = async k => [...new Uint8Array(await crypto.subtle.digest('SHA-256', new TextEncoder().encode(k)))].slice(0, 16).map(x => x.toString(16).padStart(2, '0')).join('');
+  const kList = async () => { const out = [];
+    for (const e of await desktop.fs.readdir(KDIR()).catch(() => [])) if (e.name.endsWith('.json')) try { out.push({id: e.name.slice(0, -5), ...JSON.parse(await desktop.fs.readFile(KDIR() + '/' + e.name, 'utf8'))}); } catch (x) {}
+    return out; };
+  const kRm = id => Promise.all([desktop.fs.rm(`${KDIR()}/${id}.bin`, {force: true}), desktop.fs.rm(`${KDIR()}/${id}.json`, {force: true})]);
+  window.SHRINK_KEEP = { // each file: <id>.bin and <id>.json ({k, type})
+    async put(k, blob, live) {
+      await desktop.fs.mkdir(KDIR(), {recursive: true});
+      const id = await kid(k), part = `${IO}/k${Date.now()}`;
+      await writeBlob(part, blob);
+      const r = await sh(`mv -f ${q(part)} ${q(`${KDIR()}/${id}.bin`)}`); if (r.code !== 0) throw new Error(r.stderr || 'mv failed');
+      await desktop.fs.writeFile(`${KDIR()}/${id}.json`, JSON.stringify({k, type: blob.type || ''}), 'utf8');
+      const keep = new Set(live); keep.add(k);
+      for (const m of await kList()) if (!keep.has(m.k)) kRm(m.id).catch(() => {});
+    },
+    async get(k) { const id = await kid(k); if (!(await desktop.fs.exists(`${KDIR()}/${id}.bin`))) return null;
+      const m = JSON.parse(await desktop.fs.readFile(`${KDIR()}/${id}.json`, 'utf8').catch(() => '{}')); return readBlob(`${KDIR()}/${id}.bin`, m.type || ''); },
+    async del(k) { await kRm(await kid(k)); },
+    async keys() { return (await kList()).map(m => m.k); },
   };
   // the app's own icon in the Dock
   (async () => { try { const b = await (await real('icon-512.png')).blob(); const c = document.createElement('canvas'); c.width = c.height = 256;
