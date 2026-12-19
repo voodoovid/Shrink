@@ -11,7 +11,7 @@
 <link rel="apple-touch-icon" href="apple-touch-icon.png">
 <link rel="icon" type="image/png" sizes="32x32" href="favicon-32.png">
 <link rel="manifest" href="manifest.json">
-<script>try { const t = localStorage.getItem('shrink.theme'); if (t === 'light' || t === 'dark') document.documentElement.dataset.theme = t; } catch (e) {}</script>
+<script>try { const t = localStorage.getItem('shrink.theme'); if (t === 'light' || t === 'dark') document.documentElement.dataset.theme = t; if (localStorage.getItem('shrink.win') === 'compact') document.documentElement.classList.add('cw'); } catch (e) {}</script>
 <link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600&display=swap" rel="stylesheet">
 <style>
@@ -446,6 +446,91 @@ label.qual{cursor:pointer}
   .fold{flex-wrap:wrap}.fold .ft{flex:1 1 60%}
   .hero{flex-wrap:wrap}
 }
+/* ---- Half size (v2.23): the whole tab on one screen. Drop area on the left, options on the right, and the files in a tray
+   that opens above the bar at the bottom. html.cw is on while Half size is on ---- */
+.lb,.dnote,.dbar,.dstat{display:none}
+.cw{--dock:52px;--bar:47px}
+.cw header{height:46px}
+.cw .wrap{max-width:none;padding:0 12px}
+.cw header h1{font-size:15px}
+.cw .mark{width:24px;height:24px}
+.cw body{background-image:radial-gradient(700px 260px at 30% -80px,light-dark(color-mix(in srgb,var(--hue) 16%,transparent),color-mix(in srgb,var(--hue) 24%,transparent)),transparent 72%)}
+.cw main.wrap{display:grid;grid-template-columns:minmax(220px,34%) minmax(0,1fr);grid-template-rows:auto minmax(0,1fr) auto;gap:10px 12px;padding:12px 12px calc(var(--dock) + 12px);min-height:calc(100dvh - var(--bar))}
+.cw footer{display:none}
+.cw .hint{font-size:12px;line-height:1.4}
+.cw .mode{grid-area:1/1;margin:0}
+.cw .mode .seg{display:flex;width:100%}
+.cw .mode .seg button{flex:1 1 auto;padding:0 8px}
+.cw .mode .hint{display:none}
+.cw .drop,.cw .has .drop{grid-area:2/1;min-height:0;padding:16px 14px;text-align:center;border-radius:14px}
+.cw:not([data-tab=pdf]) .drop{grid-row:1/3}
+.cw .drop .di,.cw .has .drop .di{display:grid;grid-template-columns:none;justify-items:center;align-items:normal;gap:3px;width:auto;max-width:none}
+.cw .drop .art,.cw .has .drop .art{grid-row:auto;width:44px;height:44px;margin:0 0 10px}
+.cw .drop h2,.cw .has .drop h2{grid-column:auto;align-self:auto;font-size:15px}
+.cw .drop p,.cw .has .drop p{grid-column:auto;align-self:auto;font-size:12px;line-height:1.4;text-wrap:balance}
+.cw .drop .pickb,.cw .has .drop .pickb{grid-column:auto;grid-row:auto;margin-top:12px;height:32px;font-size:13px}
+.cw .dest{grid-area:3/1;margin:0;min-height:26px;font-size:12px;gap:2px 6px}
+.cw .dest svg{width:15px;height:15px}
+.cw .dest .lnk{font-size:12px;padding:2px}
+.cw .auto{margin:0;font-size:12px;flex:1 1 100%}
+.cw .opts{grid-area:1/2/4/3;margin:0;display:flex;flex-direction:column}
+.cw .opts .qual,.cw .yt .qual{flex:1 1 auto;align-content:center;min-height:58px;padding:7px 12px 7px 14px;gap:3px 12px}
+.cw .yt .qual{flex:none}
+@media(min-height:560px){.cw .opts{align-self:start}.cw .opts .qual{flex:none;min-height:clamp(64px,13vh,92px)}}
+.cw :is(.opts,.yt) .qual>span{font-size:13px;font-weight:600}
+.cw :is(.opts,.yt) .qual>.hint{grid-area:2/1/3/3;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.cw :is(.opts,.yt) .qual>:is(.seg,.ib){grid-area:1/2}
+.cw :is(.opts,.yt) .qual>:is(.mb,.lnk){grid-area:3/1/4/3;justify-self:start}
+.cw .seg button{height:28px;padding:0 10px}
+.cw .opts .seg button,.cw .yt .seg button{font-size:12.5px}
+.cw .qual>:is(.mb,.lnk){margin-top:4px}
+.cw .mb .in{height:28px;width:72px}
+.cw .yt{grid-area:1/1/3/-1;display:flex;flex-direction:column}
+.cw[data-tab=yt] .dest,.cw[data-tab=web] .dest{grid-column:1/-1}
+.cw .ytm{flex:1;justify-content:center;gap:10px;padding:14px}
+.cw .yth h2{font-size:15px}
+.cw .ytgo .in{height:38px;font-size:14px}
+.cw .ytgo .save{height:38px}
+.cw .board{grid-area:4/1/5/-1;margin:0;padding:12px}
+/* the bar at the bottom: what's in the list, how it is going, and the main button */
+.cw .tools{display:flex!important;position:fixed;left:0;right:0;bottom:0;z-index:7;height:var(--dock);margin:0;padding:0 12px;flex-wrap:nowrap;justify-content:flex-start;gap:10px;
+  background:color-mix(in srgb,var(--card) 86%,transparent);-webkit-backdrop-filter:saturate(1.6) blur(16px);backdrop-filter:saturate(1.6) blur(16px);border-top:1px solid var(--line)}
+.cw .has .tools,.cw .tools.rec{cursor:pointer}
+.cw .tools #sum{display:none}
+.cw .tools>div{flex:none;margin-left:auto}
+.cw body:not(.has) .tools>div{display:none}
+.cw .tools .ib,.cw .tools .save{height:32px;padding:0 12px;font-size:13px}
+.cw .tools .go{height:34px;min-width:76px;padding:0 18px;font-size:14px}
+.cw .lb{display:inline-flex;align-items:center;gap:7px;flex:none;height:32px;padding:0 12px 0 9px;border-radius:99px;border:1px solid var(--line2);background:var(--card);font-size:13px;font-weight:600;white-space:nowrap;transition:background .12s,border-color .12s,box-shadow .12s}
+.cw .lb:hover{background:var(--hover)}
+.cw .lb svg{color:var(--tab-ink);transition:transform .18s}
+.cw .lb[aria-expanded=true]{border-color:var(--tab);box-shadow:0 0 0 3px var(--tab-glow)}
+.cw .lb[aria-expanded=true] svg{transform:rotate(180deg)}
+.cw .lb.bad::after{content:"";width:7px;height:7px;border-radius:50%;background:var(--bad)}
+.cw .lb.ping{animation:ping .7s ease}
+@keyframes ping{30%{box-shadow:0 0 0 5px var(--tab-glow);border-color:var(--tab)}}
+.cw .dstat{display:block;flex:1 1 auto;font-size:13px;color:var(--mut);white-space:nowrap;overflow:hidden;text-overflow:ellipsis;font-variant-numeric:tabular-nums}
+.cw .dstat b{color:var(--ink);font-weight:500}
+.cw .dnote{display:none;align-items:center;gap:6px;margin-left:auto;font-size:12px;color:var(--mut);white-space:nowrap}
+.cw .dnote svg{color:var(--ok);flex:none}
+.cw body:not(.has) .dnote{display:flex}
+.cw .dbar{display:block;position:absolute;left:0;top:-2px;height:3px;width:0;border-radius:0 3px 3px 0;background:var(--tab);opacity:0;transition:width .3s,opacity .3s}
+.cw .dbar.on{opacity:1}
+/* the tray: the files of this tab, then Recent */
+.cw .tray{display:none;position:fixed;left:12px;right:12px;bottom:calc(var(--dock) + 8px);z-index:6;max-height:calc(100dvh - var(--bar) - var(--dock) - 20px);overflow:auto;overscroll-behavior:contain;
+  border:1px solid var(--line);border-radius:14px;background:var(--card);box-shadow:var(--sh2);transform-origin:40px 100%;animation:trayin .16s ease}
+@keyframes trayin{from{opacity:0;transform:translateY(6px) scale(.985)}}
+.cw .lo .tray{display:block}
+.cw .lo main.wrap>:not(.tray,.tools,.menu,.tip,.upd){opacity:.45;transition:opacity .15s}
+.cw .tray .list,.cw .tray .hl{border:0;border-radius:0;background:none}
+.cw .tray .row{padding:8px 10px 8px 14px}
+.cw .tray .row .act .save,.cw .tray .row .act .ib{height:30px;padding:0 11px;font-size:13px}
+.cw .tray .hist summary.sec{margin:0;padding:4px 10px 4px 14px;min-height:38px;border-radius:0;position:sticky;top:0;z-index:1;background:var(--card)}
+.cw .tray .list:not(:empty):not([hidden])+.hist summary.sec{border-top:1px solid var(--line)}
+.cw .tray .hist summary h2{font-size:13px}
+.cw .tray .hist[open] summary.sec{border-bottom:1px solid var(--line)}
+.cw .tray .hrow{padding:7px 14px}
+.cw .upd{bottom:calc(var(--dock) + 10px)}
 </style>
 </head>
 <body>
@@ -597,13 +682,18 @@ label.qual{cursor:pointer}
 </div>
 
 <div class="sec tools" id="tools">
+  <button type="button" class="lb" id="listB" aria-expanded="false" aria-controls="tray" title="Show the files" hidden><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m6 15 6-6 6 6"/></svg><span id="listN">Files</span></button>
   <h2 id="sum">Results</h2>
+  <span class="dstat" id="dstat" role="status"></span>
+  <p class="dnote" id="dnote"><svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="5" y="11" width="14" height="9" rx="2"/><path d="M8 11V8a4 4 0 0 1 8 0v3"/></svg>Files never leave this computer.</p>
+  <i class="dbar" id="dbar" aria-hidden="true"></i>
   <div>
     <button class="ib" id="clear" title="Clear this list. Originals stay.">Clear list</button>
     <button class="save" id="saveAll" title="Save all finished files">Save all</button>
     <button class="save go" id="goB" title="Start with the options above (Return)" hidden>Go</button>
   </div>
 </div>
+<div class="tray" id="tray">
 <div class="list" id="list" aria-live="polite"></div>
 <details class="hist" id="hist" hidden>
   <summary class="sec" title="Right-click an item for more">
@@ -616,6 +706,7 @@ label.qual{cursor:pointer}
   </summary>
   <div class="hl" id="histL"></div>
 </details>
+</div>
 <div class="menu" id="menu" role="menu" hidden></div>
 <div class="tip" id="tip" role="tooltip"></div>
 
@@ -901,14 +992,14 @@ label.qual{cursor:pointer}
 <script src="https://cdnjs.cloudflare.com/ajax/libs/pdf-lib/1.17.1/pdf-lib.min.js"></script>
 <script>
 {
-const VERSION = '2.22';
+const VERSION = '2.23';
 // v2.21: false = dropped files wait for Go (Settings › General › Start right away)
 let goNow = false;
 try { goNow = localStorage.getItem('shrink.gonow') === '1'; } catch (e) {}
 // what changed in this version, in plain words: shown after an update and in Settings (version.json carries the same list for the "ready" notice)
-const NOTES = ['Stop button on a file that is waiting or part way through. Press Go to start it again'];
+const NOTES = ['Half size shows the whole tab on one screen: drop area on the left, options on the right, files in a list that opens from the bar at the bottom'];
 // earlier versions, one line each: shown in Settings › Updates
-const OLDER = [['2.21', 'Go button: change options before files start'], ['2.20', 'Choose folder in Settings › Saving works again'], ['2.19', 'Never makes a video bigger'], ['2.18', 'Fast video on a Mac'], ['2.17', 'iPhone and iPad through a Mac'], ['2.16', 'Social video from any website'], ['2.15', 'Social video tab'], ['2.14', 'Show in Finder waits until a file is saved'], ['2.13', 'Help topics listed on the left in Settings'], ['2.12', 'Settings rebuilt in five sections'], ['2.11', 'Renamed Shrink Studio'], ['2.10', 'Half size works again'], ['2.9', 'Colour: each tab has its own'], ['2.8', 'Half size only touches Shrink’s own window'], ['2.7', 'Short hover tips under the pointer'], ['2.6', 'Right-click a file to change its size'],
+const OLDER = [['2.22', 'Stop button on a file part way through'], ['2.21', 'Go button: change options before files start'], ['2.20', 'Choose folder in Settings › Saving works again'], ['2.19', 'Never makes a video bigger'], ['2.18', 'Fast video on a Mac'], ['2.17', 'iPhone and iPad through a Mac'], ['2.16', 'Social video from any website'], ['2.15', 'Social video tab'], ['2.14', 'Show in Finder waits until a file is saved'], ['2.13', 'Help topics listed on the left in Settings'], ['2.12', 'Settings rebuilt in five sections'], ['2.11', 'Renamed Shrink Studio'], ['2.10', 'Half size works again'], ['2.9', 'Colour: each tab has its own'], ['2.8', 'Half size only touches Shrink’s own window'], ['2.7', 'Short hover tips under the pointer'], ['2.6', 'Right-click a file to change its size'],
   ['2.5', 'Half size window'], ['2.4', 'Much faster reading of scanned PDFs on a Mac'], ['2.3', 'Show in Finder'], ['2.2', 'New look, in light and dark'], ['2.1', 'YouTube video and playlists'], ['2.0', 'Combine and edit PDF pages; photo formats']];
 const P = {
   small:    {label:'Smallest', dpi:96,  q:.55, edge:1600, pdfEdge:1200, mp3:128, hint:{pdf:'Smallest PDF. Fine for email and screens.', img:'Smallest photo, up to 1600 px.', vid:'Smallest MP3. Fine for speech.'}},
@@ -919,6 +1010,7 @@ const P = {
 // v1.5: videos are always made 1080p (1920×1080 or smaller) H.264 MP4 — plays smoothly on tablets like the Fire
 // v2.7: short hover tips in a larger font under the pointer; every setting's description is about its own tab
 // v2.6: right-click a file to give it its own size or quality (it.ov holds one file's own choices)
+// v2.23: Half size has its own one-screen layout (html.cw): two columns, the list in a tray above a bar at the bottom; the window is as tall as that layout needs (no helper change)
 // v2.20: Settings › Saving › Choose folder works again (a typo in 2.12 made it stop before the folder window opened)
 // v2.19: a video is never made bigger: if it is already the chosen size and converting can't shrink it, the original is kept at once
 // v2.18: Video tab on the Mac converts in the helper with the Mac's H.264 hardware (helper 1.11, /api/vconv); videos never get bigger for nothing; time left shown
@@ -1273,6 +1365,7 @@ function counts() { // how many files of each kind are still being worked on, sh
   const n = {};
   for (const it of items) if (!it.failed && !it.out) { const k = kindOf(it); n[k] = (n[k] || 0) + 1; }
   for (const b of $('tabs').children) { const c = b.querySelector('b'); c.textContent = n[b.dataset.k] || ''; c.hidden = !n[b.dataset.k]; }
+  drawDock();
 }
 const items = [], queue = [];
 const own = (it, k, all) => it.ov && it.ov[k] || all; // one file's own choice (set by right-clicking it), or the tab's setting
@@ -1283,7 +1376,7 @@ function showTools() {
   for (const it of items) it.row.hidden = kindOf(it) !== tab; // each tab lists only its own files
   const n = mine().length;
   $('tools').style.display = n ? 'flex' : 'none'; list.hidden = !n; document.body.classList.toggle('has', n > 0);
-  drawGo();
+  drawGo(); drawDock();
 }
 
 function makeRow(f) {
@@ -2293,6 +2386,7 @@ function summary() {
   const ok = mine().filter(i => i.out && !i.kept && i.out.size < i.file.size);
   const a = ok.reduce((s, i) => s + i.file.size, 0), b = ok.reduce((s, i) => s + i.out.size, 0);
   $('sum').textContent = ok.length ? `Saved ${fmt(a - b)} across ${ok.length} file${ok.length > 1 ? 's' : ''}` : mine().some(i => i.held) ? 'Ready to go' : 'Results';
+  drawDock();
 }
 
 // ---------- Play / Show: look at or listen to what was made, before saving it ----------
@@ -2380,7 +2474,7 @@ function drawHist() {
   $('histN').textContent = h.length;
   $('histS').textContent = hMode ? 'Done' : 'Select';
   $('histD').hidden = !hMode || !hSel.size; $('histD').textContent = `Delete ${hSel.size} selected`;
-  $('histX').textContent = 'Delete all'; clearTimeout(hSure); hSure = 0;
+  $('histX').textContent = 'Delete all'; clearTimeout(hSure); hSure = 0; drawDock();
   $('histL').innerHTML = h.map(r => { const on = hSel.has(hKey(r));
     return `<div class="hrow${on ? ' on' : ''}" data-k="${esc(hKey(r))}"><input type="checkbox" class="hc"${on ? ' checked' : ''} aria-label="Select ${esc(r.n)}">` +
       `<div class="nm" title="${esc(r.n)}"><span class="tag">${esc(r.k)}</span>${esc(r.n)}</div>` +
@@ -2687,16 +2781,53 @@ $('segTh').addEventListener('click', e => { const b = e.target.closest('button')
 matchMedia('(prefers-color-scheme: dark)').addEventListener('change', drawTheme);
 drawTheme();
 
+
+// v2.23: in Half size the list of files is a tray that opens above the bar at the bottom, so the options stay on screen
+const isCw = () => document.documentElement.classList.contains('cw');
+let dockN = 0;
+function drawDock() {
+  if (!window.shrinkReady) return;
+  const m = mine(), n = m.length, h = hMine().length, b = $('listB');
+  b.hidden = !n && !h; $('tools').classList.toggle('rec', !n && h > 0);
+  $('listN').textContent = n ? `${n} file${n > 1 ? 's' : ''}` : 'Recent';
+  const done = m.filter(it => it.out).length, bad = m.filter(it => it.failed).length, held = m.filter(it => it.held).length;
+  const run = m.filter(it => !it.out && !it.failed && !it.held).length;
+  b.classList.toggle('bad', bad > 0);
+  if (n > dockN && isCw()) { b.classList.remove('ping'); void b.offsetWidth; b.classList.add('ping'); }
+  dockN = n;
+  const st = $('dstat');
+  if (!n) st.textContent = '';
+  else if (run) st.innerHTML = `Working… <b>${done + bad} of ${n}</b> done`;
+  else if (held && !done) st.textContent = 'Ready. Pick your options, then press Go';
+  else if (held) st.textContent = `${held} waiting for Go`;
+  else st.textContent = (bad ? `${bad} didn’t work. ` : '') + ($('sum').textContent === 'Results' ? (done ? 'Done' : '') : $('sum').textContent);
+  $('dbar').classList.toggle('on', run > 0); $('dbar').style.width = run ? Math.max(4, Math.round((done + bad) / n * 100)) + '%' : '0';
+  if (b.hidden) setTray(false);
+}
+function setTray(on) {
+  on = !!on && isCw() && !$('listB').hidden;
+  document.body.classList.toggle('lo', on);
+  $('listB').setAttribute('aria-expanded', on); $('listB').title = on ? 'Hide the list' : 'Show the list';
+  if (on && !mine().length) $('hist').open = true;
+}
+$('tools').addEventListener('click', e => { if (!isCw() || e.target.closest('#tools > div')) return; setTray(!document.body.classList.contains('lo')); });
+document.addEventListener('pointerdown', e => { if (document.body.classList.contains('lo') && !e.target.closest('#tray, #tools, #menu, .scrim')) setTray(false); });
+document.addEventListener('keydown', e => { if (e.key === 'Escape' && document.body.classList.contains('lo') && $('menu').hidden) setTray(false); });
+$('tabs').addEventListener('click', () => setTray(false));
+
 // window size: Half size makes Shrink's window about half the screen wide and half high and keeps it there,
 // so there's room beside it to drag files in. A web page can't resize its own window, so on this Mac the helper asks macOS to
-const WINS = {full: {label: 'Free', hint: 'Any window size.'}, compact: {label: 'Half size, locked', hint: 'Top left, half the screen, size locked.'}};
+const WINS = {full: {label: 'Free', hint: 'Any window size.'}, compact: {label: 'Half size, locked', hint: 'Top left, half the screen wide, everything on one screen.'}};
 let win = 'full', winAt = 0;
 try { if (localStorage.getItem('shrink.win') === 'compact') win = 'compact'; } catch (e) {}
-const half = () => [Math.max(520, Math.round(screen.availWidth / 2)), Math.max(420, Math.round(screen.availHeight / 2))];
-const isHalf = () => { const [w, h] = half(); return Math.abs(outerWidth - w) < 60 && Math.abs(outerHeight - h) < 60; };
+// v2.23: half the screen wide, and tall enough that the whole tab shows without scrolling (never less than half the screen high)
+const NEED = 440; // the page height the Half size layout needs
+const half = () => { const bars = Math.min(170, Math.max(28, outerHeight - innerHeight)); // the browser's own title and tool bars
+  return [Math.min(screen.availWidth, Math.max(720, Math.round(screen.availWidth / 2))), Math.min(screen.availHeight, Math.max(Math.round(screen.availHeight / 2), NEED + bars))]; };
 function drawWin(note) {
   drawOpt('segW', 'whint', WINS, win); if (note) $('whint').textContent = note;
   $('winB').classList.toggle('on', win === 'compact');
+  document.documentElement.classList.toggle('cw', win === 'compact'); if (win !== 'compact') setTray(false); // the one-screen layout goes with Half size
   $('winB').title = win === 'compact' ? 'Half size is on. Click to unlock' : 'Half size: top left, size locked';
   $('winB').setAttribute('aria-label', 'Half-size window'); $('winB').setAttribute('aria-pressed', win === 'compact');
 }
@@ -2817,7 +2948,7 @@ $('lanSw').onchange = () => {
 $('lanNew').onclick = () => lanSet(true, true);
 helperState();
 if (LOCAL && new URLSearchParams(location.search).get('test')) { setTab('yt'); openYt(); }
-window.shrinkReady = true;
+window.shrinkReady = true; drawDock();
 
 }
 </script>
