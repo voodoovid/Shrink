@@ -196,6 +196,10 @@ main.wrap{display:block;padding-top:20px}
 .sec h2 span{color:var(--mut);font-weight:400}
 .sec div{display:flex;align-items:center;gap:8px}
 .tools{display:none}
+/* v2.20: files wait for Go, so options can be changed first */
+.go{height:40px;min-width:88px;padding:0 22px;border-radius:var(--r1);font-size:15px;letter-spacing:.02em}
+.go[hidden]{display:none}
+.row.held .meta{color:var(--ink)}
 .list,.hl{border:1px solid var(--line);border-radius:var(--r2);background:var(--card);overflow:hidden}
 .list:empty{display:none}
 .row{display:grid;grid-template-columns:1fr auto;gap:1px 16px;align-items:center;padding:11px 12px 11px 16px;border-top:1px solid var(--line);animation:rowin .2s ease}
@@ -467,7 +471,7 @@ label.qual{cursor:pointer}
   <div class="di">
     <span class="art" aria-hidden="true"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M12 4v11m0 0-4-4m4 4 4-4M4 16v2a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2v-2"/></svg></span>
     <h2 id="dropT">Drop PDFs</h2>
-    <p id="dropS">They shrink the moment they land.</p>
+    <p id="dropS">Pick your options, then press Go.</p>
     <span class="pickb" aria-hidden="true">Choose files</span>
   </div>
 </div>
@@ -597,6 +601,7 @@ label.qual{cursor:pointer}
   <div>
     <button class="ib" id="clear" title="Clear this list. Originals stay.">Clear list</button>
     <button class="save" id="saveAll" title="Save all finished files">Save all</button>
+    <button class="save go" id="goB" title="Start with the options above (Return)" hidden>Go</button>
   </div>
 </div>
 <div class="list" id="list" aria-live="polite"></div>
@@ -649,6 +654,14 @@ label.qual{cursor:pointer}
             <div class="seg" id="segW" role="group" aria-label="Window size"></div>
             <p class="hint" id="whint"></p>
           </div>
+        </div>
+        <h3>Files</h3>
+        <div class="set">
+          <label class="qual" for="goNowS">
+            <span>Start right away</span>
+            <input type="checkbox" class="sw" id="goNowS" role="switch">
+            <p class="hint" id="goNowH"></p>
+          </label>
         </div>
         <h3>Start over</h3>
         <div class="set">
@@ -888,11 +901,14 @@ label.qual{cursor:pointer}
 <script src="https://cdnjs.cloudflare.com/ajax/libs/pdf-lib/1.17.1/pdf-lib.min.js"></script>
 <script>
 {
-const VERSION = '2.19';
+const VERSION = '2.20';
+// v2.20: false = dropped files wait for Go (Settings › General › Start right away)
+let goNow = false;
+try { goNow = localStorage.getItem('shrink.gonow') === '1'; } catch (e) {}
 // what changed in this version, in plain words: shown after an update and in Settings (version.json carries the same list for the "ready" notice)
-const NOTES = ['Show in Finder is greyed out until a file is saved, and says Save first'];
+const NOTES = ['Dropped files wait for a Go button, so you can change the options first. Settings › General › Start right away brings back the old way'];
 // earlier versions, one line each: shown in Settings › Updates
-const OLDER = [['2.13', 'Help topics listed on the left in Settings'], ['2.12', 'Settings rebuilt in five sections'], ['2.11', 'Renamed Shrink Studio'], ['2.10', 'Half size works again'], ['2.9', 'Colour: each tab has its own'], ['2.8', 'Half size only touches Shrink’s own window'], ['2.7', 'Short hover tips under the pointer'], ['2.6', 'Right-click a file to change its size'],
+const OLDER = [['2.19', 'Never makes a video bigger'], ['2.18', 'Fast video on a Mac'], ['2.17', 'iPhone and iPad through a Mac'], ['2.16', 'Social video from any website'], ['2.15', 'Social video tab'], ['2.14', 'Show in Finder waits until a file is saved'], ['2.13', 'Help topics listed on the left in Settings'], ['2.12', 'Settings rebuilt in five sections'], ['2.11', 'Renamed Shrink Studio'], ['2.10', 'Half size works again'], ['2.9', 'Colour: each tab has its own'], ['2.8', 'Half size only touches Shrink’s own window'], ['2.7', 'Short hover tips under the pointer'], ['2.6', 'Right-click a file to change its size'],
   ['2.5', 'Half size window'], ['2.4', 'Much faster reading of scanned PDFs on a Mac'], ['2.3', 'Show in Finder'], ['2.2', 'New look, in light and dark'], ['2.1', 'YouTube video and playlists'], ['2.0', 'Combine and edit PDF pages; photo formats']];
 const P = {
   small:    {label:'Smallest', dpi:96,  q:.55, edge:1600, pdfEdge:1200, mp3:128, hint:{pdf:'Smallest PDF. Fine for email and screens.', img:'Smallest photo, up to 1600 px.', vid:'Smallest MP3. Fine for speech.'}},
@@ -1002,11 +1018,11 @@ $('ver2').textContent = VERSION;
 // ---------- tabs: each kind of work has its own page; the results list is shared ----------
 const AUD = 'audio/*,.m4a,.m4b,.aac,.wav,.aif,.aiff,.flac,.ogg,.opus,.mp3';
 const TABS = {
-  pdf: {label: 'PDF', title: 'Drop PDFs here', sub: 'They shrink the moment they land.', accept: '.pdf,application/pdf',
+  pdf: {label: 'PDF', title: 'Drop PDFs here', sub: 'They shrink the moment they land.', subGo: 'Pick your options, then press Go.', accept: '.pdf,application/pdf',
         icon: '<path d="M14 3H7a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2V8z"/><path d="M14 3v5h5M9 13h6M9 17h4"/>'},
-  img: {label: 'Images', title: 'Drop photos here', sub: 'JPEG, PNG, WebP or HEIC. They shrink the moment they land.', accept: 'image/jpeg,image/png,image/webp,image/heic,.heic',
+  img: {label: 'Images', title: 'Drop photos here', sub: 'JPEG, PNG, WebP or HEIC. They shrink the moment they land.', subGo: 'JPEG, PNG, WebP or HEIC. Pick your options, then press Go.', accept: 'image/jpeg,image/png,image/webp,image/heic,.heic',
         icon: '<rect x="3" y="4" width="18" height="16" rx="2"/><circle cx="8.5" cy="9.5" r="1.5"/><path d="m21 16-5-5-9 9"/>'},
-  vid: {label: 'Video & audio', short: 'Video', title: 'Drop videos or audio here', sub: 'Videos shrink, or become a GIF or MP3. Audio becomes MP3.', accept: 'video/*,.mov,.mp4,.m4v,' + AUD,
+  vid: {label: 'Video & audio', short: 'Video', title: 'Drop videos or audio here', sub: 'Videos shrink, or become a GIF or MP3. Audio becomes MP3.', subGo: 'Videos shrink, or become a GIF or MP3. Pick your options, then press Go.', accept: 'video/*,.mov,.mp4,.m4v,' + AUD,
         icon: '<rect x="3" y="5" width="13" height="14" rx="2"/><path d="m16 10 5-3v10l-5-3"/>'},
   yt:  {label: 'YouTube', icon: '<rect x="2.5" y="5" width="19" height="14" rx="4"/><path d="m10 9 5 3-5 3z"/>'},
   web: {label: 'Social video', short: 'Social', icon: '<circle cx="12" cy="12" r="9"/><path d="M3 12h18M12 3a14 14 0 0 1 0 18M12 3a14 14 0 0 0 0 18"/>'}
@@ -1022,7 +1038,7 @@ function setTab(k, focus) {
   const t = TABS[k];
   $('drop').hidden = k === 'yt' || k === 'web'; $('yt').hidden = k !== 'yt'; $('web').hidden = k !== 'web';
   if (t.title) {
-    $('dropT').textContent = t.title; $('dropS').textContent = t.sub;
+    $('dropT').textContent = t.title; $('dropS').textContent = goNow ? t.sub : t.subGo || t.sub;
     $('drop').title = 'Drop or click to choose';
     $('pick').accept = t.accept;
   }
@@ -1265,6 +1281,7 @@ function showTools() {
   for (const it of items) it.row.hidden = kindOf(it) !== tab; // each tab lists only its own files
   const n = mine().length;
   $('tools').style.display = n ? 'flex' : 'none'; list.hidden = !n; document.body.classList.toggle('has', n > 0);
+  drawGo();
 }
 
 function makeRow(f) {
@@ -1282,13 +1299,25 @@ function makeRow(f) {
     list.prepend(row); items.push(it);
     return it;
 }
-function addFiles(files, toBoard) {
+// v2.20: dropped files wait with a Go button so the options can be changed first (Settings › General › Start right away skips it)
+const heldHere = () => mine().filter(it => it.held);
+function waitForGo(it) { it.held = true; it.row.classList.add('held'); it.meta.textContent = fmt(it.file.size) + ' · ready, press Go'; }
+function drawGo() {
+  const n = heldHere().length, b = $('goB');
+  b.hidden = !n; b.textContent = n > 1 ? `Go · ${n} files` : 'Go';
+  $('saveAll').hidden = !!n && !mine().some(it => it.out);
+}
+function go() {
+  const hs = heldHere(); if (!hs.length) return;
+  for (const it of hs) { it.held = false; it.row.classList.remove('held'); it.meta.textContent = fmt(it.file.size) + ' · waiting…'; queue.push(it); }
+  drawGo(); summary(); run();
+}
+function addFiles(files, toBoard, now) {
   if (toBoard) { const pdfs = files.filter(isPdf); if (pdfs.length) addToBoard(pdfs); files = files.filter(f => !isPdf(f)); if (!files.length) return; }
   for (const f of files) {
     const it = makeRow(f);
     if (!isPdf(f) && !isImg(f) && !isVid(f) && !isAud(f)) { fail(it, 'Not a PDF, photo, video or audio file — skipped'); continue; }
-    it.meta.textContent = fmt(f.size) + ' · waiting…';
-    queue.push(it);
+    if (now || goNow) { it.meta.textContent = fmt(f.size) + ' · waiting…'; queue.push(it); } else waitForGo(it);
   }
   // files for another tab were dropped here: go to where they are listed
   const ks = files.map(f => isPdf(f) ? 'pdf' : isImg(f) ? 'img' : isVid(f) || isAud(f) ? 'vid' : tab);
@@ -1552,7 +1581,7 @@ async function buildPdf(sel) {
 }
 function addMade(file, name) { // a new PDF from the board: straight into the list, or through Shrink
   const f = new File([file], name, {type: 'application/pdf'});
-  if ($('bShrink').checked) { addFiles([f]); return; }
+  if ($('bShrink').checked) { addFiles([f], false, true); return; } // the button press was the go-ahead
   const it = makeRow(f); showTools();
   it.made = true; it.must = true; it.fixedName = name; done(it, f, '.pdf'); it.meta.innerHTML = `<b>${fmt(f.size)}</b> · new PDF`;
 }
@@ -1943,7 +1972,7 @@ function closeTrim() { const v = $('trV'); v.pause(); if (v.src) { URL.revokeObj
 function applyTrim(t) {
   const it = trimIt; closeTrim(); if (!it) return;
   it.trim = t;
-  if (it.working) it.again = true; else if (!queue.includes(it)) { reset(it); queue.push(it); run(); }
+  if (it.held) ; else if (it.working) it.again = true; else if (!queue.includes(it)) { reset(it); queue.push(it); run(); }
   it.tbtn.textContent = t ? 'Trimmed ✂' : 'Trim';
 }
 $('trAN').onclick = () => { $('trA').value = tfmt($('trV').currentTime); };
@@ -2245,7 +2274,7 @@ function fail(it, msg) { if (it.pbtn) it.pbtn.hidden = true; it.row.classList.ad
 function summary() {
   const ok = mine().filter(i => i.out && !i.kept && i.out.size < i.file.size);
   const a = ok.reduce((s, i) => s + i.file.size, 0), b = ok.reduce((s, i) => s + i.out.size, 0);
-  $('sum').textContent = ok.length ? `Saved ${fmt(a - b)} across ${ok.length} file${ok.length > 1 ? 's' : ''}` : 'Results';
+  $('sum').textContent = ok.length ? `Saved ${fmt(a - b)} across ${ok.length} file${ok.length > 1 ? 's' : ''}` : mine().some(i => i.held) ? 'Ready to go' : 'Results';
 }
 
 // ---------- Play / Show: look at or listen to what was made, before saving it ----------
@@ -2410,7 +2439,7 @@ function ownChoices(it) {
 }
 function setOwn(it, k, v) { // v null: back to the tab's setting
   it.ov = {...it.ov}; if (v == null) it.ov = null; else it.ov[k] = v;
-  if (it.working) it.again = true; else if (!queue.includes(it)) { reset(it); queue.push(it); run(); }
+  if (it.held) ; else if (it.working) it.again = true; else if (!queue.includes(it)) { reset(it); queue.push(it); run(); }
   counts();
 }
 list.addEventListener('contextmenu', e => {
@@ -2521,6 +2550,15 @@ async function save(it, quiet) {
   setTimeout(() => URL.revokeObjectURL(a.href), 4000);
   it.btn.textContent = 'Saved ✓'; it.saved = it.outName; hSaved(it); return true;
 }
+$('goB').onclick = go;
+// Return starts the waiting files when nothing else has the keyboard
+window.addEventListener('keydown', e => { if (e.key !== 'Enter' || e.metaKey || e.ctrlKey || e.altKey || e.isComposing || $('goB').hidden || $('tools').style.display === 'none') return;
+  const a = document.activeElement; if (a && a !== document.body) return;
+  if (document.querySelector('.scrim.on, #menu:not([hidden])')) return;
+  e.preventDefault(); go(); });
+function drawGoNow() { $('goNowS').checked = goNow; $('goNowH').textContent = goNow ? 'Files start the moment they land.' : 'Dropped files wait for Go, so you can change the options first.'; }
+$('goNowS').onchange = e => { goNow = e.target.checked; keep('shrink.gonow', goNow ? '1' : '0'); drawGoNow(); setTab(tab); if (goNow) go(); };
+drawGoNow();
 $('saveAll').onclick = async () => { for (const it of mine()) if (it.out && !it.failed) { if (await save(it) === false && destKind !== 'dl') break; } };
 $('clear').onclick = () => { // clears this tab's list; a file that is being worked on right now stays
   for (const it of mine()) { if (it.working) continue; const q = queue.indexOf(it); if (q >= 0) queue.splice(q, 1); items.splice(items.indexOf(it), 1); it.row.remove(); }
