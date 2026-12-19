@@ -1,1 +1,1 @@
-{"version": "2.32", "notes": ["Proxy: choosing Nord or TorGuard fills in the address, and Save turns the proxy on"]}
+{"version": "2.33", "notes": ["Proxy: pick a Nord place from a list (US cities, Amsterdam, Stockholm)", "Choosing a service fills in its address; Save turns the proxy on"]}
