@@ -14,7 +14,7 @@ from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from pathlib import Path
 from urllib.parse import parse_qs, urlsplit
 
-HELPER_VERSION = '1.11'
+HELPER_VERSION = '1.12'
 PORT = 8130
 SITE = os.environ.get('SHRINK_SITE', 'https://voodoovid.github.io/Shrink/')
 APP = Path(os.environ.get('SHRINK_HOME', Path.home() / 'ShrinkHelper'))
@@ -405,6 +405,8 @@ def conv_cmd(src, out, o, hw):
     if o['t'] > 0: cmd += ['-t', f"{o['t']:.3f}"]
     cmd += ['-i', str(src), '-map', '0:v:0']
     if not o['mute']: cmd += ['-map', '0:a:0?']
+    if o.get('copy'):  # trim or mute only: the picture and sound copied as they are (an edit list hides the frames before the start)
+        return cmd + (['-an'] if o['mute'] else []) + ['-c', 'copy', '-sn', '-dn', '-movflags', '+faststart', str(out)]
     vf = [f"scale={o['w']}:{o['h']}:flags=bicubic"] + (['fps=30'] if o['fps30'] else []) + ['format=yuv420p']
     cmd += ['-vf', ','.join(vf)]
     vb = str(o['vb'])
@@ -433,7 +435,7 @@ def conv_run(cid, c, o):
     with Busy():
         try:
             ok = go(True)
-            if not ok and not c.get('cancel'):  # no hardware encoder for this video: the slower software one
+            if not ok and not c.get('cancel') and not o.get('copy'):  # no hardware encoder for this video: the slower software one
                 c.update(pct=0, hw=False)
                 ok = go(False)
             if c.get('cancel'): raise RuntimeError('Cancelled')
@@ -446,7 +448,8 @@ def conv_run(cid, c, o):
             shutil.rmtree(d, ignore_errors=True)
 
 
-def conv_opts(q):
+def conv_opts(q, copy=False):
+    if copy: q = dict(q, w='2', h='2', vb='50000', ab='128000')
     try:
         o = {'w': int(q['w']), 'h': int(q['h']), 'vb': int(q['vb']), 'ab': int(q.get('ab', '128000')),
              'ss': float(q.get('ss', '0')), 't': float(q.get('t', '0')), 'len': float(q['len']),
@@ -455,6 +458,7 @@ def conv_opts(q):
     if not (2 <= o['w'] <= 8192 and 2 <= o['h'] <= 8192 and o['w'] % 2 == 0 and o['h'] % 2 == 0): return None
     if not (50_000 <= o['vb'] <= 200_000_000 and o['ab'] in (64000, 128000)): return None
     if not all(0 <= o[k] < 1e6 for k in ('ss', 't', 'len')): return None
+    o['copy'] = copy
     return o
 
 
@@ -839,8 +843,8 @@ class H(BaseHTTPRequestHandler):
             except Exception as e:
                 print('ocr:', e, file=sys.stderr, flush=True)
                 return self.send(200, {'error': 'The Mac text reader didn’t work'})
-        if u.path == '/api/vconv':  # a video in; converting starts at once and is followed with /api/vcstat
-            o = conv_opts(q)
+        if u.path in ('/api/vconv', '/api/vcopy'):  # a video in; converting (or a plain cut) starts at once, followed with /api/vcstat
+            o = conv_opts(q, u.path == '/api/vcopy')
             if not o: return self.send(400, {'error': 'Bad conversion settings'})
             try: left = int(self.headers.get('Content-Length', ''))
             except ValueError: return self.send(411, {'error': 'No video was sent'})

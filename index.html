@@ -993,14 +993,14 @@ label.qual{cursor:pointer}
 <script src="https://cdnjs.cloudflare.com/ajax/libs/pdf-lib/1.17.1/pdf-lib.min.js"></script>
 <script>
 {
-const VERSION = '2.24';
+const VERSION = '2.25';
 // v2.21: false = dropped files wait for Go (Settings › General › Start right away)
 let goNow = false;
 try { goNow = localStorage.getItem('shrink.gonow') === '1'; } catch (e) {}
 // what changed in this version, in plain words: shown after an update and in Settings (version.json carries the same list for the "ready" notice)
-const NOTES = ['Half size shows the whole tab on one screen: drop area on the left, options on the right, files in a list that opens from the bar at the bottom'];
+const NOTES = ['Shrink never hands back a bigger file: trimming copies the video as it is when re-encoding would make it bigger', 'Trimmed files end in -trimmed'];
 // earlier versions, one line each: shown in Settings › Updates
-const OLDER = [['2.22', 'Stop button on a file part way through'], ['2.21', 'Go button: change options before files start'], ['2.20', 'Choose folder in Settings › Saving works again'], ['2.19', 'Never makes a video bigger'], ['2.18', 'Fast video on a Mac'], ['2.17', 'iPhone and iPad through a Mac'], ['2.16', 'Social video from any website'], ['2.15', 'Social video tab'], ['2.14', 'Show in Finder waits until a file is saved'], ['2.13', 'Help topics listed on the left in Settings'], ['2.12', 'Settings rebuilt in five sections'], ['2.11', 'Renamed Shrink Studio'], ['2.10', 'Half size works again'], ['2.9', 'Colour: each tab has its own'], ['2.8', 'Half size only touches Shrink’s own window'], ['2.7', 'Short hover tips under the pointer'], ['2.6', 'Right-click a file to change its size'],
+const OLDER = [['2.24', 'Processed Files stay savable after reopening'], ['2.23', 'Half size shows the whole tab on one screen'], ['2.22', 'Stop button on a file part way through'], ['2.21', 'Go button: change options before files start'], ['2.20', 'Choose folder in Settings › Saving works again'], ['2.19', 'Never makes a video bigger'], ['2.18', 'Fast video on a Mac'], ['2.17', 'iPhone and iPad through a Mac'], ['2.16', 'Social video from any website'], ['2.15', 'Social video tab'], ['2.14', 'Show in Finder waits until a file is saved'], ['2.13', 'Help topics listed on the left in Settings'], ['2.12', 'Settings rebuilt in five sections'], ['2.11', 'Renamed Shrink Studio'], ['2.10', 'Half size works again'], ['2.9', 'Colour: each tab has its own'], ['2.8', 'Half size only touches Shrink’s own window'], ['2.7', 'Short hover tips under the pointer'], ['2.6', 'Right-click a file to change its size'],
   ['2.5', 'Half size window'], ['2.4', 'Much faster reading of scanned PDFs on a Mac'], ['2.3', 'Show in Finder'], ['2.2', 'New look, in light and dark'], ['2.1', 'YouTube video and playlists'], ['2.0', 'Combine and edit PDF pages; photo formats']];
 const P = {
   small:    {label:'Smallest', dpi:96,  q:.55, edge:1600, pdfEdge:1200, mp3:128, hint:{pdf:'Smallest PDF. Fine for email and screens.', img:'Smallest photo, up to 1600 px.', vid:'Smallest MP3. Fine for speech.'}},
@@ -1010,6 +1010,7 @@ const P = {
 };
 // v1.5: videos are always made 1080p (1920×1080 or smaller) H.264 MP4 — plays smoothly on tablets like the Fire
 // v2.7: short hover tips in a larger font under the pointer; every setting's description is about its own tab
+// v2.25: nothing is ever handed over bigger in the same format: trims/mutes copy the picture when re-encoding can't shrink it (helper 1.12 /api/vcopy), a last size check keeps the original otherwise; trimmed files end in -trimmed
 // v2.24: Processed Files (was Recent) keeps each finished file in this browser's IndexedDB (up to 2 GB, 1 GB a file), so it can be played and saved after Shrink is reopened
 // v2.6: right-click a file to give it its own size or quality (it.ov holds one file's own choices)
 // v2.23: Half size has its own one-screen layout (html.cw): two columns, the list in a tray above a bar at the bottom; the window is as tall as that layout needs (no helper change)
@@ -1311,7 +1312,7 @@ function nameIt(it) {
   const base = it.file.name.replace(/\.[^.]+$/, '');
   const ext = it.kept ? (it.file.name.match(/\.[^.]+$/) || [''])[0] : it.ext;
   // a new MP3 can't clash with the original's name, so it needs no ending
-  it.outName = base + (it.yt || (ext === '.mp3' && !/\.mp3$/i.test(it.file.name)) ? '' : suffix) + ext;
+  it.outName = base + (it.trim && !it.kept ? '-trimmed' : it.yt || (ext === '.mp3' && !/\.mp3$/i.test(it.file.name)) ? '' : suffix) + ext;
   it.btn.title = 'Save as ' + it.outName;
 }
 $('seg').addEventListener('click', e => {
@@ -1439,7 +1440,7 @@ async function run() {
   if (busy) return; busy = true; drop.classList.add('busy');
   while (queue.length) {
     const it = queue.shift(), p = P[own(it, 'preset', preset)];
-    it.working = true; it.halt = false; it.note = ''; it.must = false; it.vnote = ''; drawStops();
+    it.working = true; it.halt = false; it.note = ''; it.must = false; it.conv = false; it.vnote = ''; drawStops();
     const toMp3 = (it.yt && it.ykind !== 'mp4') || (!it.yt && isAud(it.file)) || (isVid(it.file) && vmode === 'mp3'), toGif = !toMp3 && isVid(it.file) && vmode === 'gif';
     try {
       const job = it.yt ? ytGet(it) : toMp3 ? makeMp3(it, p) : toGif ? makeGif(it) : isVid(it.file) ? shrinkVid(it) : isPdf(it.file) ? (ptarget === 'mb' && !it.made ? pdfToTarget(it, p) : doPdf(it, p)) : shrinkImg(it, p);
@@ -1592,6 +1593,7 @@ async function shrinkImg(it, p) {
   prog(it, .7, 'compressing…');
   const same = (ifmt === 'jpg' && /\.jpe?g$/i.test(it.file.name)) || (ifmt === 'webp' && /\.webp$/i.test(it.file.name)) || (ifmt === 'png' && /\.png$/i.test(it.file.name));
   if (!same || ires !== 'auto') it.must = true; // a new format or a size you picked: always hand it over
+  it.conv = !same; // a new format on purpose: may be bigger, and says so
   it.vnote = ` · ${cv.width}×${cv.height}` + (same ? '' : ' · ' + f.label);
   const blob = await new Promise((r, j) => cv.toBlob(b => b ? r(b) : j(new Error('Could not encode image')), f.type, ifmt === 'png' ? undefined : p.q));
   if (blob.type !== f.type) throw vErr('This browser can’t make ' + f.label + ' files — choose JPEG');
@@ -1751,7 +1753,7 @@ async function doPdf(it, p, noRead) {
   if (!lay.some(r => r.length)) { it.note = scans.length ? ' · no readable text found' : ' · already searchable'; return blob; }
   prog(it, .99, 'adding text…');
   const out = await addText(same ? it.file : blob, lay);
-  it.must = true;
+  it.must = it.conv = true; // searchable text added on purpose
   it.note = got ? ` · searchable (${got} page${got > 1 ? 's' : ''} read)` : ' · searchable';
   return out;
 }
@@ -1900,7 +1902,7 @@ async function makeMp3(it, p) {
   const mkOut = () => new Output({format: new Mp3OutputFormat(), target: new BufferTarget()});
   const rate = r => [32000, 44100, 48000, 16000, 22050, 24000].includes(r) ? r : r % 11025 === 0 ? 44100 : 48000;
   const show = f => prog(it, f, `making MP3… ${Math.round(f * 100)}%`);
-  const finish = out => { it.must = !/\.mp3$/i.test(it.file.name) || !!it.trim; it.note = ` · MP3, ${p.mp3} kbps`; return new Blob([out.target.buffer], {type: 'audio/mpeg'}); };
+  const finish = out => { it.must = !/\.mp3$/i.test(it.file.name) || !!it.trim; it.conv = !/\.mp3$/i.test(it.file.name); it.note = ` · MP3, ${p.mp3} kbps`; return new Blob([out.target.buffer], {type: 'audio/mpeg'}); };
   let input = null, track = null;
   try { input = new Input({formats: ALL_FORMATS, source: new BlobSource(it.file)}); track = await input.getPrimaryAudioTrack(); }
   catch (e) { console.warn(e); input = null; }
@@ -1972,20 +1974,39 @@ async function shrinkVid(it) {
   const codec = await vt.getCodec().catch(() => null), at = await input.getPrimaryAudioTrack().catch(() => null);
   let aSrc = 0; try { if (at) aSrc = (await at.computePacketStats(300)).averageBitrate || 0; } catch (e) {}
   const vSrc = Math.max(0, it.file.size * 8 / c.dur - aSrc); // the picture's bits per second now
+  const scaled = it.file.size * c.len / c.dur; // the original's size for the part being kept
+  const cut = () => (mute ? ' · muted' : '') + (c.trimmed ? ` · ${tfmt(c.a)}–${tfmt(c.b)}` : '');
+  // v2.25: re-encoding can't shrink it, so keep the picture exactly as it is: the original, or (trimmed or muted) a cut of it
+  async function keepVid(why) {
+    if (!c.trimmed && !mute) { it.must = false; it.note = why; return it.file; }
+    it.must = true; it.note = why.replace('converting', 're-encoding') + ' — picture copied as it is'; it.vnote = cut();
+    const r = LOCAL ? await macVid(it, {copy: 1, mute: mute ? 1 : 0, ss: c.trimmed ? c.a : 0, t: c.trimmed ? c.len : 0, len: c.len}, c.trimmed ? 'trimming' : 'muting') : null;
+    if (r) return r;
+    if (it.again) return null;
+    const output = new Output({format: new Mp4OutputFormat({fastStart: 'in-memory'}), target: new BufferTarget()});
+    const conv = await Conversion.init({input, output, trim: c.trimmed ? {start: c.a, end: c.b} : undefined, video: {}, audio: mute ? {discard: true} : {}});
+    if (!conv.isValid) throw vErr('This browser can’t trim this video without making it bigger');
+    conv.onProgress = f => { if (it.again) conv.cancel().catch(() => {}); prog(it, f, `${c.trimmed ? 'trimming' : 'muting'}… ${Math.round(f * 100)}%`); };
+    try { await conv.execute(); } catch (e) { if (it.again) return null; throw e; }
+    return new Blob([output.target.buffer], {type: 'video/mp4'});
+  }
   let fps30 = false; try { const st = await vt.computePacketStats(120); fps30 = !!(st && st.averagePacketRate > 31); } catch (e) {}
   if (vsize !== 'mb') {
     const px = r => Math.pow(r, .95), hi = Math.ceil(6.11e6 * px(w * h / (1920 * 1080)) / 1000) * 1000; // H.264 at "high"
     const same = VEFF[codec] ? vSrc / VEFF[codec] * px(w * h / (dw * dh)) : Infinity; // the same quality in H.264
     bitrate = Math.max(300000, Math.round(Math.min(hi, same * 1.15)));
-    if (w === dw && h === dh && !c.trimmed && !mute && !fps30 && bitrate >= vSrc * .95) {
-      it.note = ' · converting would only make it bigger';
-      return it.file; // it would only get bigger: hand back the original at once (v2.19)
-    }
-  }
+    if (w === dw && h === dh && bitrate >= vSrc * .95) return keepVid(' · converting would only make it bigger'); // v2.19/2.25
+  } else if (scaled <= targetMb * 1048576) return keepVid(` · already under ${targetMb} MB`);
   if (c.trimmed || mute) it.must = true;
+  const out = await encVid();
+  if (!out || out === it.file) return out;
+  if (out.size > scaled) return keepVid(' · converting would have made it bigger'); // v2.25: the last check, every path
+  return out;
+  async function encVid() {
   if (LOCAL) { // on this Mac the helper converts with the Mac's own video hardware: far faster than a browser
     const r = await macVid(it, {w, h, vb: bitrate, ab: aBits, mute: mute ? 1 : 0, ss: c.trimmed ? c.a : 0, t: c.trimmed ? c.len : 0, len: c.len, fps: fps30 ? 30 : 0}, label || `making ${w}×${h}`);
-    if (r) { it.vnote = ` · ${w}×${h}` + (mute ? ' · muted' : '') + (c.trimmed ? ` · ${tfmt(c.a)}–${tfmt(c.b)}` : '') + (it.vnote || ''); return r; }
+    if (r) { it.vnote = ` · ${w}×${h}` + cut() + (it.vnote || ''); return r; }
+    if (it.again) return null;
   }
   const video = {codec: 'avc', width: w, bitrate, forceTranscode: true};
   if (fps30) video.frameRate = 30;
@@ -2005,6 +2026,7 @@ async function shrinkVid(it) {
   try { await conv.execute(); } catch (e) { if (it.again) return null; throw e; }
   it.vnote = ` · ${w}×${h}` + (mute ? ' · muted' : noSound ? ' · no sound (couldn’t convert it)' : '') + (c.trimmed ? ` · ${tfmt(c.a)}–${tfmt(c.b)}` : '') + (it.vnote || '');
   return new Blob([output.target.buffer], {type: 'video/mp4'});
+  }
 }
 const VEFF = {avc: 1, hevc: .6, vp9: .6, av1: .4, vp8: 1.2}; // how many bits each needs next to H.264 for the same picture
 function eta(it, f, len) { // " · 14 min video · about 2 min left"
@@ -2017,7 +2039,7 @@ async function macVid(it, q, label) { // null = the helper can't do it (an older
   prog(it, 0, 'handing the video to the Mac…');
   let r;
   try {
-    r = await fetch('/api/vconv?' + new URLSearchParams(q), {method: 'POST', headers: {'X-Shrink': '1'}, body: it.file});
+    r = await fetch('/api/' + (q.copy ? 'vcopy' : 'vconv') + '?' + new URLSearchParams(q), {method: 'POST', headers: {'X-Shrink': '1'}, body: it.file});
     if (r.status === 404) return null;
     r = await r.json();
   } catch (e) { return null; }
@@ -2028,7 +2050,7 @@ async function macVid(it, q, label) { // null = the helper can't do it (an older
     let s; try { s = await (await api('vcstat', {id})).json(); } catch (e) { throw vErr(NOHELP); }
     if (s.error) throw vErr(s.error);
     if (s.done) break;
-    prog(it, s.pct, `${label}${s.hw ? '' : ' (no video hardware, slower)'}… ${Math.round(s.pct * 100)}%` + eta(it, s.pct, q.len));
+    prog(it, s.pct, `${label}${s.hw || q.copy ? '' : ' (no video hardware, slower)'}… ${Math.round(s.pct * 100)}%` + eta(it, s.pct, q.len));
     await new Promise(f => setTimeout(f, 500));
   }
   prog(it, 1, 'handing over…');
@@ -2064,7 +2086,7 @@ async function makeGif(it) {
     if (i % 3 === 0) { prog(it, i / n, `making GIF… ${Math.round(i / n * 100)}%`); await new Promise(r => setTimeout(r)); }
   }
   gif.finish();
-  it.must = true; it.vnote = ` · GIF ${w}×${h}` + (c.trimmed ? ` · ${tfmt(c.a)}–${tfmt(c.b)}` : '');
+  it.must = it.conv = true; it.vnote = ` · GIF ${w}×${h}` + (c.trimmed ? ` · ${tfmt(c.a)}–${tfmt(c.b)}` : '');
   return new Blob([gif.bytes()], {type: 'image/gif'});
 }
 
@@ -2105,10 +2127,13 @@ function done(it, blob, ext) {
   if (it.yt) {
     it.out = blob;
     it.meta.innerHTML = `${esc(it.web ? it.site : 'YouTube')} → <b>${fmt(blob.size)}</b>` + esc(it.note);
-  } else if (it.must) { // converted or made searchable: always hand over the new file, even if it isn't smaller
+  } else if (it.must && (blob.size <= it.file.size || it.conv || it.made)) { // trimmed, resized, a new format or made searchable: hand over the new file
     it.out = blob;
     const pct = Math.round((1 - blob.size / it.file.size) * 100);
-    it.meta.innerHTML = `${fmt(it.file.size)} → <b>${fmt(blob.size)}</b>` + (pct > 0 ? `<span class="pct">−${pct}%</span>` : '') + esc((it.vnote || '') + it.note);
+    it.meta.innerHTML = `${fmt(it.file.size)} → <b>${fmt(blob.size)}</b>` + (pct > 0 ? `<span class="pct">−${pct}%</span>` : blob.size > it.file.size ? ' · bigger: a new format' : '') + esc((it.vnote || '') + it.note);
+  } else if (it.must) { // v2.25: never hand over a bigger file in the same format
+    it.out = it.file; it.kept = true;
+    it.meta.innerHTML = `<b>${fmt(it.file.size)}</b> · the result was bigger (${fmt(blob.size)}) — original kept` + esc(it.note);
   } else if (blob.size >= it.file.size * 0.97) {
     it.out = it.file; it.kept = true;
     it.meta.innerHTML = `<b>${fmt(it.file.size)}</b> · already as small as it gets — original kept` + esc(it.note);
