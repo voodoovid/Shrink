@@ -1,1 +1,1 @@
-{"version": "2.28", "notes": ["Right-click a finished file: Delete takes it off the list and Processed Files", "Remove from list still keeps it in Processed Files, ready to save"]}
+{"version": "2.29", "notes": ["Download through a proxy: YouTube and Social video can use your VPN’s proxy (Settings › Mac helper › Proxy)", "Test shows where downloads come from", "The rest of your Mac stays off the VPN"]}
