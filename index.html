@@ -235,6 +235,7 @@ main.wrap{display:block;padding-top:20px}
 .hrow.on{background:var(--acc-bg)}
 .hrow .nm{grid-column:2}
 .hrow .hp{grid-column:3;height:28px;padding:0 10px;font-size:13px}
+.hrow .hb{grid-column:3;display:flex;gap:6px}
 .hist.sel .hp{display:none}
 .hrow small{grid-column:4;color:var(--mut);font-size:12px;line-height:1.35;font-variant-numeric:tabular-nums;text-align:right}
 .tip{position:fixed;left:0;top:0;z-index:60;max-width:280px;padding:8px 12px;border-radius:9px;background:var(--ink);color:var(--card);font-size:15px;line-height:1.35;font-weight:500;text-align:center;overflow-wrap:anywhere;pointer-events:none;box-shadow:var(--sh2);opacity:0;visibility:hidden;transition:opacity .12s}
@@ -697,7 +698,7 @@ label.qual{cursor:pointer}
 <div class="list" id="list" aria-live="polite"></div>
 <details class="hist" id="hist" hidden>
   <summary class="sec" title="Right-click an item for more">
-    <h2>Recent <span id="histN"></span></h2>
+    <h2>Processed Files <span id="histN"></span></h2>
     <div class="ha">
       <button type="button" class="lnk red" id="histD" hidden title="Delete the ticked items">Delete selected</button>
       <button type="button" class="lnk" id="histS" title="Pick items to delete">Select</button>
@@ -759,7 +760,7 @@ label.qual{cursor:pointer}
           <div class="qual">
             <span>Reset settings</span>
             <button class="ib" id="resetB" title="Asks first">Reset…</button>
-            <p class="hint">Back to how Shrink started. Files and Recent stay.</p>
+            <p class="hint">Back to how Shrink started. Files and Processed Files stay.</p>
           </div>
         </div>
       </section>
@@ -788,10 +789,10 @@ label.qual{cursor:pointer}
             <p class="hint" id="nhint"></p>
           </div>
         </div>
-        <h3>Recent</h3>
+        <h3>Processed Files</h3>
         <div class="set">
           <div class="qual">
-            <span>Recent list</span>
+            <span>Processed Files list</span>
             <button class="ib" id="histAll" title="Asks first. Files stay.">Clear…</button>
             <p class="hint" id="histAllN"></p>
           </div>
@@ -992,7 +993,7 @@ label.qual{cursor:pointer}
 <script src="https://cdnjs.cloudflare.com/ajax/libs/pdf-lib/1.17.1/pdf-lib.min.js"></script>
 <script>
 {
-const VERSION = '2.23';
+const VERSION = '2.24';
 // v2.21: false = dropped files wait for Go (Settings › General › Start right away)
 let goNow = false;
 try { goNow = localStorage.getItem('shrink.gonow') === '1'; } catch (e) {}
@@ -1009,6 +1010,7 @@ const P = {
 };
 // v1.5: videos are always made 1080p (1920×1080 or smaller) H.264 MP4 — plays smoothly on tablets like the Fire
 // v2.7: short hover tips in a larger font under the pointer; every setting's description is about its own tab
+// v2.24: Processed Files (was Recent) keeps each finished file in this browser's IndexedDB (up to 2 GB, 1 GB a file), so it can be played and saved after Shrink is reopened
 // v2.6: right-click a file to give it its own size or quality (it.ov holds one file's own choices)
 // v2.23: Half size has its own one-screen layout (html.cw): two columns, the list in a tray above a bar at the bottom; the window is as tall as that layout needs (no helper change)
 // v2.20: Settings › Saving › Choose folder works again (a typo in 2.12 made it stop before the folder window opened)
@@ -2451,7 +2453,34 @@ function remember(it) {
   const r = {n: it.outName, k: TAG(it), a: it.yt ? 0 : it.file.size, b: it.out.size, t: Date.now()};
   it.hk = r.t + '|' + r.n; h.unshift(r);
   try { localStorage.setItem(HKEY, JSON.stringify(h.slice(0, 200))); } catch (e) {}
-  drawHist();
+  drawHist(); keepOut(it.hk, it.out);
+}
+// v2.24: the finished file itself is kept in this browser (up to OUT_MAX in all, newest first), so it can be saved after Shrink is reopened
+const OUT_MAX = 2e9, OUT_ONE = 1e9, outKeys = new Set();
+const outGet = k => idb('readonly', st => st.get(k), 'outs').catch(() => null);
+const outDel = keys => { keys = [...keys].filter(k => outKeys.has(k)); if (!keys.length) return; keys.forEach(k => outKeys.delete(k)); idb('readwrite', st => keys.forEach(k => st.delete(k)), 'outs').catch(() => {}); };
+async function keepOut(k, blob) {
+  if (!blob || blob.size > OUT_ONE || !window.indexedDB) return;
+  try {
+    const all = await idb('readonly', st => st.getAll(), 'outs') || [], live = new Set(hLoad().map(hKey));
+    let total = blob.size; const drop = [];
+    all.sort((a, b) => b.t - a.t).forEach(o => { if (!live.has(o.k) || total + o.b.size > OUT_MAX) drop.push(o.k); else total += o.b.size; });
+    await idb('readwrite', st => { drop.forEach(x => st.delete(x)); st.put({k, t: Date.now(), b: new Blob([blob], {type: blob.type})}, k); }, 'outs');
+    drop.forEach(x => outKeys.delete(x)); outKeys.add(k); drawHist();
+  } catch (e) { console.warn('Couldn’t keep a copy of ' + k, e); }
+}
+async function loadOuts() {
+  try { const ks = await idb('readonly', st => st.getAllKeys(), 'outs') || [], live = new Set(hLoad().map(hKey));
+    const stale = ks.filter(k => !live.has(k)); ks.forEach(k => { if (live.has(k)) outKeys.add(k); });
+    if (stale.length) idb('readwrite', st => stale.forEach(k => st.delete(k)), 'outs').catch(() => {});
+    drawHist(); } catch (e) {}
+}
+// a Processed Files item whose file was kept: it plays, shows and saves like a fresh one
+async function openKept(r, saveNow) {
+  const o = await outGet(hKey(r));
+  if (!o) { outKeys.delete(hKey(r)); drawHist(); return notice('Couldn’t find ' + r.n, 'This browser no longer has a copy of it. Make it again from the original.', [], 'OK', hideNotice, false); }
+  const it = {out: o.b, outName: r.n, saved: r.s, hk: hKey(r), btn: {}};
+  if (saveNow) { await save(it); drawHist(); } else openView(it);
 }
 // once a file is saved, its Recent item remembers the name it was saved under, so it can be played or shown later
 function hSaved(it) {
@@ -2478,7 +2507,8 @@ function drawHist() {
   $('histL').innerHTML = h.map(r => { const on = hSel.has(hKey(r));
     return `<div class="hrow${on ? ' on' : ''}" data-k="${esc(hKey(r))}"><input type="checkbox" class="hc"${on ? ' checked' : ''} aria-label="Select ${esc(r.n)}">` +
       `<div class="nm" title="${esc(r.n)}"><span class="tag">${esc(r.k)}</span>${esc(r.n)}</div>` +
-      (LOCAL && r.s ? `<button type="button" class="ib hp" title="${hAv(r) ? 'Play' : 'Show'} the saved file">${hAv(r) ? 'Play' : 'Show'}</button>` : '') + `<small>${r.a ? fmt(r.a) + ' → ' : ''}${fmt(r.b)}<br>${when(r.t)}</small></div>`; }).join('');
+      (outKeys.has(hKey(r)) ? `<span class="hb"><button type="button" class="ib hp" data-a="view" title="${hAv(r) ? 'Play it' : 'Look at it'} here">${hAv(r) ? 'Play' : 'Show'}</button><button type="button" class="ib hp" data-a="save" title="${r.s ? 'Saved as ' + esc(r.s) + '. Save another copy' : 'Save this file'}">${r.s ? 'Save again' : 'Save'}</button></span>` :
+       LOCAL && r.s ? `<button type="button" class="ib hp" title="${hAv(r) ? 'Play' : 'Show'} the saved file">${hAv(r) ? 'Play' : 'Show'}</button>` : '') + `<small>${r.a ? fmt(r.a) + ' → ' : ''}${fmt(r.b)}<br>${when(r.t)}</small></div>`; }).join('');
 }
 const hAv = r => /\.(mp3|m4a|mp4|mov|m4v|wav)$/i.test(r.s || r.n);
 // a Recent item that was saved: the helper hands the file back, and it plays or shows like a fresh one
@@ -2488,12 +2518,12 @@ async function openSaved(r) {
   if (!b) return notice('Couldn’t find ' + r.s, 'It may have been moved, renamed or deleted since Shrink saved it.', [], 'OK', hideNotice, false);
   openView({out: b, outName: r.s, saved: r.s, recent: true, btn: {}});
 }
-function hDelete(keys) { hSave(hLoad().filter(r => !keys.has(hKey(r)))); drawHist(); }
+function hDelete(keys) { hSave(hLoad().filter(r => !keys.has(hKey(r)))); outDel(keys); drawHist(); }
 const hAll = () => { hSel.clear(); hDelete(new Set(hMine().map(hKey))); };
 function drawHistAll() { const n = hLoad().length; $('histAllN').textContent = n ? n + (n === 1 ? ' file' : ' files') + ' remembered on this computer.' : 'Empty.'; $('histAll').disabled = !n; }
 $('histAll').onclick = async () => { const n = hLoad().length;
-  if (!await askUser('Clear the Recent list?', `Forgets all ${n} on every tab. The saved files stay where they are.`, 'Clear', 'Cancel')) return;
-  hSel.clear(); hSave([]); drawHist(); drawHistAll(); };
+  if (!await askUser('Clear Processed Files?', `Forgets all ${n} on every tab. Saved files stay where they are. Unsaved ones can’t be saved after this.`, 'Clear', 'Cancel')) return;
+  hSel.clear(); hSave([]); outDel([...outKeys]); drawHist(); drawHistAll(); };
 const hSelect = on => { hMode = on; if (!on) hSel.clear(); $('hist').open = true; drawHist(); };
 $('histS').onclick = e => { e.preventDefault(); hSelect(!hMode); };
 $('histD').onclick = e => { e.preventDefault(); hMode = false; hDelete(new Set(hSel)); };
@@ -2504,7 +2534,9 @@ $('histX').onclick = e => { e.preventDefault(); // asks once: the second click d
 };
 $('histL').addEventListener('click', e => {
   const row = e.target.closest('.hrow'); if (!row) return;
-  if (e.target.closest('.hp')) { const r = hMine().find(x => hKey(x) === row.dataset.k); if (r) openSaved(r); return; }
+  const hp = e.target.closest('.hp');
+  if (hp) { const r = hMine().find(x => hKey(x) === row.dataset.k); if (!r) return;
+    if (hp.dataset.a) { hp.disabled = true; openKept(r, hp.dataset.a === 'save').finally(() => { hp.disabled = false; }); } else openSaved(r); return; }
   if (!hMode) return;
   const k = row.dataset.k; if (hSel.has(k)) hSel.delete(k); else hSel.add(k);
   drawHist();
@@ -2531,8 +2563,9 @@ window.addEventListener('scroll', closeMenu, {passive: true}); window.addEventLi
 $('histL').addEventListener('contextmenu', e => {
   const row = e.target.closest('.hrow'); if (!row) return; e.preventDefault();
   const k = row.dataset.k, many = hSel.has(k) && hSel.size > 1;
-  const r = hMine().find(x => hKey(x) === k), open = LOCAL && r && r.s && !many ? [[hAv(r) ? 'Play' : 'Show', () => openSaved(r)], ['Show in Finder', async () => { const a = await ask('reveal', {name: r.s}).catch(() => ({})); if (!a.ok) notice('Couldn’t find ' + r.s, 'It may have been moved, renamed or deleted since Shrink saved it.', [], 'OK', hideNotice, false); }]] : [];
-  showMenu(e.clientX, e.clientY, [...open,
+  const r = hMine().find(x => hKey(x) === k), kept = r && !many && outKeys.has(k) ? [[hAv(r) ? 'Play' : 'Show', () => openKept(r)], [r.s ? 'Save again' : 'Save', () => openKept(r, true).then(drawHist)]] : [];
+  const open = LOCAL && r && r.s && !many ? [[hAv(r) ? 'Play' : 'Show', () => openSaved(r)], ['Show in Finder', async () => { const a = await ask('reveal', {name: r.s}).catch(() => ({})); if (!a.ok) notice('Couldn’t find ' + r.s, 'It may have been moved, renamed or deleted since Shrink saved it.', [], 'OK', hideNotice, false); }]] : [];
+  showMenu(e.clientX, e.clientY, [...(kept.length ? kept.concat(open.slice(1)) : open),
     many ? [`Delete ${hSel.size} selected`, () => hDelete(new Set(hSel)), true] : ['Delete', () => hDelete(new Set([k])), true],
     hMode ? ['Stop selecting', () => hSelect(false)] : ['Select several…', () => { hSel.add(k); hSelect(true); }],
     ['Delete all', hAll, true]], row);
@@ -2579,11 +2612,12 @@ drawHist();
 let destKind = 'dl', destDir = null, destName = '', auto = false;
 try { auto = localStorage.getItem('shrink.auto') === '1'; } catch (e) {}
 const canFs = !LOCAL && 'showDirectoryPicker' in window;
-const idb = (mode, fn) => new Promise((ok, no) => {
-  const r = indexedDB.open('shrink', 1);
-  r.onupgradeneeded = () => r.result.createObjectStore('kv');
+// v2.24: version 2 adds 'outs', the finished files kept so Processed Files can still save them after Shrink is reopened
+const idb = (mode, fn, store = 'kv') => new Promise((ok, no) => {
+  const r = indexedDB.open('shrink', 2);
+  r.onupgradeneeded = () => { const d = r.result; for (const n of ['kv', 'outs']) if (!d.objectStoreNames.contains(n)) d.createObjectStore(n); };
   r.onerror = () => no(r.error);
-  r.onsuccess = () => { const tx = r.result.transaction('kv', mode), q = fn(tx.objectStore('kv')); tx.oncomplete = () => ok(q && q.result); tx.onerror = () => no(tx.error); };
+  r.onsuccess = () => { const d = r.result, tx = d.transaction(store, mode), q = fn(tx.objectStore(store)); tx.oncomplete = () => { ok(q && q.result); d.close(); }; tx.onerror = tx.onabort = () => { no(tx.error); d.close(); }; };
 });
 function drawDest() {
   const on = destKind !== 'dl';
@@ -2762,7 +2796,7 @@ function drawUpd() {
 $('updNow').onclick = goLatest;
 // back to how Shrink started: every remembered choice goes, the Recent list stays
 $('resetB').onclick = async () => {
-  if (!await askUser('Reset all settings?', 'Theme, window, save folder, name ending and every tab’s options go back to how Shrink started. Recent stays.' + (items.length ? ' The list on screen is cleared.' : ''), 'Reset', 'Cancel')) return;
+  if (!await askUser('Reset all settings?', 'Theme, window, save folder, name ending and every tab’s options go back to how Shrink started. Processed Files stay.' + (items.length ? ' The list on screen is cleared.' : ''), 'Reset', 'Cancel')) return;
   await resetDest();
   try { for (const k of Object.keys(localStorage)) if (k.startsWith('shrink.') && k !== HKEY && k !== 'shrink.seen') localStorage.removeItem(k); } catch (e) {}
   location.reload();
@@ -2789,7 +2823,7 @@ function drawDock() {
   if (!window.shrinkReady) return;
   const m = mine(), n = m.length, h = hMine().length, b = $('listB');
   b.hidden = !n && !h; $('tools').classList.toggle('rec', !n && h > 0);
-  $('listN').textContent = n ? `${n} file${n > 1 ? 's' : ''}` : 'Recent';
+  $('listN').textContent = n ? `${n} file${n > 1 ? 's' : ''}` : 'Processed Files';
   const done = m.filter(it => it.out).length, bad = m.filter(it => it.failed).length, held = m.filter(it => it.held).length;
   const run = m.filter(it => !it.out && !it.failed && !it.held).length;
   b.classList.toggle('bad', bad > 0);
@@ -2948,7 +2982,7 @@ $('lanSw').onchange = () => {
 $('lanNew').onclick = () => lanSet(true, true);
 helperState();
 if (LOCAL && new URLSearchParams(location.search).get('test')) { setTab('yt'); openYt(); }
-window.shrinkReady = true; drawDock();
+window.shrinkReady = true; drawDock(); loadOuts();
 
 }
 </script>
