@@ -1,1 +1,1 @@
-{"version": "2.27", "notes": ["Processed Files: every finished file can be saved, also after Remove from list", "Mac app: Processed Files are kept on the Mac, so they can be saved after reopening"]}
+{"version": "2.28", "notes": ["Download through a proxy: YouTube and Social video can use your VPN’s proxy (Settings › Mac helper › Proxy)", "Test shows where downloads come from", "The rest of your Mac stays off the VPN"]}

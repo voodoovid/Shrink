@@ -444,9 +444,16 @@ label.qual{cursor:pointer}
 .spane .kv{grid-template-columns:minmax(0,112px) 1fr;gap:8px 14px}
 /* v2.26: every pane fits with no scrolling. Mac helper and Updates show one part at a time (listed under them on the left) */
 section[data-view]>[data-v]{display:none}
-section[data-view=st]>[data-v=st],section[data-view=test]>[data-v=test],section[data-view=set]>[data-v=set],section[data-view=ip]>[data-v=ip],section[data-view=new]>[data-v=new]{display:block}
+section[data-view=px]>[data-v=px],section[data-view=st]>[data-v=st],section[data-view=test]>[data-v=test],section[data-view=set]>[data-v=set],section[data-view=ip]>[data-v=ip],section[data-view=new]>[data-v=new]{display:block}
 section[data-view=old]>[data-v=old]{display:grid}
 section>[data-v][hidden]{display:none!important}
+/* v2.28: Settings › Mac helper › Proxy */
+.pxs{margin-top:12px}
+.pxg{display:grid;grid-template-columns:1fr 92px auto;gap:8px 10px;margin-top:10px}
+.pxg label{display:flex;flex-direction:column;gap:4px;font-size:12px;color:var(--mut);min-width:0}
+.pxg .in{width:100%;min-width:0}
+.pxg label:nth-child(4){grid-column:1}.pxg label:nth-child(5){grid-column:2/4}
+@media(max-width:640px){.pxg{grid-template-columns:1fr 1fr}.pxg label:first-child{grid-column:1/3}.pxg label:nth-child(5){grid-column:2}}
 .spane .db{overflow:hidden}
 .spane section{transform-origin:0 0}
 #ytOpenA{align-items:center;margin-top:14px}
@@ -891,6 +898,26 @@ section>[data-v][hidden]{display:none!important}
           </div>
           <p class="hint" id="lanH" role="status"></p>
         </div>
+        <div id="pxSet" data-v="px" hidden>
+          <div class="set">
+            <label class="qual" for="pxSw">
+              <span>Download through a proxy</span>
+              <input type="checkbox" class="sw" id="pxSw" role="switch">
+              <p class="hint">YouTube and Social video only. The rest of the Mac stays as it is.</p>
+            </label>
+          </div>
+          <div class="seg pxs" id="pxSv" role="group" aria-label="VPN service"></div>
+          <div class="pxg">
+            <label>Address<input class="in" id="pxHost" spellcheck="false" autocomplete="off" autocapitalize="off" maxlength="253"></label>
+            <label>Port<input class="in" id="pxPort" inputmode="numeric" maxlength="5" autocomplete="off"></label>
+            <label>Type<span class="seg" id="pxK" role="group" aria-label="Proxy type"></span></label>
+            <label>User name<input class="in" id="pxUser" spellcheck="false" autocomplete="off" autocapitalize="off" maxlength="200"></label>
+            <label>Password<input class="in" id="pxPass" type="password" autocomplete="new-password" maxlength="200"></label>
+          </div>
+          <p class="hint" id="pxWhere" style="margin-top:8px"></p>
+          <div class="acts" style="margin-top:8px"><button class="save" id="pxSave">Save</button><button class="ib" id="pxTest" title="Shows where downloads come from">Test</button></div>
+          <p class="hint" id="pxH" role="status" aria-live="polite"></p>
+        </div>
       </section>
 
       <section id="pane-upd" role="tabpanel" aria-labelledby="sn-upd" hidden>
@@ -1024,14 +1051,14 @@ section>[data-v][hidden]{display:none!important}
 <script src="https://cdnjs.cloudflare.com/ajax/libs/pdf-lib/1.17.1/pdf-lib.min.js"></script>
 <script>
 {
-const VERSION = '2.27';
+const VERSION = '2.28';
 // v2.21: false = dropped files wait for Go (Settings › General › Start right away)
 let goNow = false;
 try { goNow = localStorage.getItem('shrink.gonow') === '1'; } catch (e) {}
 // what changed in this version, in plain words: shown after an update and in Settings (version.json carries the same list for the "ready" notice)
 const NOTES = ['Processed Files: every finished file can be saved, also after Remove from list', 'Mac app: Processed Files are kept on the Mac, so they can be saved after reopening'];
 // earlier versions, one line each: shown in Settings › Updates
-const OLDER = [['2.25', 'Never hands back a bigger file'], ['2.24', 'Processed Files stay savable after reopening'], ['2.23', 'Half size shows the whole tab on one screen'], ['2.22', 'Stop button on a file part way through'], ['2.21', 'Go button: change options before files start'], ['2.20', 'Choose folder in Settings › Saving works again'], ['2.19', 'Never makes a video bigger'], ['2.18', 'Fast video on a Mac'], ['2.17', 'iPhone and iPad through a Mac'], ['2.16', 'Social video from any website'], ['2.15', 'Social video tab'], ['2.14', 'Show in Finder waits until a file is saved'], ['2.13', 'Help topics listed on the left in Settings'], ['2.12', 'Settings rebuilt in five sections'], ['2.11', 'Renamed Shrink Studio'], ['2.10', 'Half size works again'], ['2.9', 'Colour: each tab has its own'], ['2.8', 'Half size only touches Shrink’s own window'], ['2.7', 'Short hover tips under the pointer'], ['2.6', 'Right-click a file to change its size'],
+const OLDER = [['2.27', 'Processed Files can always be saved'], ['2.26', 'Settings fit without scrolling; cleaner Processed Files'], ['2.25', 'Never hands back a bigger file'], ['2.24', 'Processed Files stay savable after reopening'], ['2.23', 'Half size shows the whole tab on one screen'], ['2.22', 'Stop button on a file part way through'], ['2.21', 'Go button: change options before files start'], ['2.20', 'Choose folder in Settings › Saving works again'], ['2.19', 'Never makes a video bigger'], ['2.18', 'Fast video on a Mac'], ['2.17', 'iPhone and iPad through a Mac'], ['2.16', 'Social video from any website'], ['2.15', 'Social video tab'], ['2.14', 'Show in Finder waits until a file is saved'], ['2.13', 'Help topics listed on the left in Settings'], ['2.12', 'Settings rebuilt in five sections'], ['2.11', 'Renamed Shrink Studio'], ['2.10', 'Half size works again'], ['2.9', 'Colour: each tab has its own'], ['2.8', 'Half size only touches Shrink’s own window'], ['2.7', 'Short hover tips under the pointer'], ['2.6', 'Right-click a file to change its size'],
   ['2.5', 'Half size window'], ['2.4', 'Much faster reading of scanned PDFs on a Mac'], ['2.3', 'Show in Finder'], ['2.2', 'New look, in light and dark'], ['2.1', 'YouTube video and playlists'], ['2.0', 'Combine and edit PDF pages; photo formats']];
 const P = {
   small:    {label:'Smallest', dpi:96,  q:.55, edge:1600, pdfEdge:1200, mp3:128, hint:{pdf:'Smallest PDF. Fine for email and screens.', img:'Smallest photo, up to 1600 px.', vid:'Smallest MP3. Fine for speech.'}},
@@ -1041,6 +1068,7 @@ const P = {
 };
 // v1.5: videos are always made 1080p (1920×1080 or smaller) H.264 MP4 — plays smoothly on tablets like the Fire
 // v2.7: short hover tips in a larger font under the pointer; every setting's description is about its own tab
+// v2.28: Settings › Mac helper › Proxy: YouTube and Social video can go through a VPN's SOCKS5/HTTP proxy (helper 1.13 /api/proxy; yt-dlp --proxy); Test shows the exit address
 // v2.27: Processed Files can always save a finished file: held for the session at once, lasting copy in IndexedDB (web) or ~/ShrinkHelper/kept (Mac app)
 // v2.26: Processed Files shows each file once (a file made again replaces its unsaved earlier copy) and leaves out files still in the list; Trim fits the window; Settings never scroll (Mac helper and Updates split into parts listed on the left, fitPane shrinks what's left); shorter Help; own or numbered name endings
 // v2.25: nothing is ever handed over bigger in the same format: trims/mutes copy the picture when re-encoding can't shrink it (helper 1.12 /api/vcopy), a last size check keeps the original otherwise; trimmed files end in -trimmed
@@ -2856,7 +2884,7 @@ function setPane(k, focus) {
 // v2.26: no pane scrolls. Help, Mac helper and Updates show one part at a time, listed under them on the left
 const HELPS = [...$('pane-help').querySelectorAll('details')];
 const VIEWS = {
-  helper: () => [['st', 'Status'], !$('ytLive').hidden && ['test', 'Test'], !$('ytSet').hidden && ['set', 'Set up'], (!$('lanMac').hidden || !$('ipSet').hidden) && ['ip', 'iPhone and iPad']].filter(Boolean),
+  helper: () => [['st', 'Status'], !$('ytLive').hidden && ['test', 'Test'], !$('ytSet').hidden && ['set', 'Set up'], (!$('lanMac').hidden || !$('ipSet').hidden) && ['ip', 'iPhone and iPad'], !$('pxSet').hidden && ['px', 'Proxy']].filter(Boolean),
   upd: () => [['new', 'What’s new'], ['old', 'Earlier versions']]
 };
 const view = {helper: 'st', upd: 'new'};
@@ -3043,8 +3071,8 @@ async function helperState(note) {
   const set = (cls, pill, title, v, line) => { for (const b of [$('ytTest'), $('webTest')]) { b.className = 'ib pill ' + cls; b.querySelector('span').textContent = pill; }
     $('helpS').className = 'hero ' + cls; $('sn-helper').querySelector('.dot').className = 'dot ' + cls;
     $('helpT').textContent = title; $('helpV').textContent = $('helpV2').textContent = v; $('helpH').textContent = line; $('helpU').hidden = !v; };
-  $('ytLive').hidden = $('ytRun').hidden = !HELPER; $('ytSet').hidden = $('ytOpenA').hidden = $('ipSet').hidden = HELPER; $('lanMac').hidden = !LOCAL; $('helpAdds').hidden = REMOTE;
-  if (LOCAL) lanState();
+  $('ytLive').hidden = $('ytRun').hidden = !HELPER; $('ytSet').hidden = $('ytOpenA').hidden = $('ipSet').hidden = HELPER; $('lanMac').hidden = $('pxSet').hidden = !LOCAL; $('helpAdds').hidden = REMOTE;
+  if (LOCAL) { lanState(); pxState(); }
   if (!HELPER) return set('', 'Set up helper', 'Not on this page', '', 'A small program for your Mac. Only YouTube and Social video need it.');
   if (REMOTE && !pairKey) return pairNeeded();
   try { const r = await ask('hello'); if (!r.helper) throw 0; set('ok', 'Helper ready', 'Running', r.helper, (REMOTE ? 'On ' + location.hostname.replace(/\.local$/, '') + ', paired.' : 'On this Mac.') + (typeof note === 'string' ? note : ' Keeps itself up to date.')); $('pairF').hidden = true; }
@@ -3093,6 +3121,72 @@ $('lanSw').onchange = () => {
     'Turn on', () => { hideNotice(); lanSet(true); }, true);
 };
 $('lanNew').onclick = () => lanSet(true, true);
+// v2.28: Download through a proxy (a VPN's SOCKS5 or HTTP proxy). Only the helper's fetching uses it; the password stays on the Mac
+const PXS = {
+  nord: {label: 'Nord', kind: 'socks5', host: 'us.socks.nordhold.net', port: 1080, user: true,
+    where: 'Nord Account › NordVPN › Set up NordVPN manually › Service credentials. Other places: nl., se., new-york.us., amsterdam.nl.socks.nordhold.net'},
+  torguard: {label: 'TorGuard', kind: 'socks5', host: 'proxy.torguard.org', port: 1080, user: true,
+    where: 'Your TorGuard VPN user name and password. Ports 1080, 1085 or 1090.'},
+  windscribe: {label: 'Windscribe', kind: 'socks5', host: '', port: '', user: false,
+    where: 'Windscribe has no proxy of its own. On a Mac running Windscribe (connected): Preferences › Connection › Proxy Gateway, type SOCKS5. Type the address and port it shows.'},
+  other: {label: 'Other', kind: 'socks5', host: '', port: '', user: true, where: 'Any SOCKS5 or HTTP proxy.'}
+};
+const PXK = {socks5: {label: 'SOCKS5'}, http: {label: 'HTTP'}};
+let px = {service: 'nord', kind: 'socks5', pass: false}, pxBusy = false;
+const pxSay = (t, bad) => { $('pxH').textContent = t; $('pxH').className = bad ? 'hint err' : 'hint'; };
+function pxDraw() {
+  $('pxSv').innerHTML = Object.entries(PXS).map(([k, v]) => `<button type="button" data-k="${k}" aria-pressed="${k === px.service}">${v.label}</button>`).join('');
+  $('pxK').innerHTML = Object.entries(PXK).map(([k, v]) => `<button type="button" data-k="${k}" aria-pressed="${k === px.kind}">${v.label}</button>`).join('');
+  const sv = PXS[px.service] || PXS.other;
+  $('pxWhere').textContent = sv.where;
+  $('pxHost').placeholder = sv.host || (px.service === 'windscribe' ? '192.168.1.20' : 'proxy.example.com');
+  $('pxPort').placeholder = sv.port || (px.kind === 'http' ? '8080' : '1080');
+  $('pxPass').placeholder = px.pass ? 'Saved' : '';
+}
+async function pxState(r) {
+  try { r = r || await ask('proxy'); } catch (e) { return; }
+  if (!r || r.error || !('on' in r)) return; // an older helper: nothing to show yet
+  px = r; $('pxSw').checked = !!r.on;
+  $('pxHost').value = r.host || ''; $('pxPort').value = r.port || ''; $('pxUser').value = r.user || ''; $('pxPass').value = '';
+  pxDraw();
+}
+async function pxSave(on) {
+  if (pxBusy) return null; pxBusy = true;
+  const body = {service: px.service, kind: px.kind, host: $('pxHost').value.trim(), port: $('pxPort').value.trim(), user: $('pxUser').value.trim(), on};
+  if ($('pxPass').value) body.pass = $('pxPass').value;
+  let r = null;
+  try {
+    const res = await fetch('/api/proxy', {method: 'POST', headers: {'X-Shrink': '1', 'Content-Type': 'application/json'}, body: JSON.stringify(body)});
+    r = await res.json();
+    if (res.status === 404 || res.status === 400 && !r.error) r = {error: 'The helper is updating itself. Try again in a minute.'};
+  } catch (e) { r = {error: NOHELP}; }
+  pxBusy = false;
+  if (r.error) { pxSay(r.error, true); $('pxSw').checked = !!px.on; return null; }
+  await pxState(r); return r;
+}
+$('pxSv').addEventListener('click', e => { const b = e.target.closest('button'); if (!b) return;
+  const was = PXS[px.service], sv = PXS[px.service = b.dataset.k];
+  // fill in the service's own address, unless the user typed their own
+  if (!$('pxHost').value || $('pxHost').value === was.host) $('pxHost').value = sv.host;
+  if (!$('pxPort').value || +$('pxPort').value === was.port) $('pxPort').value = sv.port;
+  px.kind = sv.kind; pxDraw(); pxSay(''); });
+$('pxK').addEventListener('click', e => { const b = e.target.closest('button'); if (b) { px.kind = b.dataset.k; pxDraw(); } });
+$('pxSave').onclick = async () => { pxSay('Saving…'); if (await pxSave($('pxSw').checked)) pxSay(px.on ? 'Saved. YouTube and Social video now go through the proxy. Press Test to check.' : 'Saved. Turn the switch on to use it.'); };
+$('pxSw').onchange = async () => { const on = $('pxSw').checked; pxSay(on ? 'Turning on…' : 'Turning off…');
+  if (await pxSave(on)) pxSay(on ? 'On. If the proxy stops working, downloads stop too, rather than go around it.' : 'Off. Downloads come straight from this Mac again.'); };
+$('pxTest').onclick = async () => {
+  if (($('pxHost').value.trim() !== (px.host || '') || $('pxPass').value || $('pxUser').value.trim() !== (px.user || '') || String($('pxPort').value.trim()) !== String(px.port || '')) && !await pxSave($('pxSw').checked)) return;
+  $('pxTest').disabled = true; pxSay('Testing… up to 20 seconds');
+  try {
+    const r = await ask('proxy', {test: 1});
+    if (r.via) {
+      const at = x => x.ip + (x.where ? ' (' + x.where + (x.org ? ' · ' + x.org : '') + ')' : '');
+      pxSay((r.ok ? 'Works. ' : r.text + '. ') + 'Through the proxy: ' + at(r.via) + '.' + (r.mine ? ' This Mac on its own: ' + at(r.mine) + '.' : '') + (r.ok && !px.on ? ' Turn the switch on to use it.' : ''), !r.ok);
+    } else pxSay(r.text || r.error || 'It didn’t work', true);
+  } catch (e) { pxSay(e.shrinkMsg || NOHELP, true); }
+  $('pxTest').disabled = false;
+};
+pxDraw();
 helperState();
 if (LOCAL && new URLSearchParams(location.search).get('test')) { setTab('yt'); openYt(); }
 window.shrinkReady = true; hTidy(); drawDock(); loadOuts();
