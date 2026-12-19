@@ -14,7 +14,8 @@ curl -fsSL https://astral.sh/uv/install.sh | env UV_UNMANAGED_INSTALL="$PWD/buil
 UV="$PWD/build-tmp/uv/uv"
 export UV_PYTHON_INSTALL_DIR="$PWD/build-tmp/py" UV_CACHE_DIR="$PWD/build-tmp/cache"
 "$UV" python install 3.13
-PY=$(ls -d build-tmp/py/cpython-3.13*-macos-* | head -1)
+PY=$(find build-tmp/py -maxdepth 1 -type d -name "cpython-3.13.*-macos-*" | head -1)   # the real folder, not the 3.13 shortcut
+[ -n "$PY" ] && [ ! -L "$PY" ] || { echo "Python folder not found"; exit 1; }
 mv "$PY" engine/python
 rm -f engine/python/lib/python3.13/EXTERNALLY-MANAGED   # the helper updates yt-dlp here every day
 "$UV" pip install -q --python engine/python/bin/python3 "yt-dlp[default,curl-cffi]" deno imageio-ffmpeg
