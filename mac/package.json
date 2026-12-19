@@ -1,0 +1,41 @@
+{
+  "name": "shrink-studio",
+  "productName": "Shrink Studio",
+  "version": "1.0.0",
+  "description": "Shrink Studio for Mac: the Shrink page and its helper in one app",
+  "main": "main.js",
+  "private": true,
+  "author": "voodoovid",
+  "license": "UNLICENSED",
+  "scripts": {
+    "start": "electron .",
+    "dist": "electron-builder --mac dmg --publish never"
+  },
+  "devDependencies": {
+    "electron": "45.8.2",
+    "electron-builder": "26.18.0"
+  },
+  "build": {
+    "appId": "com.voodoovid.shrinkstudio",
+    "productName": "Shrink Studio",
+    "artifactName": "Shrink-Studio-${version}-${arch}.${ext}",
+    "directories": { "output": "dist", "buildResources": "build" },
+    "files": ["main.js", "preload.js", "starting.html", "package.json"],
+    "extraResources": [
+      { "from": "engine", "to": "engine" },
+      { "from": "web", "to": "web" },
+      { "from": "helper.py", "to": "helper.py" }
+    ],
+    "afterPack": "scripts/adhoc-sign.js",
+    "mac": {
+      "category": "public.app-category.productivity",
+      "icon": "build/icon.png",
+      "identity": null,
+      "hardenedRuntime": false,
+      "gatekeeperAssess": false,
+      "minimumSystemVersion": "12.0"
+    },
+    "dmg": { "title": "Shrink Studio" },
+    "publish": null
+  }
+}

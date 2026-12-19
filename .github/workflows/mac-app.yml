@@ -1,0 +1,101 @@
+name: Mac app
+
+# Builds Shrink Studio.app (Apple Silicon and Intel), checks that it opens and its built-in helper works,
+# and, when run by hand with "release" ticked, publishes it on GitHub Releases as app-v<version>
+# (the version in mac/package.json). Installed apps find that release and update themselves.
+on:
+  pull_request:
+    paths: ['mac/**', '.github/workflows/mac-app.yml']
+  workflow_dispatch:
+    inputs:
+      release:
+        description: Publish a GitHub Release
+        type: boolean
+        default: false
+
+permissions:
+  contents: write
+
+jobs:
+  build:
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - { os: macos-15, arch: arm64 }
+          - { os: macos-15-intel, arch: x64 }
+    runs-on: ${{ matrix.os }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with: { node-version: 22 }
+      - name: Engine, page and helper
+        run: bash mac/scripts/prepare.sh
+      - name: Install
+        working-directory: mac
+        run: npm ci
+      - name: Build
+        working-directory: mac
+        run: npx electron-builder --mac dmg --${{ matrix.arch }} --publish never
+      - name: Zip (for the app's own updates)
+        working-directory: mac
+        run: |
+          V=$(node -p "require('./package.json').version")
+          APP=$(find dist -maxdepth 2 -name 'Shrink Studio.app' -type d | head -1)
+          echo "APP=$PWD/$APP" >> "$GITHUB_ENV"
+          ditto -c -k --keepParent "$APP" "dist/Shrink-Studio-$V-${{ matrix.arch }}.zip"
+          ls -la dist
+      - name: Check that it opens and works
+        run: |
+          OUT="$RUNNER_TEMP/smoke"
+          SHRINK_SMOKE="$OUT" SHRINK_APP_HOME="$RUNNER_TEMP/home" "$APP/Contents/MacOS/Shrink Studio" > "$RUNNER_TEMP/app.log" 2>&1 &
+          for i in $(seq 1 360); do [ -f "$OUT/smoke.json" ] && break; sleep 1; done
+          sleep 3; pkill -f "Shrink Studio" || true
+          cat "$OUT/smoke.json" || { cat "$RUNNER_TEMP/app.log"; exit 1; }
+          echo "--- helper log"; tail -40 "$RUNNER_TEMP/home/helper/log.txt" || true
+          node -e '
+            const s = require(process.argv[1]);
+            const bad = [];
+            if (!s.hello || !s.hello.helper) bad.push("helper did not answer");
+            if (!s.page || !s.page.version) bad.push("page did not load");
+            if (!s.halfSize || !s.halfSize.ok) bad.push("Half size did not resize");
+            for (const t of ["engine", "mp3", "ocr"]) if (!s["test_" + t] || !s["test_" + t].ok) bad.push(t + " test failed");
+            if (!s.videotoolbox) bad.push("ffmpeg has no VideoToolbox");
+            if (bad.length) { console.log("FAILED:", bad.join("; ")); process.exit(1); }
+            console.log("All checks passed");' "$OUT/smoke.json"
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: shrink-studio-${{ matrix.arch }}
+          path: |
+            mac/dist/*.dmg
+            mac/dist/*.zip
+            ${{ runner.temp }}/smoke
+          if-no-files-found: warn
+
+  release:
+    if: github.event_name == 'workflow_dispatch' && inputs.release
+    needs: build
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/download-artifact@v4
+        with: { path: out }
+      - name: Publish
+        env: { GH_TOKEN: '${{ github.token }}' }
+        run: |
+          V=$(node -p "require('./mac/package.json').version")
+          ls -R out
+          cat > notes.md <<EOF
+          **Shrink Studio for Mac $V**: Shrink in its own window, with the helper built in (YouTube, Social video, fast video, Mac text reader, download proxy). Nothing else to install, and no Claude needed.
+
+          **Download:** Apple Silicon (M1 and later): \`Shrink-Studio-$V-arm64.dmg\` · Intel: \`Shrink-Studio-$V-x64.dmg\`
+
+          **First time only:** open the .dmg and drag Shrink Studio to Applications, then open it. macOS says it can't check the app for malware (it isn't signed by an Apple developer account). Click **Done**, open **System Settings › Privacy & Security**, scroll down, click **Open Anyway** next to Shrink Studio, and confirm. After that it opens normally.
+
+          Shrink keeps itself up to date: the page and helper update on their own, and new versions of the app are swapped in when you quit it. The .zip files are for those updates.
+          EOF
+          FILES=$(find out -type f \( -name "Shrink-Studio-$V-*.dmg" -o -name "Shrink-Studio-$V-*.zip" \))
+          echo "$FILES"
+          [ -n "$FILES" ] || exit 1
+          gh release create "app-v$V" --title "Shrink Studio for Mac $V" --notes-file notes.md $FILES

@@ -1,0 +1,20 @@
+<!DOCTYPE html>
+<html><head><meta charset="utf-8"><title>Shrink Studio</title>
+<style>
+  html, body { height: 100%; margin: 0; }
+  body { display: grid; place-items: center; font: 15px -apple-system, BlinkMacSystemFont, sans-serif; background: #f6f6f4; color: #222; }
+  @media (prefers-color-scheme: dark) { body { background: #1c1c1e; color: #eee; } }
+  .box { text-align: center; max-width: 420px; padding: 24px; }
+  h1 { font-size: 20px; font-weight: 600; margin: 0 0 8px; }
+  p { margin: 6px 0; opacity: .75; line-height: 1.45; }
+  .spin { width: 26px; height: 26px; margin: 0 auto 16px; border: 3px solid #d9480f33; border-top-color: #d9480f; border-radius: 50%; animation: s 1s linear infinite; }
+  @keyframes s { to { transform: rotate(360deg); } }
+  code { font-size: 12px; word-break: break-all; }
+</style></head>
+<body><div class="box" id="box"><div class="spin"></div><h1>Starting Shrink Studio…</h1><p>This takes a few seconds the first time.</p></div>
+<script>
+  const q = new URLSearchParams(location.search);
+  if (q.get('failed')) document.getElementById('box').innerHTML =
+    '<h1>Shrink didn’t start</h1><p>Quit Shrink Studio and open it again. If it still doesn’t start, the details are in the log:</p><p><code></code></p>';
+  if (q.get('failed')) document.querySelector('code').textContent = q.get('log') || '';
+</script></body></html>
