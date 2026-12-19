@@ -888,7 +888,7 @@ label.qual{cursor:pointer}
 <script src="https://cdnjs.cloudflare.com/ajax/libs/pdf-lib/1.17.1/pdf-lib.min.js"></script>
 <script>
 {
-const VERSION = '2.18';
+const VERSION = '2.19';
 // what changed in this version, in plain words: shown after an update and in Settings (version.json carries the same list for the "ready" notice)
 const NOTES = ['Show in Finder is greyed out until a file is saved, and says Save first'];
 // earlier versions, one line each: shown in Settings › Updates
@@ -903,6 +903,7 @@ const P = {
 // v1.5: videos are always made 1080p (1920×1080 or smaller) H.264 MP4 — plays smoothly on tablets like the Fire
 // v2.7: short hover tips in a larger font under the pointer; every setting's description is about its own tab
 // v2.6: right-click a file to give it its own size or quality (it.ov holds one file's own choices)
+// v2.19: a video is never made bigger: if it is already the chosen size and converting can't shrink it, the original is kept at once
 // v2.18: Video tab on the Mac converts in the helper with the Mac's H.264 hardware (helper 1.11, /api/vconv); videos never get bigger for nothing; time left shown
 // v2.17: iPhone and iPad at home: a Mac (e.g. an always-on Mac mini) can let devices on the home network use its helper, after a pairing code (helper 1.10). REMOTE = this page is served by a helper on another Mac
 // v2.14: Show in Finder no longer saves by itself: it is greyed out (right-click menu and preview) until the file is saved
@@ -1834,11 +1835,10 @@ async function shrinkVid(it) {
     const px = r => Math.pow(r, .95), hi = Math.ceil(6.11e6 * px(w * h / (1920 * 1080)) / 1000) * 1000; // H.264 at "high"
     const same = VEFF[codec] ? vSrc / VEFF[codec] * px(w * h / (dw * dh)) : Infinity; // the same quality in H.264
     bitrate = Math.max(300000, Math.round(Math.min(hi, same * 1.15)));
-    if (codec === 'avc' && w === dw && h === dh && !c.trimmed && !mute && !fps30 && vSrc <= hi * 1.1) {
-      it.note = ' · already H.264 at this size';
-      return it.file; // nothing to gain: hand back the original at once
+    if (w === dw && h === dh && !c.trimmed && !mute && !fps30 && bitrate >= vSrc * .95) {
+      it.note = ' · converting would only make it bigger';
+      return it.file; // it would only get bigger: hand back the original at once (v2.19)
     }
-    if (codec && codec !== 'avc') { it.must = true; it.vnote = ' · now H.264, plays everywhere'; }
   }
   if (c.trimmed || mute) it.must = true;
   if (LOCAL) { // on this Mac the helper converts with the Mac's own video hardware: far faster than a browser
