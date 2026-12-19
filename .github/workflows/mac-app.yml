@@ -45,6 +45,13 @@ jobs:
           echo "APP=$PWD/$APP" >> "$GITHUB_ENV"
           ditto -c -k --keepParent "$APP" "dist/Shrink-Studio-$V-${{ matrix.arch }}.zip"
           ls -la dist
+      - name: Finder Quick Action and Open With
+        run: |
+          for f in "mac/quick-action/Shrink with Shrink Studio.workflow/Contents/"*; do plutil -lint "$f"; done
+          PL="$APP/Contents/Info.plist"
+          plutil -extract CFBundleDocumentTypes json -o - "$PL"
+          [ "$(/usr/libexec/PlistBuddy -c 'Print :CFBundleIdentifier' "$PL")" = com.voodoovid.shrinkstudio ]
+          test -d "$APP/Contents/Resources/quick-action/Shrink with Shrink Studio.workflow"
       - name: Check that it opens and works
         run: |
           OUT="$RUNNER_TEMP/smoke"
@@ -61,6 +68,8 @@ jobs:
             if (!s.halfSize || !s.halfSize.ok) bad.push("Half size did not resize");
             for (const t of ["engine", "mp3", "ocr"]) if (!s["test_" + t] || !s["test_" + t].ok) bad.push(t + " test failed");
             if (!s.videotoolbox) bad.push("ffmpeg has no VideoToolbox");
+            if (!s.openWith || s.openWith.tab !== "pdf" || !s.openWith.listed || s.openFiles !== 1) bad.push("Open With did not land in the PDF tab");
+            if (!s.openWith || s.openWith.other !== 404) bad.push("shrinkfile served a file nobody opened");
             if (bad.length) { console.log("FAILED:", bad.join("; ")); process.exit(1); }
             console.log("All checks passed");' "$OUT/smoke.json"
       - uses: actions/upload-artifact@v4
