@@ -1,1 +1,1 @@
-{"version": "2.24", "notes": ["Processed Files (was Recent) keep the finished files, so you can still save them after closing and reopening Shrink"]}
+{"version": "2.25", "notes": ["Shrink never hands back a bigger file: trimming copies the video as it is when re-encoding would make it bigger", "Trimmed files end in -trimmed"]}
