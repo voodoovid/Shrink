@@ -306,9 +306,18 @@ footer{display:flex;justify-content:space-between;gap:6px 12px;flex-wrap:wrap;pa
 .pv.image{background:repeating-conic-gradient(var(--panel) 0 25%,var(--card) 0 50%) 0 0/16px 16px}
 .pv iframe{display:block;width:100%;height:64dvh;border:0;background:#fff}
 .pv audio{width:calc(100% - 32px);margin:28px 16px}
-.trimv{width:100%;max-height:46dvh;border-radius:var(--r1);background:#000;display:block}
-.tr{display:grid;grid-template-columns:auto 1fr auto;gap:8px 10px;align-items:center;margin-top:14px}
-.tr label{font-size:13px;font-weight:500;color:var(--mut);width:40px}
+/* v2.26: Trim fits any window: the video shrinks to leave room for the times and buttons, nothing scrolls */
+#trS .dlg{width:min(640px,100%)}
+#trS .db{flex:1 1 auto;min-height:0;display:flex;flex-direction:column;overflow:hidden;padding:14px 16px 16px}
+.trimv{flex:0 1 auto;min-height:80px;width:100%;max-height:60dvh;object-fit:contain;border-radius:var(--r1);background:#000;display:block}
+.tr{flex:none;display:grid;grid-template-columns:1fr 1fr;gap:8px 12px;margin-top:12px}
+.tf{display:flex;align-items:center;gap:8px;min-width:0}
+.tf .in{flex:1;min-width:0}
+.tf .ib{flex:none}
+.tr label{font-size:13px;font-weight:500;color:var(--mut);flex:none}
+.ta{flex:none;display:flex;align-items:center;gap:8px;margin-top:12px}
+.ta .hint{flex:1;margin:0;font-size:12px}
+@media(max-width:480px){.tr{grid-template-columns:1fr}.ta{flex-wrap:wrap}.ta .hint{flex-basis:100%}}
 @media(max-width:640px){
   .scrim{place-items:end center;padding:0}
   .dlg{width:100%;max-height:calc(100dvh - 24px - env(safe-area-inset-top));border-radius:var(--r3) var(--r3) 0 0;border-width:1px 0 0}
@@ -420,7 +429,7 @@ label.qual{cursor:pointer}
 .help summary::before{order:1;margin-left:auto}
 /* Help's topics: a list under Help on the left, one topic showing on the right */
 .hsub{display:flex;flex-direction:column;gap:1px;margin:4px 0 0 20px;padding-left:10px;border-left:1.5px solid var(--line2);overflow:auto}
-.hsub button{display:flex;align-items:center;gap:9px;height:30px;padding:0 10px;border:0;border-radius:8px;background:transparent;color:var(--mut);font-size:13px;font-weight:500;text-align:left;white-space:nowrap;flex:none}
+.hsub button{display:flex;align-items:center;gap:9px;height:32px;padding:0 10px;border:0;border-radius:8px;background:transparent;color:var(--mut);font-size:14.5px;font-weight:500;text-align:left;white-space:nowrap;flex:none}
 .hsub button:hover{color:var(--ink);background:color-mix(in srgb,var(--ink) 6%,transparent)}
 .hsub button:focus-visible{outline-offset:-2px}
 .hsub i{width:7px;height:7px;border-radius:50%;background:var(--th,var(--line2));flex:none}
@@ -429,8 +438,42 @@ label.qual{cursor:pointer}
 #pane-help .help summary{cursor:default;padding:4px 0 14px;font-size:15px;font-weight:600;pointer-events:none}
 #pane-help .help summary::before{display:none}
 #pane-help .help .hd{width:10px;height:10px}
+#pane-help .kv{font-size:15px;gap:12px 18px;grid-template-columns:auto 1fr}#pane-help .kv b{font-weight:600}
+#pane-help .help summary{font-size:18px}
 @media(max-height:620px) and (min-width:641px){.sfoot{display:none}.snav h2{padding-bottom:8px}.sn button{height:36px}.sn .ic{width:26px;height:26px}.hsub button{height:27px}}
 .spane .kv{grid-template-columns:minmax(0,112px) 1fr;gap:8px 14px}
+/* v2.26: every pane fits with no scrolling. Mac helper and Updates show one part at a time (listed under them on the left) */
+section[data-view]>[data-v]{display:none}
+section[data-view=st]>[data-v=st],section[data-view=test]>[data-v=test],section[data-view=set]>[data-v=set],section[data-view=ip]>[data-v=ip],section[data-view=new]>[data-v=new]{display:block}
+section[data-view=old]>[data-v=old]{display:grid}
+section>[data-v][hidden]{display:none!important}
+.spane .db{overflow:hidden}
+.spane section{transform-origin:0 0}
+#ytOpenA{align-items:center;margin-top:14px}
+.qual>.suf{grid-area:3/1/4/3;justify-self:end;width:200px;margin-top:6px;height:32px}
+.cmdr{display:flex;align-items:center;gap:8px;margin:0 0 8px}.cmdr .cmd{flex:1;margin:0}
+#ytSet ol{margin-bottom:6px}
+.lamps{display:grid;grid-template-columns:1fr 1fr}
+.lamps .lamp{padding:8px 12px;margin:0;border-top:1px solid var(--line);border-bottom:0}
+.lamps .lamp:nth-child(-n+2){border-top:0}.lamps .lamp:nth-child(odd){border-right:1px solid var(--line)}
+.lamps .lamp b{font-size:13px}.lamps .lamp span{font-size:12px}
+#oldL.olds{grid-template-columns:1fr 1fr;gap:8px 20px;font-size:13px}
+.olds div{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}.olds b{display:inline-block;min-width:38px;font-variant-numeric:tabular-nums}
+#pane-upd .news{columns:1}
+@media(max-height:620px) and (min-width:641px){
+  .spane .dh{padding:8px 8px 0 20px}.spane .dh h2{font-size:17px}
+  .spane .db{padding:8px 20px 14px}
+  .spane .db h3{margin:12px 0 6px}.spane .db section>h3:first-child,.spane .db h3:first-child{margin-top:2px}
+  .set .qual,.set .vr{min-height:48px;padding:7px 12px}
+  .themes button{padding:6px;gap:5px}
+  .themes button::before,.themes button[data-k=auto]::after{height:38px;background-size:22px 6px,calc(100% - 16px) 18px,28px 4px,auto;background-position:14px 24px,8px 15px,8px 6px,0 0}
+  .themes button[data-k=auto]::after{left:6px;right:6px;top:6px}
+  .fold,.hero{padding:10px 12px}.hl2,.mark.big{width:36px;height:36px}
+  .db .lead{margin:2px 0 8px}
+  .cmd{padding:9px 12px}
+}
+@media(max-height:520px) and (min-width:641px){.snav h2{display:none}.snav{padding-top:12px}.sn button{height:34px}.hsub button{height:27px}}
+@media(max-width:640px){#oldL.olds{grid-template-columns:1fr}.lamps{grid-template-columns:1fr}.lamps .lamp:nth-child(2){border-top:1px solid var(--line)}.lamps .lamp{border-right:0!important}.olds{grid-template-columns:1fr}}
 .spane .db .news{margin:0}
 @media(max-width:640px){
   .sdlg{flex-direction:column;height:calc(100dvh - 24px - env(safe-area-inset-top))}
@@ -739,24 +782,18 @@ label.qual{cursor:pointer}
         <h3>Theme</h3>
         <div class="themes" id="segTh" role="group" aria-label="Theme"></div>
         <p class="hint" id="thhint" hidden></p>
-        <h3>Window</h3>
+        <h3>Window and files</h3>
         <div class="set">
           <div class="qual">
-            <span>Size</span>
+            <span>Window size</span>
             <div class="seg" id="segW" role="group" aria-label="Window size"></div>
             <p class="hint" id="whint"></p>
           </div>
-        </div>
-        <h3>Files</h3>
-        <div class="set">
           <label class="qual" for="goNowS">
             <span>Start right away</span>
             <input type="checkbox" class="sw" id="goNowS" role="switch">
             <p class="hint" id="goNowH"></p>
           </label>
-        </div>
-        <h3>Start over</h3>
-        <div class="set">
           <div class="qual">
             <span>Reset settings</span>
             <button class="ib" id="resetB" title="Asks first">Reset…</button>
@@ -766,7 +803,6 @@ label.qual{cursor:pointer}
       </section>
 
       <section id="pane-save" role="tabpanel" aria-labelledby="sn-save" hidden>
-        <h3>Where</h3>
         <div class="set">
           <div class="fold">
             <span class="fi" aria-hidden="true"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 7a2 2 0 0 1 2-2h4l2 2h8a2 2 0 0 1 2 2v8a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"/></svg></span>
@@ -779,27 +815,23 @@ label.qual{cursor:pointer}
             <input type="checkbox" class="sw" id="auto2" role="switch">
             <p class="hint" id="autoH"></p>
           </label>
-        </div>
-        <p class="hint" id="destH2" style="margin-top:8px"></p>
-        <h3>Names</h3>
-        <div class="set">
           <div class="qual">
             <span>Name ending</span>
             <div class="seg" id="seg2" role="group" aria-label="Name ending"></div>
             <p class="hint" id="nhint"></p>
+            <input class="in suf" id="sufIn" maxlength="40" spellcheck="false" autocomplete="off" placeholder="-mine" aria-label="Your own name ending" hidden>
           </div>
-        </div>
-        <h3>Processed Files</h3>
-        <div class="set">
           <div class="qual">
-            <span>Processed Files list</span>
+            <span>Processed Files</span>
             <button class="ib" id="histAll" title="Asks first. Files stay.">Clear…</button>
             <p class="hint" id="histAllN"></p>
           </div>
         </div>
+        <p class="hint" id="destH2" style="margin-top:8px"></p>
       </section>
 
       <section id="pane-helper" role="tabpanel" aria-labelledby="sn-helper" hidden>
+        <div data-v="st">
         <div class="hero" id="helpS">
           <span class="hl2" aria-hidden="true"><i></i></span>
           <div class="ht"><b><span id="helpT">Mac helper</span> <em id="helpV"></em></b><small id="helpH">Checking…</small></div>
@@ -814,33 +846,34 @@ label.qual{cursor:pointer}
         <ul class="adds" id="helpAdds" aria-label="What the helper adds">
           <li>YouTube to MP3 and MP4</li><li>Fast reading of scans</li><li>Save folder in any browser</li><li>Show in Finder</li><li>Half size window</li>
         </ul>
-        <div id="ytLive" hidden>
-          <h3>Test</h3>
+        <div class="acts" id="ytOpenA" hidden><a class="save" href="http://127.0.0.1:8130/" id="ytOpen" title="Open the Mac version">Open Shrink on this Mac</a><span class="hint">Already set up? Open it here.</span></div>
+        </div>
+        <div id="ytLive" data-v="test" hidden>
           <div class="set lamps" id="lamps"></div>
           <p id="ytSum" role="status" style="margin-top:12px"></p>
           <div class="acts" style="margin-top:10px">
+            <button class="save" id="ytRun2" title="Checks each part, about a minute">Run test</button>
             <button class="ib" id="ytUp" title="Fixes most YouTube failures">Update engine</button>
           </div>
         </div>
-        <div id="ytSet" hidden>
-          <h3>Already set up?</h3>
-          <div class="acts" style="margin:0"><a class="save" href="http://127.0.0.1:8130/" id="ytOpen" title="Open the Mac version">Open Shrink on this Mac</a></div>
-          <h3>First time, once</h3>
+        <div id="ytSet" data-v="set" hidden>
+          <p class="lead">Once, on your Mac:</p>
           <ol>
             <li>Open <b>Terminal</b> (press ⌘ Space, type Terminal).</li>
             <li>Paste this line and press Return:</li>
           </ol>
-          <code class="cmd" id="ytCmd">curl -fsSL https://voodoovid.github.io/Shrink/helper.sh | bash</code>
-          <button class="ib" id="ytCopy" title="Copy this line">Copy line</button>
-          <ol start="3" style="margin-top:14px">
+          <div class="cmdr"><code class="cmd" id="ytCmd">curl -fsSL https://voodoovid.github.io/Shrink/helper.sh | bash</code>
+          <button class="ib" id="ytCopy" title="Copy this line">Copy line</button></div>
+          <ol start="3">
             <li>In about a minute Shrink opens and tests itself, green or red.</li>
             <li>In Safari, choose <b>File › Add to Dock</b>. Use that icon from then on.</li>
           </ol>
-          <h3>On iPhone or iPad?</h3>
+        </div>
+        <div id="ipSet" data-v="ip" hidden>
+          <p class="lead">Use Shrink on an iPhone or iPad at home:</p>
           <p class="hint">Set up the helper on a Mac that stays on at home (a Mac mini is ideal), turn on <b>iPhone and iPad</b> in its Settings › Mac helper, then open the address it shows here in Safari.</p>
         </div>
-        <div id="lanMac" hidden>
-          <h3>iPhone and iPad</h3>
+        <div id="lanMac" data-v="ip" hidden>
           <div class="set">
             <label class="qual" for="lanSw">
               <span>Let iPhone and iPad at home use this helper</span>
@@ -861,6 +894,7 @@ label.qual{cursor:pointer}
       </section>
 
       <section id="pane-upd" role="tabpanel" aria-labelledby="sn-upd" hidden>
+        <div data-v="new">
         <div class="hero">
           <span class="mark big" aria-hidden="true"><svg width="24" height="24" viewBox="0 0 20 20"><path d="M3 3l4.5 4.5M7.5 3.5v4h-4M17 17l-4.5-4.5M12.5 16.5v-4h4" stroke="#fff" stroke-width="2.2" fill="none" stroke-linecap="round" stroke-linejoin="round"/></svg></span>
           <div class="ht"><b>Shrink Studio <span id="ver2"></span></b><small id="updH" role="status">Updates itself when the list is empty.</small></div>
@@ -872,62 +906,59 @@ label.qual{cursor:pointer}
         </div>
         <h3 id="newsT">What’s new</h3>
         <ul class="news" id="newsL"></ul>
-        <details class="help" style="margin-top:16px"><summary>Earlier versions</summary>
-          <div class="kv" id="oldL"></div>
-        </details>
+        </div>
+        <div class="kv olds" id="oldL" data-v="old"></div>
       </section>
 
       <section id="pane-help" role="tabpanel" aria-labelledby="sn-help" hidden>
         <details class="help" data-t="pdf" style="--th:#d9480f"><summary><i class="hd"></i>PDF</summary>
           <div class="kv">
-            <b>Keep text</b><span>Shrinks only the pictures. Text stays selectable. Saves less on PDFs that are mostly text.</span>
-            <b>Flatten pages</b><span>Turns each page into a picture. Smallest for scans. Text can’t be selected unless PDF text is Searchable.</span>
-            <b>Searchable</b><span>Reads scanned pages and adds invisible text, so you can search and copy. Printed English only. Asks first at 15 pages or more. Much faster with the Mac helper.</span>
-            <b>Target size</b><span>Lowers quality until the PDF fits the size you type.</span>
-            <b>Combine &amp; edit</b><span>Merge PDFs, reorder, turn or remove pages, or split into single pages.</span>
+            <b>Keep text</b><span>Shrinks pictures only. Text stays selectable.</span>
+            <b>Flatten</b><span>Pages become pictures. Smallest for scans.</span>
+            <b>Searchable</b><span>Adds text to scans so you can search them. Faster with the Mac helper.</span>
+            <b>Target size</b><span>Fits the PDF to the size you type.</span>
+            <b>Edit</b><span>Merge, reorder, turn, remove or split pages.</span>
           </div>
         </details>
         <details class="help" data-t="img" style="--th:#2563eb"><summary><i class="hd"></i>Images</summary>
           <div class="kv">
-            <b>Format</b><span>JPEG, WebP or PNG. iPhone HEIC photos work too. In JPEG, see-through areas turn white.</span>
-            <b>Resize</b><span>Caps the longest side.</span>
-            <b>Privacy</b><span>Location and camera details are always removed.</span>
+            <b>Format</b><span>JPEG, WebP or PNG. iPhone HEIC works too.</span>
+            <b>Resize</b><span>Limits the longest side.</span>
+            <b>Privacy</b><span>Location is always removed.</span>
           </div>
         </details>
-        <details class="help" data-t="vid" style="--th:#7c3aed"><summary><i class="hd"></i>Video &amp; audio</summary>
+        <details class="help" data-t="vid" style="--th:#7c3aed"><summary><i class="hd"></i>Video</summary>
           <div class="kv">
-            <b>MP4 video</b><span>H.264, up to 30 frames a second, at the Size you pick. Mute removes the sound. A long video can take a few minutes.</span>
-            <b>Trim</b><span>Press Trim on a video in the list to keep just part of it.</span>
-            <b>GIF</b><span>Silent, 10 frames a second, up to 60 seconds.</span>
-            <b>MP3 audio</b><span>Audio files always become MP3. Title, artist and artwork are kept. Copy-protected files (old iTunes .m4p) can’t be converted.</span>
+            <b>MP4</b><span>Smaller video at the size you pick.</span>
+            <b>Trim</b><span>Press Trim on a file to keep just part.</span>
+            <b>GIF</b><span>Silent, up to 60 seconds.</span>
+            <b>MP3</b><span>Sound only. Title and artwork are kept.</span>
           </div>
         </details>
         <details class="help" data-t="yt" style="--th:#e11d48"><summary><i class="hd"></i>YouTube</summary>
           <div class="kv">
-            <b>How</b><span>Pick MP3 or MP4, paste a link, press the button. A playlist link adds every video, up to 200.</span>
-            <b>Needs</b><span>The Mac helper, because a web page can’t fetch from YouTube by itself. See Settings › Mac helper.</span>
-            <b>Quality</b><span>YouTube’s sound is about 128 to 160 kbps, so 320 is bigger but not better.</span>
-            <b>Fair use</b><span>YouTube’s terms don’t allow downloading without permission. Use it for your own videos or ones you may copy.</span>
+            <b>How</b><span>Pick MP3 or MP4, paste a link, press the button.</span>
+            <b>Needs</b><span>The Mac helper.</span>
+            <b>Quality</b><span>YouTube sound tops out near 160 kbps.</span>
+            <b>Fair use</b><span>Only your own videos, or ones you may copy.</span>
           </div>
         </details>
-        <details class="help" data-t="web" style="--th:#0d9488"><summary><i class="hd"></i>Social video</summary>
+        <details class="help" data-t="web" style="--th:#0d9488"><summary><i class="hd"></i>Social</summary>
           <div class="kv">
-            <b>How</b><span>Pick MP4 or MP3, paste a link to a post, press the button.</span>
-            <b>Sites</b><span>Instagram, Facebook, TikTok, X, Threads, Vimeo, Reddit and most websites with a video on the page. Some sites can’t be fetched.</span>
-            <b>Public only</b><span>Private posts, Stories behind a sign-in and friends-only videos can’t be fetched. Shrink never asks for your passwords.</span>
-            <b>Needs</b><span>The Mac helper, like YouTube. See Settings › Mac helper.</span>
-            <b>Fair use</b><span>Only download videos that are yours or that you have permission to copy.</span>
+            <b>How</b><span>Paste a link to a post, press the button.</span>
+            <b>Sites</b><span>Instagram, Facebook, TikTok, X, Vimeo and most others.</span>
+            <b>Public only</b><span>No private posts. No passwords asked.</span>
+            <b>Needs</b><span>The Mac helper.</span>
           </div>
         </details>
         <details class="help" data-t="q"><summary><i class="hd"></i>Quality</summary>
           <div class="kv" id="kv"></div>
         </details>
-        <details class="help" data-t="more"><summary><i class="hd"></i>Good to know</summary>
+        <details class="help" data-t="more"><summary><i class="hd"></i>Tips</summary>
           <div class="kv">
-            <b>Originals</b><span>Never changed. Shrink makes a smaller copy, and nothing is uploaded.</span>
-            <b>Already small</b><span>If a file can’t get smaller, Shrink keeps the original instead of making it bigger.</span>
-            <b>Internet</b><span>Needed once to load the PDF, video and reading engines. A YouTube link goes only to YouTube.</span>
-            <b>One file</b><span>Right-click a file in the list to give it its own size or quality.</span>
+            <b>Originals</b><span>Never changed or uploaded.</span>
+            <b>Never bigger</b><span>If a file can’t shrink, you get the original.</span>
+            <b>One file</b><span>Right-click a file to give it its own size.</span>
           </div>
         </details>
       </section>
@@ -943,13 +974,13 @@ label.qual{cursor:pointer}
     <div class="db">
       <video class="trimv" id="trV" controls playsinline preload="metadata"></video>
       <div class="tr">
-        <label for="trA">Start</label><input class="in" id="trA" placeholder="0:00" inputmode="decimal" aria-label="Start time"><button class="ib" id="trAN" title="Use the paused spot">Use current spot</button>
-        <label for="trB">End</label><input class="in" id="trB" placeholder="end" inputmode="decimal" aria-label="End time"><button class="ib" id="trBN" title="Use the paused spot">Use current spot</button>
+        <div class="tf"><label for="trA">Start</label><input class="in" id="trA" placeholder="0:00" inputmode="decimal" aria-label="Start time"><button class="ib" id="trAN" title="Start where the video is paused">Here</button></div>
+        <div class="tf"><label for="trB">End</label><input class="in" id="trB" placeholder="end" inputmode="decimal" aria-label="End time"><button class="ib" id="trBN" title="End where the video is paused">Here</button></div>
       </div>
-      <p class="hint" id="trH" style="margin-top:10px">Times as minutes:seconds, like 1:05.5. Leave End empty to keep going to the end.</p>
-      <div class="acts">
-        <button class="save" id="trGo">Trim</button>
+      <div class="ta">
+        <p class="hint" id="trH">Minutes:seconds, like 1:05. Empty End keeps the rest.</p>
         <button class="ib" id="trR" title="Remove the trim">Whole video</button>
+        <button class="save" id="trGo">Trim</button>
       </div>
     </div>
   </div>
@@ -993,14 +1024,14 @@ label.qual{cursor:pointer}
 <script src="https://cdnjs.cloudflare.com/ajax/libs/pdf-lib/1.17.1/pdf-lib.min.js"></script>
 <script>
 {
-const VERSION = '2.25';
+const VERSION = '2.26';
 // v2.21: false = dropped files wait for Go (Settings › General › Start right away)
 let goNow = false;
 try { goNow = localStorage.getItem('shrink.gonow') === '1'; } catch (e) {}
 // what changed in this version, in plain words: shown after an update and in Settings (version.json carries the same list for the "ready" notice)
-const NOTES = ['Shrink never hands back a bigger file: trimming copies the video as it is when re-encoding would make it bigger', 'Trimmed files end in -trimmed'];
+const NOTES = ['Processed Files shows each file once, never repeating the list above', 'Trim and every Settings page fit without scrolling', 'Help: bigger text, fewer words', 'Name ending: type your own, or number files 1, 2, 3'];
 // earlier versions, one line each: shown in Settings › Updates
-const OLDER = [['2.24', 'Processed Files stay savable after reopening'], ['2.23', 'Half size shows the whole tab on one screen'], ['2.22', 'Stop button on a file part way through'], ['2.21', 'Go button: change options before files start'], ['2.20', 'Choose folder in Settings › Saving works again'], ['2.19', 'Never makes a video bigger'], ['2.18', 'Fast video on a Mac'], ['2.17', 'iPhone and iPad through a Mac'], ['2.16', 'Social video from any website'], ['2.15', 'Social video tab'], ['2.14', 'Show in Finder waits until a file is saved'], ['2.13', 'Help topics listed on the left in Settings'], ['2.12', 'Settings rebuilt in five sections'], ['2.11', 'Renamed Shrink Studio'], ['2.10', 'Half size works again'], ['2.9', 'Colour: each tab has its own'], ['2.8', 'Half size only touches Shrink’s own window'], ['2.7', 'Short hover tips under the pointer'], ['2.6', 'Right-click a file to change its size'],
+const OLDER = [['2.25', 'Never hands back a bigger file'], ['2.24', 'Processed Files stay savable after reopening'], ['2.23', 'Half size shows the whole tab on one screen'], ['2.22', 'Stop button on a file part way through'], ['2.21', 'Go button: change options before files start'], ['2.20', 'Choose folder in Settings › Saving works again'], ['2.19', 'Never makes a video bigger'], ['2.18', 'Fast video on a Mac'], ['2.17', 'iPhone and iPad through a Mac'], ['2.16', 'Social video from any website'], ['2.15', 'Social video tab'], ['2.14', 'Show in Finder waits until a file is saved'], ['2.13', 'Help topics listed on the left in Settings'], ['2.12', 'Settings rebuilt in five sections'], ['2.11', 'Renamed Shrink Studio'], ['2.10', 'Half size works again'], ['2.9', 'Colour: each tab has its own'], ['2.8', 'Half size only touches Shrink’s own window'], ['2.7', 'Short hover tips under the pointer'], ['2.6', 'Right-click a file to change its size'],
   ['2.5', 'Half size window'], ['2.4', 'Much faster reading of scanned PDFs on a Mac'], ['2.3', 'Show in Finder'], ['2.2', 'New look, in light and dark'], ['2.1', 'YouTube video and playlists'], ['2.0', 'Combine and edit PDF pages; photo formats']];
 const P = {
   small:    {label:'Smallest', dpi:96,  q:.55, edge:1600, pdfEdge:1200, mp3:128, hint:{pdf:'Smallest PDF. Fine for email and screens.', img:'Smallest photo, up to 1600 px.', vid:'Smallest MP3. Fine for speech.'}},
@@ -1010,6 +1041,7 @@ const P = {
 };
 // v1.5: videos are always made 1080p (1920×1080 or smaller) H.264 MP4 — plays smoothly on tablets like the Fire
 // v2.7: short hover tips in a larger font under the pointer; every setting's description is about its own tab
+// v2.26: Processed Files shows each file once (a file made again replaces its unsaved earlier copy) and leaves out files still in the list; Trim fits the window; Settings never scroll (Mac helper and Updates split into parts listed on the left, fitPane shrinks what's left); shorter Help; own or numbered name endings
 // v2.25: nothing is ever handed over bigger in the same format: trims/mutes copy the picture when re-encoding can't shrink it (helper 1.12 /api/vcopy), a last size check keeps the original otherwise; trimmed files end in -trimmed
 // v2.24: Processed Files (was Recent) keeps each finished file in this browser's IndexedDB (up to 2 GB, 1 GB a file), so it can be played and saved after Shrink is reopened
 // v2.6: right-click a file to give it its own size or quality (it.ov holds one file's own choices)
@@ -1211,7 +1243,7 @@ try {
 } catch (e) {}
 $('newsT').textContent = 'What’s new in ' + VERSION;
 $('newsL').replaceChildren(...NOTES.map(t => Object.assign(document.createElement('li'), {textContent: t})));
-$('oldL').innerHTML = OLDER.map(([v, t]) => `<b>${v}</b><span>${t}</span>`).join('');
+$('oldL').innerHTML = OLDER.slice(0, 16).map(([v, t]) => `<div title="${v}: ${t}"><b>${v}</b>${t}</div>`).join(''); // the newest 16, so it fits without scrolling
 $('kv').innerHTML = Object.values(P).map(p => `<b>${p.label}</b><span>PDF pages ${p.dpi} dpi · photos up to ${p.edge} px · JPEG ${Math.round(p.q*100)}% · MP3 ${p.mp3} kbps</span>`).join('');
 
 function drawSeg() { // on the Video & audio tab this is the MP3 quality: three bitrates (1080p and Balanced are both 192)
@@ -1221,13 +1253,21 @@ function drawSeg() { // on the Video & audio tab this is the MP3 quality: three 
   $('qhint').textContent = P[cur].hint[t]; $('qlab').textContent = v ? 'MP3 quality' : 'Quality';
 }
 drawSeg();
-const SUF = {'-small': '-small', 'A': 'A', 'B': 'B'};
-let suffix = '-small';
-try { const s = localStorage.getItem('shrink.suffix'); if (s in SUF) suffix = s; } catch (e) {}
+// v2.26: name endings: three set ones, numbers in list order (-1, -2…), or one you type
+const SUF = {'-small': '-small', 'A': 'A', 'B': 'B', '#': '1, 2, 3', '*': 'Your own'};
+let suffix = '-small', sufOwn = '-mine';
+try { const s = localStorage.getItem('shrink.suffix'); if (s in SUF) suffix = s; sufOwn = localStorage.getItem('shrink.sufown') || sufOwn; } catch (e) {}
+const sufClean = v => String(v).replace(/[\/\\:*?"<>|\x00-\x1f]/g, '').slice(0, 40);
+function sufFor(it) { // the ending this file gets
+  if (suffix === '*') return sufOwn;
+  if (suffix === '#') { const same = items.filter(x => kindOf(x) === kindOf(it)); return '-' + (same.indexOf(it) + 1); }
+  return suffix;
+}
 function drawSeg2() {
-  $('seg2').innerHTML = Object.keys(SUF).map(k =>
-    `<button type="button" data-k="${k}" aria-pressed="${k === suffix}" title="Report${k}.pdf">${k}</button>`).join('');
-  $('nhint').textContent = 'Saves as Report' + suffix + '.pdf';
+  $('seg2').innerHTML = Object.entries(SUF).map(([k, t]) =>
+    `<button type="button" data-k="${k}" aria-pressed="${k === suffix}" title="${k === '#' ? 'Report-1.pdf, Report-2.pdf… in list order' : k === '*' ? 'Type your own ending' : 'Report' + k + '.pdf'}">${t}</button>`).join('');
+  $('sufIn').hidden = suffix !== '*'; if ($('sufIn').value !== sufOwn && document.activeElement !== $('sufIn')) $('sufIn').value = sufOwn;
+  $('nhint').textContent = 'Saves as Report' + (suffix === '#' ? '-1' : suffix === '*' ? sufOwn : suffix) + '.pdf' + (suffix === '#' ? ', Report-2.pdf…' : '');
 }
 drawSeg2();
 function drawSeg3() {
@@ -1303,8 +1343,13 @@ $('seg3').addEventListener('click', e => {
 });
 $('seg2').addEventListener('click', e => {
   const b = e.target.closest('button'); if (!b) return;
-  suffix = b.dataset.k; drawSeg2();
+  suffix = b.dataset.k; drawSeg2(); if (suffix === '*') $('sufIn').focus();
   try { localStorage.setItem('shrink.suffix', suffix); } catch (e) {}
+  items.forEach(it => { if (it.out) { nameIt(it); it.btn.textContent = 'Save'; } });
+});
+$('sufIn').addEventListener('input', () => {
+  sufOwn = sufClean($('sufIn').value); drawSeg2();
+  try { localStorage.setItem('shrink.sufown', sufOwn); } catch (e) {}
   items.forEach(it => { if (it.out) { nameIt(it); it.btn.textContent = 'Save'; } });
 });
 function nameIt(it) {
@@ -1312,7 +1357,7 @@ function nameIt(it) {
   const base = it.file.name.replace(/\.[^.]+$/, '');
   const ext = it.kept ? (it.file.name.match(/\.[^.]+$/) || [''])[0] : it.ext;
   // a new MP3 can't clash with the original's name, so it needs no ending
-  it.outName = base + (it.trim && !it.kept ? '-trimmed' : it.yt || (ext === '.mp3' && !/\.mp3$/i.test(it.file.name)) ? '' : suffix) + ext;
+  it.outName = base + (it.trim && !it.kept ? '-trimmed' : it.yt || (ext === '.mp3' && !/\.mp3$/i.test(it.file.name)) ? '' : sufFor(it)) + ext;
   it.btn.title = 'Save as ' + it.outName;
 }
 $('seg').addEventListener('click', e => {
@@ -2100,7 +2145,7 @@ function openTrim(it) {
   $('trT').textContent = 'Trim ' + it.file.name;
   $('trA').value = it.trim && it.trim.start ? tfmt(it.trim.start) : '';
   $('trB').value = it.trim && it.trim.end ? tfmt(it.trim.end) : '';
-  $('trH').className = 'hint';
+  $('trH').className = 'hint'; $('trH').textContent = 'Minutes:seconds, like 1:05. Empty End keeps the rest.';
   $('trS').classList.add('on'); $('trX').focus();
 }
 function closeTrim() { const v = $('trV'); v.pause(); if (v.src) { URL.revokeObjectURL(v.src); v.removeAttribute('src'); v.load(); } $('trS').classList.remove('on'); trimIt = null; }
@@ -2114,7 +2159,7 @@ $('trAN').onclick = () => { $('trA').value = tfmt($('trV').currentTime); };
 $('trBN').onclick = () => { $('trB').value = tfmt($('trV').currentTime); };
 $('trGo').onclick = () => {
   const a = parseT($('trA').value) || 0, b = parseT($('trB').value), d = $('trV').duration || Infinity;
-  if (isNaN(a) || (b !== null && isNaN(b)) || a < 0 || (b !== null && b <= a) || a >= d) { $('trH').textContent = 'Those times don’t work. Start must be before End, as minutes:seconds.'; $('trH').className = 'hint err'; return; }
+  if (isNaN(a) || (b !== null && isNaN(b)) || a < 0 || (b !== null && b <= a) || a >= d) { $('trH').textContent = 'Start must come before End, as minutes:seconds.'; $('trH').className = 'hint err'; return; }
   applyTrim(a === 0 && (b === null || b >= d - .05) ? null : {start: a, end: b !== null && b < d ? b : null});
 };
 $('trR').onclick = () => applyTrim(null);
@@ -2374,7 +2419,7 @@ const drawLamps = () => { $('lamps').innerHTML = TESTS.map(([k, n]) => `<div cla
 drawLamps(); $('ytSum').textContent = 'Run test checks each part. It takes about a minute.';
 function openYt() { openSet('helper'); if (HELPER && !(REMOTE && !pairKey)) runTests(); }
 async function runTests() {
-  if (testing) return; testing = true; $('ytRun').disabled = $('ytUp').disabled = true;
+  if (testing) return; testing = true; $('ytRun').disabled = $('ytRun2').disabled = $('ytUp').disabled = true;
   drawLamps(); for (const l of $('lamps').children) l.querySelector('span').textContent = 'Waiting…';
   $('ytSum').textContent = 'Testing…';
   let good = 0, ocrOk = null;
@@ -2392,14 +2437,14 @@ async function runTests() {
   }
   $('ytSum').textContent = (good === TESTS.length - 1 ? 'YouTube is all green. Paste a link and press the button.' : 'Something is red. Try Update engine, then run the test again.') +
     (ocrOk === false ? ' The Mac text reader isn’t working, so scanned PDFs are read by the slower built-in reader.' : '');
-  testing = false; $('ytRun').disabled = $('ytUp').disabled = false; helperState();
+  testing = false; $('ytRun').disabled = $('ytRun2').disabled = $('ytUp').disabled = false; helperState();
 }
 $('ytTest').onclick = openYt;
-$('ytRun').onclick = runTests;
+$('ytRun').onclick = $('ytRun2').onclick = () => { view.helper = 'test'; if (pane === 'helper') drawSub(); runTests(); };
 $('ytUp').onclick = async () => {
-  $('ytRun').disabled = $('ytUp').disabled = true; $('ytSum').textContent = 'Updating the engine…';
+  $('ytRun').disabled = $('ytRun2').disabled = $('ytUp').disabled = true; $('ytSum').textContent = 'Updating the engine…';
   try { $('ytSum').textContent = (await ask('update')).text; } catch (e) { $('ytSum').textContent = NOHELP; }
-  $('ytRun').disabled = $('ytUp').disabled = false;
+  $('ytRun').disabled = $('ytRun2').disabled = $('ytUp').disabled = false;
 };
 $('ytCopy').onclick = async () => {
   try { await navigator.clipboard.writeText($('ytCmd').textContent); $('ytCopy').textContent = 'Copied ✓'; }
@@ -2474,9 +2519,10 @@ document.addEventListener('keydown', e => { if (e.key === 'Escape' && viewIt) cl
 const HKEY = 'shrink.history';
 const hLoad = () => { try { return JSON.parse(localStorage.getItem(HKEY)) || []; } catch (e) { return []; } };
 function remember(it) {
-  const h = hLoad();
-  const r = {n: it.outName, k: TAG(it), a: it.yt ? 0 : it.file.size, b: it.out.size, t: Date.now()};
-  it.hk = r.t + '|' + r.n; h.unshift(r);
+  // v2.26: made again (trimmed, new size…)? its earlier unsaved copy goes, so a file shows once
+  const r = {n: it.outName, k: TAG(it), a: it.yt ? 0 : it.file.size, b: it.out.size, t: Date.now()}, gone = new Set();
+  const h = hLoad().filter(x => { const k = hKey(x); if (!x.s && (k === it.hk || hSame(x, r))) { gone.add(k); return false; } return true; });
+  outDel(gone); it.hk = r.t + '|' + r.n; h.unshift(r);
   try { localStorage.setItem(HKEY, JSON.stringify(h.slice(0, 200))); } catch (e) {}
   drawHist(); keepOut(it.hk, it.out);
 }
@@ -2516,8 +2562,14 @@ const when = t => { const d = (Date.now() - t) / 60000;
   return d < 1 ? 'just now' : d < 60 ? Math.round(d) + ' min ago' : d < 1440 ? Math.round(d / 60) + ' h ago' : new Date(t).toLocaleDateString(); };
 const hSave = h => { try { localStorage.setItem(HKEY, JSON.stringify(h)); } catch (e) {} };
 const hKey = r => r.t + '|' + r.n;
+const hSame = (x, r) => x.n === r.n && x.k === r.k && x.a === r.a; // the same file made the same way
+// v2.26: one-off tidy of lists from before: unsaved copies of the same file, newest kept
+function hTidy() { const h = hLoad(), seen = [], gone = new Set();
+  const k = h.filter(x => { if (!x.s && seen.some(y => hSame(x, y))) { gone.add(hKey(x)); return false; } seen.push(x); return true; });
+  if (gone.size) { hSave(k); outDel(gone); } }
 const hTab = r => ({PDF: 'pdf', Photo: 'img', YouTube: 'yt', Social: 'web'})[r.k] || 'vid';
-const hMine = () => hLoad().filter(r => hTab(r) === tab); // each tab has its own Recent list
+const hMine = () => { const live = new Set(mine().map(it => it.hk).filter(Boolean)); // each tab has its own list, without the files still shown above it
+  return hLoad().filter(r => hTab(r) === tab && !live.has(hKey(r))); };
 const hSel = new Set(); // ticked items, while Select is on
 let hMode = false, hSure = 0;
 function drawHist() {
@@ -2626,7 +2678,7 @@ list.addEventListener('contextmenu', e => {
   if (!it.working) acts.push(['Remove from list', () => {
     if (it.working) return;
     const q = queue.indexOf(it); if (q >= 0) queue.splice(q, 1);
-    items.splice(items.indexOf(it), 1); row.remove(); showTools(); counts(); summary();
+    items.splice(items.indexOf(it), 1); row.remove(); showTools(); counts(); summary(); drawHist();
   }, 'red']);
   if (acts.length) showMenu(e.clientX, e.clientY, acts, row);
 });
@@ -2733,7 +2785,7 @@ drawGoNow();
 $('saveAll').onclick = async () => { for (const it of mine()) if (it.out && !it.failed) { if (await save(it) === false && destKind !== 'dl') break; } };
 $('clear').onclick = () => { // clears this tab's list; a file that is being worked on right now stays
   for (const it of mine()) { if (it.working) continue; const q = queue.indexOf(it); if (q >= 0) queue.splice(q, 1); items.splice(items.indexOf(it), 1); it.row.remove(); }
-  showTools(); counts(); summary();
+  showTools(); counts(); summary(); drawHist();
 };
 
 // drop and pick
@@ -2786,24 +2838,50 @@ $('snav').innerHTML = Object.entries(PANES).map(([k, p]) =>
   `<button role="tab" id="sn-${k}" data-k="${k}" aria-controls="pane-${k}"><i class="ic"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${p.icon}</svg></i><span>${p.label}</span><i class="dot"></i></button>`).join('');
 function setPane(k, focus) {
   pane = k; $('paneT').textContent = PANES[k].label;
-  for (const b of $('snav').children) { const on = b.dataset.k === k; b.setAttribute('aria-selected', on); b.tabIndex = on ? 0 : -1; $('pane-' + b.dataset.k).hidden = !on; if (on) { if (focus) b.focus(); b.scrollIntoView({block: 'nearest', inline: 'nearest'}); } }
+  for (const b of $('snav').children) { if (!b.dataset.k) continue; const on = b.dataset.k === k; b.setAttribute('aria-selected', on); b.tabIndex = on ? 0 : -1; $('pane-' + b.dataset.k).hidden = !on; if (on) { if (focus) b.focus(); b.scrollIntoView({block: 'nearest', inline: 'nearest'}); } }
   $('sdb').scrollTop = 0;
-  $('hsub').hidden = k !== 'help'; if (k === 'help') setHelp(tab); // Help opens on this tab's topic
+  if (k === 'help') setHelp(tab); else drawSub(); // Help opens on this tab's topic
   if (k === 'save') drawHistAll();
 }
-// Help's topics are listed under Help on the left; the right side shows one at a time
+// v2.26: no pane scrolls. Help, Mac helper and Updates show one part at a time, listed under them on the left
 const HELPS = [...$('pane-help').querySelectorAll('details')];
-$('hsub').innerHTML = HELPS.map(d => `<button type="button" data-t="${d.dataset.t}" style="${d.getAttribute('style') || ''}"><i></i>${d.querySelector('summary').textContent}</button>`).join('');
+const VIEWS = {
+  helper: () => [['st', 'Status'], !$('ytLive').hidden && ['test', 'Test'], !$('ytSet').hidden && ['set', 'Set up'], (!$('lanMac').hidden || !$('ipSet').hidden) && ['ip', 'iPhone and iPad']].filter(Boolean),
+  upd: () => [['new', 'What’s new'], ['old', 'Earlier versions']]
+};
+const view = {helper: 'st', upd: 'new'};
+function drawSub() {
+  const h = $('hsub'), b = $('sn-' + pane), list = pane === 'help' ? HELPS.map(d => [d.dataset.t, d.querySelector('summary').textContent, d.getAttribute('style')]) : VIEWS[pane] ? VIEWS[pane]() : [];
+  const cur = pane === 'help' ? (HELPS.find(d => !d.hidden) || HELPS[0]).dataset.t : view[pane];
+  h.hidden = list.length < 2;
+  if (matchMedia('(max-width:640px)').matches) $('snav').after(h); else if (b && b.nextElementSibling !== h) b.after(h); // right under its section
+  if (h.hidden) { if (VIEWS[pane]) $('pane-' + pane).dataset.view = list.length ? list[0][0] : ''; return fitPane(); }
+  if (VIEWS[pane] && !list.some(x => x[0] === cur)) view[pane] = list[0][0];
+  const on = VIEWS[pane] ? view[pane] : cur;
+  h.setAttribute('aria-label', PANES[pane].label + ' parts');
+  h.innerHTML = list.map(([k, t, st]) => `<button type="button" data-t="${k}"${st ? ` style="${st}"` : ''} aria-current="${k === on}"><i></i>${t}</button>`).join('');
+  if (VIEWS[pane]) $('pane-' + pane).dataset.view = on;
+  fitPane();
+}
 function setHelp(t) {
   for (const d of HELPS) { const on = d.dataset.t === t; d.hidden = !on; d.open = on; }
-  for (const b of $('hsub').children) { const on = b.dataset.t === t; b.setAttribute('aria-current', on); if (on) b.scrollIntoView({block: 'nearest', inline: 'nearest'}); }
-  $('sdb').scrollTop = 0;
+  $('sdb').scrollTop = 0; drawSub();
 }
-$('hsub').addEventListener('click', e => { const b = e.target.closest('button'); if (b) setHelp(b.dataset.t); });
-function openSet(k) { setPane(typeof k === 'string' && PANES[k] ? k : pane); scrim.classList.add('on'); $('sn-' + pane).focus(); helperState(); drawUpd(); }
+function setView(v) { if (pane === 'help') return setHelp(v); view[pane] = v; $('sdb').scrollTop = 0; drawSub(); }
+$('hsub').addEventListener('click', e => { const b = e.target.closest('button'); if (b) setView(b.dataset.t); });
+// a pane that still doesn't fit (a small window, a long message) is drawn a little smaller rather than scrolled
+function fitPane() {
+  const d = $('sdb'), sec = $('pane-' + pane); if (!sec || !$('scrim').classList.contains('on')) return;
+  sec.style.zoom = ''; const room = d.clientHeight - parseFloat(getComputedStyle(d).paddingTop) - parseFloat(getComputedStyle(d).paddingBottom), need = sec.scrollHeight;
+  if (need > room + 1) sec.style.zoom = Math.max(.7, Math.floor(room / need * 100) / 100);
+}
+new MutationObserver(() => { if ($('scrim').classList.contains('on')) requestAnimationFrame(pane === 'help' ? fitPane : drawSub); }).observe($('sdb'), {subtree: true, childList: true, attributes: true, attributeFilter: ['hidden'], characterData: true});
+addEventListener('resize', () => { if ($('scrim').classList.contains('on')) drawSub(); });
+function openSet(k) { setPane(typeof k === 'string' && PANES[k] ? k : pane); scrim.classList.add('on'); $('sn-' + pane).focus(); helperState(); drawUpd(); requestAnimationFrame(fitPane); }
 const closeSet = () => scrim.classList.remove('on');
-$('snav').addEventListener('click', e => { const b = e.target.closest('button'); if (b) setPane(b.dataset.k); });
+$('snav').addEventListener('click', e => { const b = e.target.closest('button'); if (b && b.dataset.k) setPane(b.dataset.k); });
 $('snav').addEventListener('keydown', e => {
+  if (e.target.closest('#hsub')) return;
   const ks = Object.keys(PANES), i = ks.indexOf(pane);
   const j = /^Arrow(Down|Right)$/.test(e.key) ? i + 1 : /^Arrow(Up|Left)$/.test(e.key) ? i - 1 : e.key === 'Home' ? 0 : e.key === 'End' ? ks.length - 1 : null;
   if (j === null) return; e.preventDefault(); setPane(ks[(j + ks.length) % ks.length], true);
@@ -2955,7 +3033,7 @@ async function helperState(note) {
   const set = (cls, pill, title, v, line) => { for (const b of [$('ytTest'), $('webTest')]) { b.className = 'ib pill ' + cls; b.querySelector('span').textContent = pill; }
     $('helpS').className = 'hero ' + cls; $('sn-helper').querySelector('.dot').className = 'dot ' + cls;
     $('helpT').textContent = title; $('helpV').textContent = $('helpV2').textContent = v; $('helpH').textContent = line; $('helpU').hidden = !v; };
-  $('ytLive').hidden = $('ytRun').hidden = !HELPER; $('ytSet').hidden = HELPER; $('lanMac').hidden = !LOCAL; $('helpAdds').hidden = REMOTE;
+  $('ytLive').hidden = $('ytRun').hidden = !HELPER; $('ytSet').hidden = $('ytOpenA').hidden = $('ipSet').hidden = HELPER; $('lanMac').hidden = !LOCAL; $('helpAdds').hidden = REMOTE;
   if (LOCAL) lanState();
   if (!HELPER) return set('', 'Set up helper', 'Not on this page', '', 'A small program for your Mac. Only YouTube and Social video need it.');
   if (REMOTE && !pairKey) return pairNeeded();
@@ -3007,7 +3085,7 @@ $('lanSw').onchange = () => {
 $('lanNew').onclick = () => lanSet(true, true);
 helperState();
 if (LOCAL && new URLSearchParams(location.search).get('test')) { setTab('yt'); openYt(); }
-window.shrinkReady = true; drawDock(); loadOuts();
+window.shrinkReady = true; hTidy(); drawDock(); loadOuts();
 
 }
 </script>

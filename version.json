@@ -1,1 +1,1 @@
-{"version": "2.25", "notes": ["Shrink never hands back a bigger file: trimming copies the video as it is when re-encoding would make it bigger", "Trimmed files end in -trimmed"]}
+{"version": "2.26", "notes": ["Processed Files shows each file once, never repeating the list above", "Trim and every Settings page fit without scrolling", "Help: bigger text, fewer words", "Name ending: type your own, or number files 1, 2, 3"]}
