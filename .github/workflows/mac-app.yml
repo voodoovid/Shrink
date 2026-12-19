@@ -61,6 +61,7 @@ jobs:
             if (!s.halfSize || !s.halfSize.ok) bad.push("Half size did not resize");
             for (const t of ["engine", "mp3", "ocr"]) if (!s["test_" + t] || !s["test_" + t].ok) bad.push(t + " test failed");
             if (!s.videotoolbox) bad.push("ffmpeg has no VideoToolbox");
+            if (!s.goodPage) bad.push("page was not kept as the fallback");
             if (bad.length) { console.log("FAILED:", bad.join("; ")); process.exit(1); }
             console.log("All checks passed");' "$OUT/smoke.json"
       - uses: actions/upload-artifact@v4
