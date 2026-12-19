@@ -68,6 +68,7 @@ jobs:
             if (!s.halfSize || !s.halfSize.ok) bad.push("Half size did not resize");
             for (const t of ["engine", "mp3", "ocr"]) if (!s["test_" + t] || !s["test_" + t].ok) bad.push(t + " test failed");
             if (!s.videotoolbox) bad.push("ffmpeg has no VideoToolbox");
+            if (!s.goodPage) bad.push("page was not kept as the fallback");
             if (!s.openWith || s.openWith.tab !== "pdf" || !s.openWith.listed || s.openFiles !== 1) bad.push("Open With did not land in the PDF tab");
             if (s.jsErrors && s.jsErrors.length) bad.push("page errors: " + s.jsErrors.join(" | "));
             if (s.error) bad.push(s.error);

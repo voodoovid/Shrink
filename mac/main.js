@@ -211,7 +211,45 @@ function makeWindow() {
   });
   wc.on('will-navigate', (e, url) => { if (!url.startsWith(ORIGIN) && !url.startsWith('http://localhost:' + PORT)) { e.preventDefault(); if (/^https?:/.test(url)) shell.openExternal(url); } });
   win.loadFile(path.join(__dirname, 'starting.html'));
+  // a page that freezes or doesn't start (a broken update): fetch the newest page, else go back to the last good one
+  win.on('unresponsive', () => setTimeout(() => { if (win && !wc.isCrashed()) recover('froze', true); }, 3000));
+  wc.on('render-process-gone', (e, d) => { if (d.reason !== 'clean-exit' && !crashing) recover('stopped: ' + d.reason, false); });
+  wc.on('did-finish-load', () => { if (wc.getURL().startsWith(ORIGIN)) checkStarted(wc); });
   return win;
+}
+
+// ---------- keeping the page working ----------
+const GOOD = path.join(HOME, 'web-good'), WEB = path.join(HELPER_HOME, 'web');
+const pageVer = d => { try { return JSON.parse(read(path.join(d, 'version.json'))).version || ''; } catch (e) { return ''; } };
+const copyDir = (a, b) => { fs.mkdirSync(b, { recursive: true }); for (const f of fs.readdirSync(a)) if (!f.endsWith('.new')) fs.copyFileSync(path.join(a, f), path.join(b, f)); };
+let checkT = 0;
+function checkStarted(wc) { // the page's script ran to the end (it marks the Half size button last)
+  clearTimeout(checkT);
+  checkT = setTimeout(async () => {
+    if (!win || wc.isDestroyed() || !wc.getURL().startsWith(ORIGIN)) return;
+    const ok = await Promise.race([wc.executeJavaScript(`!!document.getElementById('winB') && document.getElementById('winB').hasAttribute('aria-pressed')`).catch(() => false), new Promise(r => setTimeout(() => r(false), 5000))]);
+    if (!ok) return recover('didn’t start', false);
+    const v = pageVer(WEB); // this page works: keep a copy to fall back on
+    if (v && v !== pageVer(GOOD)) try { copyDir(WEB, GOOD); log('page', v, 'works; kept as the fallback'); } catch (e) {}
+  }, 10000);
+}
+let fixes = [], crashing = false;
+function api(p, secs) {
+  return new Promise(res => { const r = http.get({ host: '127.0.0.1', port: PORT, path: p, headers: { 'X-Shrink': '1' }, timeout: secs * 1000 }, a => { a.resume(); a.on('end', () => res(true)); }); r.on('error', () => res(false)); r.on('timeout', () => { r.destroy(); res(false); }); });
+}
+async function recover(why, frozen) {
+  fixes = fixes.filter(t => Date.now() - t < 120000);
+  if (!win || fixes.length >= 3) return log('page', why, '- not trying again for now');
+  fixes.push(Date.now());
+  const bad = pageVer(WEB);
+  log('page', bad, why, '- fetching the newest page');
+  if (frozen) { crashing = true; try { win.webContents.forcefullyCrashRenderer(); } catch (e) {} setTimeout(() => { crashing = false; }, 3000); }
+  await api('/api/refresh', 30); // the helper fetches the newest page from the website
+  if (pageVer(WEB) === bad) { // nothing newer yet: the last page that worked, else the one inside the app
+    const back = exists(path.join(GOOD, 'index.html')) && pageVer(GOOD) !== bad ? GOOD : path.join(RES, 'web');
+    if (pageVer(back) && pageVer(back) !== bad) { try { copyDir(back, WEB); log('page: back to', pageVer(back)); } catch (e) { log('page fallback:', e.message); } }
+  }
+  if (win) win.loadURL(ORIGIN + '/').catch(e => log('load:', e.message));
 }
 
 async function openShrink() {
@@ -300,6 +338,7 @@ async function smoke() {
     const ff = path.join(HELPER_HOME, 'bin', 'ffmpeg');
     out.videotoolbox = await new Promise(r => execFile(ff, ['-hide_banner', '-encoders'], (e, so) => r(/h264_videotoolbox/.test(so || ''))));
     out.vtEncode = await new Promise(r => execFile(ff, ['-v', 'error', '-f', 'lavfi', '-i', 'testsrc=size=640x360:rate=30:duration=2', '-c:v', 'h264_videotoolbox', '-b:v', '1M', '-f', 'null', '-'], e => r(e ? String(e.message).slice(0, 300) : 'ok')));
+    await new Promise(r => setTimeout(r, 11000)); out.goodPage = pageVer(GOOD); // the page started, so it's kept as the fallback
     // Open With: a PDF opened while the Images tab shows lands in the PDF tab, waiting for Go
     await win.webContents.executeJavaScript(`setTab('img')`);
     fs.mkdirSync(SMOKE, { recursive: true });
@@ -343,6 +382,7 @@ function menu() {
     { role: 'windowMenu' },
     { role: 'help', submenu: [
       { label: 'Shrink Studio on GitHub', click: () => shell.openExternal(`https://github.com/${REPO}/releases`) },
+      { label: 'Load the newest Shrink page', click: () => recover('reloaded from the menu', true) },
       { label: 'Show the helper’s log', click: () => shell.showItemInFolder(LOG) },
     ] },
   ];
@@ -358,6 +398,7 @@ app.whenReady().then(async () => {
   if (SMOKE) return smoke();
   addQuickAction(false);
   await openShrink();
+  setInterval(() => { if (!helper && !quitting) startHelper(); }, 5000); // a helper left by an earlier run may stop (to update itself): start ours
   setTimeout(checkAppUpdate, 20000);
   setInterval(checkAppUpdate, 6 * 3600 * 1000);
 });
