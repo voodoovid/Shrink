@@ -1,1 +1,1 @@
-{"version": "2.42", "notes": ["VPN: if a city fails, Shrink switches to another city in the same country and tells you", "It never falls back to no VPN"]}
+{"version": "2.43", "notes": ["The version number shows beside the name at the top and in the window title"]}

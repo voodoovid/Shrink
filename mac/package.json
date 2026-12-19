@@ -1,7 +1,7 @@
 {
   "name": "shrink-studio",
   "productName": "Shrink Studio",
-  "version": "1.0.1",
+  "version": "1.1.0",
   "description": "Shrink Studio for Mac: the Shrink page and its helper in one app",
   "main": "main.js",
   "private": true,
@@ -19,12 +19,33 @@
     "appId": "com.voodoovid.shrinkstudio",
     "productName": "Shrink Studio",
     "artifactName": "Shrink-Studio-${version}-${arch}.${ext}",
-    "directories": { "output": "dist", "buildResources": "build" },
-    "files": ["main.js", "preload.js", "starting.html", "package.json"],
+    "directories": {
+      "output": "dist",
+      "buildResources": "build"
+    },
+    "files": [
+      "main.js",
+      "preload.js",
+      "starting.html",
+      "package.json"
+    ],
     "extraResources": [
-      { "from": "engine", "to": "engine" },
-      { "from": "web", "to": "web" },
-      { "from": "helper.py", "to": "helper.py" }
+      {
+        "from": "engine",
+        "to": "engine"
+      },
+      {
+        "from": "web",
+        "to": "web"
+      },
+      {
+        "from": "helper.py",
+        "to": "helper.py"
+      },
+      {
+        "from": "quick-action",
+        "to": "quick-action"
+      }
     ],
     "afterPack": "scripts/adhoc-sign.js",
     "mac": {
@@ -33,9 +54,51 @@
       "identity": null,
       "hardenedRuntime": false,
       "gatekeeperAssess": false,
-      "minimumSystemVersion": "12.0"
+      "minimumSystemVersion": "12.0",
+      "extendInfo": {
+        "CFBundleDocumentTypes": [
+          {
+            "CFBundleTypeName": "PDF document",
+            "CFBundleTypeRole": "Viewer",
+            "LSHandlerRank": "Alternate",
+            "LSItemContentTypes": [
+              "com.adobe.pdf"
+            ]
+          },
+          {
+            "CFBundleTypeName": "Photo",
+            "CFBundleTypeRole": "Viewer",
+            "LSHandlerRank": "Alternate",
+            "LSItemContentTypes": [
+              "public.jpeg",
+              "public.png",
+              "org.webmproject.webp",
+              "public.heic",
+              "public.heif"
+            ]
+          },
+          {
+            "CFBundleTypeName": "Video",
+            "CFBundleTypeRole": "Viewer",
+            "LSHandlerRank": "Alternate",
+            "LSItemContentTypes": [
+              "public.movie"
+            ]
+          },
+          {
+            "CFBundleTypeName": "Audio",
+            "CFBundleTypeRole": "Viewer",
+            "LSHandlerRank": "Alternate",
+            "LSItemContentTypes": [
+              "public.audio"
+            ]
+          }
+        ]
+      }
     },
-    "dmg": { "title": "Shrink Studio" },
+    "dmg": {
+      "title": "Shrink Studio"
+    },
     "publish": null
   }
 }

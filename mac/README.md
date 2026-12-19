@@ -9,6 +9,12 @@ A Mac app anyone can use, without Claude and without installing the helper separ
   updates itself, and opens the page. Half size resizes the app's own window (no AppleScript, no macOS prompts).
 - Updates: the page and helper update themselves from the website as always. The app checks GitHub Releases
   (tags `app-v<version>`) and swaps the new `Shrink-Studio-<v>-<arch>.zip` in when it quits.
+- Finder: the app registers as an *alternate* opener (never the default) for PDFs, photos (JPEG, PNG, WebP, HEIC),
+  videos and audio, so they get **Open With › Shrink Studio** and can be dropped on the Dock icon. On first launch it
+  also puts `quick-action/Shrink with Shrink Studio.workflow` in `~/Library/Services` (right-click › Quick Actions);
+  it only runs `open -b com.voodoovid.shrinkstudio <files>`. The app menu's "Add … to Finder" puts it back.
+  Opened files get one-time `shrinkfile://` addresses; the page fetches them and they arrive as a drop, so they land
+  in the matching tab and wait for Go. No Apple events, no extra macOS permission.
 - `scripts/prepare.sh` gathers `engine/`, `web/` and `helper.py` (on a Mac); CI does it.
 - Unsigned (ad-hoc signature): the first launch needs System Settings › Privacy & Security › Open Anyway.
 

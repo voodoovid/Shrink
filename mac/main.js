@@ -7,7 +7,11 @@
 //   checks GitHub Releases and swaps in a new copy when it quits.
 // - Half size resizes this window directly (never AppleScript, so no macOS Automation prompt).
 // - The app never sends Apple events to other apps.
-const { app, BrowserWindow, Menu, ipcMain, shell, session, net, screen } = require('electron');
+// - Finder: Open With › Shrink Studio (and dropping files on the Dock icon), plus a "Shrink with Shrink Studio"
+//   Quick Action in ~/Library/Services. Opened files land in the matching tab, waiting for Go.
+const { app, BrowserWindow, Menu, ipcMain, shell, session, net, screen, protocol } = require('electron');
+const crypto = require('crypto');
+const { pathToFileURL } = require('url');
 const { spawn, execFile, execFileSync } = require('child_process');
 const fs = require('fs');
 const http = require('http');
@@ -33,6 +37,83 @@ const read = p => { try { return fs.readFileSync(p, 'utf8'); } catch (e) { retur
 const ver = s => String(s || '0').split('.').map(n => parseInt(n, 10) || 0);
 const newer = (a, b) => { const x = ver(a), y = ver(b); for (let i = 0; i < Math.max(x.length, y.length); i++) { if ((x[i] || 0) !== (y[i] || 0)) return (x[i] || 0) > (y[i] || 0); } return false; };
 const log = (...a) => { try { fs.mkdirSync(HELPER_HOME, { recursive: true }); fs.appendFileSync(LOG, `[app ${new Date().toISOString()}] ${a.join(' ')}\n`); } catch (e) {} };
+
+protocol.registerSchemesAsPrivileged([{ scheme: 'shrinkfile', privileges: { standard: true, secure: true, supportFetchAPI: true, corsEnabled: true, stream: true, bypassCSP: true } }]);
+
+// ---------- files opened from Finder (Open With, the Dock icon, the Quick Action) ----------
+// Each file gets a one-time shrinkfile:// address; the page fetches it and the file arrives as if dropped on the
+// window, so it lands in the matching tab and waits for Go (unless "Start at once" is on). Only files the person
+// opened are served, once each.
+const MIME = { pdf: 'application/pdf', jpg: 'image/jpeg', jpeg: 'image/jpeg', png: 'image/png', webp: 'image/webp', heic: 'image/heic', heif: 'image/heif',
+  mp4: 'video/mp4', m4v: 'video/x-m4v', mov: 'video/quicktime', mkv: 'video/x-matroska', webm: 'video/webm', avi: 'video/x-msvideo',
+  mp3: 'audio/mpeg', m4a: 'audio/mp4', m4b: 'audio/mp4', aac: 'audio/aac', wav: 'audio/wav', aif: 'audio/aiff', aiff: 'audio/aiff', flac: 'audio/flac', ogg: 'audio/ogg', oga: 'audio/ogg', opus: 'audio/opus' };
+const mimeOf = p => MIME[path.extname(p).slice(1).toLowerCase()] || '';
+const opened = new Map(); // token -> path
+const pendingOpen = [];
+let openTimer = 0, pageUp = false;
+function openPaths(ps) {
+  pendingOpen.push(...ps);
+  clearTimeout(openTimer); openTimer = setTimeout(deliverOpen, 250); // Finder sends several files one by one
+}
+app.on('open-file', (e, p) => { e.preventDefault(); openPaths([p]); });
+// runs in the page: fetch each file and hand them over the way a drop does
+async function pageOpen(list) {
+  for (let i = 0; i < 300 && !window.shrinkReady; i++) await new Promise(r => setTimeout(r, 100));
+  const files = [];
+  for (const f of list) {
+    try { const b = await (await fetch(f.url)).blob(); files.push(new File([b], f.name, { type: f.type || b.type, lastModified: f.mod })); }
+    catch (e) { console.error('Shrink: could not open', f.name, e); }
+  }
+  if (!files.length) return 0;
+  const dt = new DataTransfer();
+  for (const f of files) dt.items.add(f);
+  window.dispatchEvent(new DragEvent('drop', { dataTransfer: dt, bubbles: true, cancelable: true }));
+  return files.length;
+}
+async function deliverOpen() {
+  if (!win || !pageUp || !pendingOpen.length) return; // openShrink calls again once the page is up
+  const list = [];
+  for (const p of pendingOpen.splice(0)) {
+    let st; try { st = fs.statSync(p); } catch (e) { log('open: not found', p); continue; }
+    if (!st.isFile()) continue;
+    const t = crypto.randomUUID(); opened.set(t, p);
+    list.push({ url: 'shrinkfile://open/' + t, name: path.basename(p), type: mimeOf(p), mod: st.mtimeMs });
+  }
+  if (!list.length) return;
+  if (win.isMinimized()) win.restore();
+  win.show(); win.focus();
+  try { return await win.webContents.executeJavaScript(`(${pageOpen})(${JSON.stringify(list)})`); }
+  catch (e) { log('open:', e.message); return 0; }
+}
+function serveOpened() {
+  protocol.handle('shrinkfile', async req => {
+    const t = new URL(req.url).pathname.slice(1), p = opened.get(t);
+    if (!p) return new Response('Not found', { status: 404, headers: { 'Access-Control-Allow-Origin': ORIGIN } });
+    opened.delete(t);
+    const r = await net.fetch(pathToFileURL(p).toString());
+    return new Response(r.body, { status: r.status, headers: { 'Content-Type': mimeOf(p) || 'application/octet-stream', 'Access-Control-Allow-Origin': ORIGIN } });
+  });
+}
+
+// the Quick Action: a small Automator file in ~/Library/Services that runs `open -b <Shrink Studio> <files>`,
+// the same as Open With. Put there once (if the person removes it, it stays removed; the menu puts it back).
+const SERVICES = path.join(os.homedir(), 'Library', 'Services');
+const QA = 'Shrink with Shrink Studio.workflow';
+function addQuickAction(force) {
+  const flag = path.join(HOME, 'quick-action-added');
+  if (!force && exists(flag)) return;
+  try {
+    const src = path.join(RES, 'quick-action', QA), dst = path.join(SERVICES, QA);
+    if (!exists(src)) return;
+    fs.mkdirSync(SERVICES, { recursive: true });
+    fs.rmSync(dst, { recursive: true, force: true });
+    fs.cpSync(src, dst, { recursive: true });
+    fs.mkdirSync(HOME, { recursive: true }); fs.writeFileSync(flag, app.getVersion());
+    execFile('/System/Library/CoreServices/pbs', ['-update'], () => {}); // Finder sees it right away
+    log('Quick Action added to', SERVICES);
+    if (force) shell.showItemInFolder(dst);
+  } catch (e) { log('Quick Action:', e.message); }
+}
 
 if (!app.requestSingleInstanceLock()) app.exit(0);
 app.on('second-instance', () => { if (win) { if (win.isMinimized()) win.restore(); win.focus(); } });
@@ -121,7 +202,7 @@ function makeWindow() {
   win.once('ready-to-show', () => { if (!SMOKE) win.show(); });
   const save = () => { if (win && !win.isMinimized() && !win.isFullScreen()) try { fs.writeFileSync(BOUNDS, JSON.stringify(win.getBounds())); } catch (e) {} };
   win.on('close', save);
-  win.on('closed', () => { win = null; });
+  win.on('closed', () => { win = null; pageUp = false; });
   const wc = win.webContents;
   wc.setWindowOpenHandler(({ url }) => {
     if (url.startsWith('blob:' + ORIGIN) || url.startsWith(ORIGIN)) return { action: 'allow', overrideBrowserWindowOptions: { autoHideMenuBar: true } }; // Open in a new tab (a file preview)
@@ -173,7 +254,11 @@ async function recover(why, frozen) {
 
 async function openShrink() {
   if (!win) makeWindow();
-  if (await waitForHelper(45)) { if (win) await win.loadURL(ORIGIN + '/').catch(e => log('load:', e.message)); return true; }
+  if (await waitForHelper(45)) {
+    if (win) await win.loadURL(ORIGIN + '/').catch(e => log('load:', e.message));
+    pageUp = !!win; deliverOpen(); // files opened from Finder while Shrink was starting
+    return true;
+  }
   if (win) win.loadFile(path.join(__dirname, 'starting.html'), { query: { failed: '1', log: LOG } });
   return false;
 }
@@ -235,8 +320,13 @@ rm -rf "$3"; mv "$1" "$3" && mv "$2" "$1" && rm -rf "$3" || { [ -d "$1" ] || mv 
 // ---------- the CI check: does it open, does the helper answer, do Half size and the engine work ----------
 async function smoke() {
   const out = {}, get = p => new Promise(res => { http.get({ host: '127.0.0.1', port: PORT, path: p, headers: { 'X-Shrink': '1' }, timeout: 180000 }, a => { let b = ''; a.on('data', d => b += d); a.on('end', () => { try { res(JSON.parse(b)); } catch (e) { res(b.slice(0, 300)); } }); }).on('error', e => res(String(e))); });
+  out.jsErrors = []; // uncaught errors in the page fail the check
+  const onConsole = (e, ...a) => { const lvl = e.level !== undefined ? e.level : a[0], msg = e.message !== undefined ? e.message : a[1];
+    if ((lvl === 'error' || lvl === 3) && /Uncaught|Error/.test(String(msg))) out.jsErrors.push(String(msg).slice(0, 300)); };
   try {
     out.helperReady = await openShrink();
+    win.webContents.on('console-message', onConsole);
+    const loaded = new Promise(r => win.webContents.once('did-finish-load', r)); win.webContents.reload(); await loaded; // again, now listening for page errors
     for (let i = 0; i < 40 && !(out.hello && out.hello.helper); i++) { out.hello = await get('/api/hello'); if (!(out.hello && out.hello.helper)) await new Promise(r => setTimeout(r, 500)); } // it may be restarting after updating itself
     await new Promise(r => setTimeout(r, 4000));
     out.title = win.getTitle();
@@ -249,6 +339,16 @@ async function smoke() {
     out.videotoolbox = await new Promise(r => execFile(ff, ['-hide_banner', '-encoders'], (e, so) => r(/h264_videotoolbox/.test(so || ''))));
     out.vtEncode = await new Promise(r => execFile(ff, ['-v', 'error', '-f', 'lavfi', '-i', 'testsrc=size=640x360:rate=30:duration=2', '-c:v', 'h264_videotoolbox', '-b:v', '1M', '-f', 'null', '-'], e => r(e ? String(e.message).slice(0, 300) : 'ok')));
     await new Promise(r => setTimeout(r, 11000)); out.goodPage = pageVer(GOOD); // the page started, so it's kept as the fallback
+    // Open With: a PDF opened while the Images tab shows lands in the PDF tab, waiting for Go
+    await win.webContents.executeJavaScript(`setTab('img')`);
+    fs.mkdirSync(SMOKE, { recursive: true });
+    const pdf = path.join(SMOKE, 'open-with-test.pdf');
+    fs.writeFileSync(pdf, '%PDF-1.4\n1 0 obj<</Type/Catalog/Pages 2 0 R>>endobj 2 0 obj<</Type/Pages/Kids[3 0 R]/Count 1>>endobj 3 0 obj<</Type/Page/Parent 2 0 R/MediaBox[0 0 200 200]>>endobj\ntrailer<</Root 1 0 R>>\n%%EOF\n');
+    clearTimeout(openTimer); pendingOpen.push(pdf);
+    out.openFiles = await deliverOpen();
+    await new Promise(r => setTimeout(r, 1000));
+    out.openWith = await win.webContents.executeJavaScript(`({tab: document.documentElement.dataset.tab, listed: [...document.querySelectorAll('.row .nm')].some(e => e.textContent.includes('open-with-test'))})`);
+    out.openWith.other = await win.webContents.executeJavaScript(`fetch('shrinkfile://open/nope').then(r => r.status, () => 'error')`); // only opened files are served
     win.setBounds({ x: 40, y: 40, width: 1200, height: 820 }); await new Promise(r => setTimeout(r, 1200));
     fs.mkdirSync(SMOKE, { recursive: true });
     fs.writeFileSync(path.join(SMOKE, 'window.png'), (await win.webContents.capturePage()).toPNG());
@@ -258,10 +358,24 @@ async function smoke() {
   app.quit();
 }
 
+// About: the Shrink version people know (the page's, e.g. 2.34) first, the app's own version under it
+async function about() {
+  let v = '';
+  try { const r = await net.fetch(ORIGIN + '/version.json', { cache: 'no-store' }); v = (await r.json()).version || ''; } catch (e) {}
+  if (!v) try { v = JSON.parse(read(path.join(HELPER_HOME, 'web', 'version.json'))).version || ''; } catch (e) {}
+  app.setAboutPanelOptions({ applicationName: 'Shrink Studio', applicationVersion: v ? 'Shrink ' + v : 'Shrink', version: 'Mac app ' + app.getVersion() });
+  app.showAboutPanel();
+}
+
 // ---------- start ----------
 function menu() {
   const t = [
-    { role: 'appMenu' },
+    { label: app.name, submenu: [
+      { label: 'About Shrink Studio', click: about }, { type: 'separator' },
+      { label: 'Add “Shrink with Shrink Studio” to Finder', click: () => addQuickAction(true) },
+      { type: 'separator' }, { role: 'services' }, { type: 'separator' },
+      { role: 'hide' }, { role: 'hideOthers' }, { role: 'unhide' }, { type: 'separator' }, { role: 'quit' },
+    ] },
     { label: 'File', submenu: [{ role: 'close' }] },
     { role: 'editMenu' },
     { label: 'View', submenu: [{ role: 'reload' }, { role: 'forceReload' }, { type: 'separator' }, { role: 'resetZoom' }, { role: 'zoomIn' }, { role: 'zoomOut' }, { type: 'separator' }, { role: 'togglefullscreen' }, { type: 'separator' }, { role: 'toggleDevTools' }] },
@@ -278,9 +392,11 @@ function menu() {
 app.whenReady().then(async () => {
   menu();
   session.defaultSession.setPermissionRequestHandler((wc, perm, cb, d) => cb(String(d && d.requestingUrl || wc.getURL()).startsWith(ORIGIN) && ['clipboard-read', 'clipboard-sanitized-write', 'fullscreen'].includes(perm)));
+  serveOpened();
   try { install(); } catch (e) { log('install:', e.stack || e); }
   startHelper();
   if (SMOKE) return smoke();
+  addQuickAction(false);
   await openShrink();
   setInterval(() => { if (!helper && !quitting) startHelper(); }, 5000); // a helper left by an earlier run may stop (to update itself): start ours
   setTimeout(checkAppUpdate, 20000);
