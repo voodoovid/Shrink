@@ -1,7 +1,7 @@
 {
   "name": "shrink-studio",
   "productName": "Shrink Studio",
-  "version": "1.0.0",
+  "version": "1.0.1",
   "description": "Shrink Studio for Mac: the Shrink page and its helper in one app",
   "main": "main.js",
   "private": true,
