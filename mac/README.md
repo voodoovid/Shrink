@@ -1,0 +1,22 @@
+# Shrink Studio for Mac (standalone app)
+
+A Mac app anyone can use, without Claude and without installing the helper separately. It is an Electron
+(Chrome engine) window showing the Shrink page, served by the Shrink helper that comes inside the app.
+
+- `main.js`: copies the built-in engine (Python, yt-dlp, Deno, ffmpeg with VideoToolbox, uv) and `helper.py`
+  into `~/Library/Application Support/ShrinkStudio/helper` (the helper's `SHRINK_HOME`), runs the helper on
+  127.0.0.1:8130 while the app is open (or uses the separate helper if it is already running), restarts it when it
+  updates itself, and opens the page. Half size resizes the app's own window (no AppleScript, no macOS prompts).
+- Updates: the page and helper update themselves from the website as always. The app checks GitHub Releases
+  (tags `app-v<version>`) and swaps the new `Shrink-Studio-<v>-<arch>.zip` in when it quits.
+- `scripts/prepare.sh` gathers `engine/`, `web/` and `helper.py` (on a Mac); CI does it.
+- Unsigned (ad-hoc signature): the first launch needs System Settings › Privacy & Security › Open Anyway.
+
+## Releasing
+
+Only needed when something in `mac/` changes (page and helper changes reach the app by themselves):
+
+1. Bump `version` in `mac/package.json`, merge.
+2. Run the **Mac app** workflow with **release** ticked (Actions tab, or
+   `gh api -X POST repos/voodoovid/shrink/actions/workflows/mac-app.yml/dispatches -f ref=main -f inputs[release]=true`).
+3. It builds Apple Silicon and Intel, checks each one opens and its helper works, and publishes `app-v<version>`.
