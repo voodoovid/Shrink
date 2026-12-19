@@ -1,1 +1,1 @@
-{"version": "2.21", "notes": ["Dropped files wait for a Go button, so you can change the options first. Settings › General › Start right away brings back the old way"]}
+{"version": "2.22", "notes": ["Stop button on a file that is waiting or part way through. Press Go to start it again"]}

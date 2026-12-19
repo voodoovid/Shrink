@@ -901,14 +901,14 @@ label.qual{cursor:pointer}
 <script src="https://cdnjs.cloudflare.com/ajax/libs/pdf-lib/1.17.1/pdf-lib.min.js"></script>
 <script>
 {
-const VERSION = '2.21';
+const VERSION = '2.22';
 // v2.21: false = dropped files wait for Go (Settings › General › Start right away)
 let goNow = false;
 try { goNow = localStorage.getItem('shrink.gonow') === '1'; } catch (e) {}
 // what changed in this version, in plain words: shown after an update and in Settings (version.json carries the same list for the "ready" notice)
-const NOTES = ['Dropped files wait for a Go button, so you can change the options first. Settings › General › Start right away brings back the old way'];
+const NOTES = ['Stop button on a file that is waiting or part way through. Press Go to start it again'];
 // earlier versions, one line each: shown in Settings › Updates
-const OLDER = [['2.20', 'Choose folder in Settings › Saving works again'], ['2.19', 'Never makes a video bigger'], ['2.18', 'Fast video on a Mac'], ['2.17', 'iPhone and iPad through a Mac'], ['2.16', 'Social video from any website'], ['2.15', 'Social video tab'], ['2.14', 'Show in Finder waits until a file is saved'], ['2.13', 'Help topics listed on the left in Settings'], ['2.12', 'Settings rebuilt in five sections'], ['2.11', 'Renamed Shrink Studio'], ['2.10', 'Half size works again'], ['2.9', 'Colour: each tab has its own'], ['2.8', 'Half size only touches Shrink’s own window'], ['2.7', 'Short hover tips under the pointer'], ['2.6', 'Right-click a file to change its size'],
+const OLDER = [['2.21', 'Go button: change options before files start'], ['2.20', 'Choose folder in Settings › Saving works again'], ['2.19', 'Never makes a video bigger'], ['2.18', 'Fast video on a Mac'], ['2.17', 'iPhone and iPad through a Mac'], ['2.16', 'Social video from any website'], ['2.15', 'Social video tab'], ['2.14', 'Show in Finder waits until a file is saved'], ['2.13', 'Help topics listed on the left in Settings'], ['2.12', 'Settings rebuilt in five sections'], ['2.11', 'Renamed Shrink Studio'], ['2.10', 'Half size works again'], ['2.9', 'Colour: each tab has its own'], ['2.8', 'Half size only touches Shrink’s own window'], ['2.7', 'Short hover tips under the pointer'], ['2.6', 'Right-click a file to change its size'],
   ['2.5', 'Half size window'], ['2.4', 'Much faster reading of scanned PDFs on a Mac'], ['2.3', 'Show in Finder'], ['2.2', 'New look, in light and dark'], ['2.1', 'YouTube video and playlists'], ['2.0', 'Combine and edit PDF pages; photo formats']];
 const P = {
   small:    {label:'Smallest', dpi:96,  q:.55, edge:1600, pdfEdge:1200, mp3:128, hint:{pdf:'Smallest PDF. Fine for email and screens.', img:'Smallest photo, up to 1600 px.', vid:'Smallest MP3. Fine for speech.'}},
@@ -1269,6 +1269,7 @@ function setName(it, text) {
   nm.innerHTML = `<span class="tag">${TAG(it)}</span>`; nm.append(text); nm.title = text;
 }
 function counts() { // how many files of each kind are still being worked on, shown on the tabs
+  drawStops();
   const n = {};
   for (const it of items) if (!it.failed && !it.out) { const k = kindOf(it); n[k] = (n[k] || 0) + 1; }
   for (const b of $('tabs').children) { const c = b.querySelector('b'); c.textContent = n[b.dataset.k] || ''; c.hidden = !n[b.dataset.k]; }
@@ -1297,8 +1298,20 @@ function makeRow(f) {
       it.tbtn.title = 'Keep only a part'; it.tbtn.onclick = () => openTrim(it);
       row.querySelector('.act').prepend(it.tbtn);
     }
+    it.sbtn = document.createElement('button'); it.sbtn.className = 'ib'; it.sbtn.textContent = 'Stop'; it.sbtn.hidden = true;
+    it.sbtn.title = 'Stop this file. Press Go to start it again'; it.sbtn.onclick = () => stopIt(it);
+    it.btn.before(it.sbtn);
     list.prepend(row); items.push(it);
     return it;
+}
+// v2.22: Stop a file that is waiting or part way through; it goes back to waiting for Go
+function drawStops() { for (const it of items) if (it.sbtn) it.sbtn.hidden = !(it.working || queue.includes(it)) || !!it.halt; }
+function stopIt(it) {
+  const q = queue.indexOf(it); if (q >= 0) queue.splice(q, 1);
+  reset(it); waitForGo(it);
+  if (it.working) { it.halt = it.again = it.stop = true; if (it.halted) it.halted(); } // engines that look at again/stop end early too
+  it.meta.textContent = fmt(it.file.size) + ' · stopped, press Go to start again'; it.bar.style.width = '0';
+  drawGo(); drawStops(); counts(); summary();
 }
 // v2.21: dropped files wait with a Go button so the options can be changed first (Settings › General › Start right away skips it)
 const heldHere = () => mine().filter(it => it.held);
@@ -1310,7 +1323,7 @@ function drawGo() {
 }
 function go() {
   const hs = heldHere(); if (!hs.length) return;
-  for (const it of hs) { it.held = false; it.row.classList.remove('held'); it.meta.textContent = fmt(it.file.size) + ' · waiting…'; queue.push(it); }
+  for (const it of hs) { it.held = false; it.halt = it.stop = it.again = false; it.row.classList.remove('held'); it.meta.textContent = fmt(it.file.size) + ' · waiting…'; queue.push(it); }
   drawGo(); summary(); run();
 }
 function addFiles(files, toBoard, now) {
@@ -1331,21 +1344,25 @@ async function run() {
   if (busy) return; busy = true; drop.classList.add('busy');
   while (queue.length) {
     const it = queue.shift(), p = P[own(it, 'preset', preset)];
-    it.working = true; it.note = ''; it.must = false; it.vnote = '';
+    it.working = true; it.halt = false; it.note = ''; it.must = false; it.vnote = ''; drawStops();
     const toMp3 = (it.yt && it.ykind !== 'mp4') || (!it.yt && isAud(it.file)) || (isVid(it.file) && vmode === 'mp3'), toGif = !toMp3 && isVid(it.file) && vmode === 'gif';
     try {
-      const blob = it.yt ? await ytGet(it) : toMp3 ? await makeMp3(it, p) : toGif ? await makeGif(it) : isVid(it.file) ? await shrinkVid(it) : isPdf(it.file) ? (ptarget === 'mb' && !it.made ? await pdfToTarget(it, p) : await doPdf(it, p)) : await shrinkImg(it, p);
-      it.working = false;
+      const job = it.yt ? ytGet(it) : toMp3 ? makeMp3(it, p) : toGif ? makeGif(it) : isVid(it.file) ? shrinkVid(it) : isPdf(it.file) ? (ptarget === 'mb' && !it.made ? pdfToTarget(it, p) : doPdf(it, p)) : shrinkImg(it, p);
+      job.catch(() => {}); // after Stop nobody waits for it
+      const blob = await Promise.race([job, new Promise(r => { it.halted = r; })]); // Stop settles this at once
+      it.working = false; it.halted = null;
+      if (it.halt) continue; // stopped: the row already says so
       if (it.again) { reset(it); queue.push(it); continue; } // settings changed mid-way
       if (it.ov && it.ov.preset && !it.yt) it.note += ` · ${P[it.ov.preset].label} quality`;
       done(it, blob, it.yt ? (it.ykind === 'mp4' ? '.mp4' : '.mp3') : toMp3 ? '.mp3' : toGif ? '.gif' : isVid(it.file) ? '.mp4' : isPdf(it.file) ? '.pdf' : IFMT[ifmt].ext);
-    } catch (e) { it.working = false; if (it.again) { reset(it); queue.push(it); continue; } console.error(e); fail(it, e && e.shrinkMsg ? e.shrinkMsg : (toMp3 ? 'Couldn’t convert this file' : 'Couldn’t shrink this file') + (/password|encrypt/i.test(e && e.name + e.message) ? ' — it is password-protected' : '')); }
+    } catch (e) { it.working = false; it.halted = null; if (it.halt) continue; if (it.again) { reset(it); queue.push(it); continue; } console.error(e); fail(it, e && e.shrinkMsg ? e.shrinkMsg : (toMp3 ? 'Couldn’t convert this file' : 'Couldn’t shrink this file') + (/password|encrypt/i.test(e && e.name + e.message) ? ' — it is password-protected' : '')); }
     finally { it.working = false; }
   }
   busy = false; drop.classList.remove('busy'); summary(); counts();
 }
 
 function prog(it, f, txt) {
+  if (it.halt) throw vErr('Stopped'); // ends a stopped file's work at its next step
   if (it.span) f *= it.span; // shrinking is only the first half of the job when text is being read too
   it.bar.style.width = (f * 100).toFixed(1) + '%'; it.meta.textContent = size(it) + ' · ' + txt; }
 
