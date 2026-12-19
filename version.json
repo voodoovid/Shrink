@@ -1,1 +1,1 @@
-{"version": "2.19", "notes": ["Shrink never makes a video bigger: if it is already the size you picked, the original is kept straight away"]}
+{"version": "2.20", "notes": ["Choose folder in Settings › Saving works again"]}
