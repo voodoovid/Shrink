@@ -237,7 +237,7 @@ async function smoke() {
   const out = {}, get = p => new Promise(res => { http.get({ host: '127.0.0.1', port: PORT, path: p, headers: { 'X-Shrink': '1' }, timeout: 180000 }, a => { let b = ''; a.on('data', d => b += d); a.on('end', () => { try { res(JSON.parse(b)); } catch (e) { res(b.slice(0, 300)); } }); }).on('error', e => res(String(e))); });
   try {
     out.helperReady = await openShrink();
-    out.hello = await get('/api/hello');
+    for (let i = 0; i < 40 && !(out.hello && out.hello.helper); i++) { out.hello = await get('/api/hello'); if (!(out.hello && out.hello.helper)) await new Promise(r => setTimeout(r, 500)); } // it may be restarting after updating itself
     await new Promise(r => setTimeout(r, 4000));
     out.title = win.getTitle();
     out.page = await win.webContents.executeJavaScript(`({version: (document.body.innerText.match(/Shrink (\\d+\\.\\d+)/) || [])[1] || null, local: !!document.querySelector('#ytLive:not([hidden])'), hasApp: !!window.shrinkApp})`);
