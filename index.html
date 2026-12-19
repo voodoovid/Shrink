@@ -447,7 +447,7 @@ section[data-view]>[data-v]{display:none}
 section[data-view=px]>[data-v=px],section[data-view=st]>[data-v=st],section[data-view=test]>[data-v=test],section[data-view=set]>[data-v=set],section[data-view=ip]>[data-v=ip],section[data-view=new]>[data-v=new]{display:block}
 section[data-view=old]>[data-v=old]{display:grid}
 section>[data-v][hidden]{display:none!important}
-/* v2.28: Settings › Mac helper › Proxy */
+/* v2.29: Settings › Mac helper › Proxy */
 .pxs{margin-top:12px}
 .pxg{display:grid;grid-template-columns:1fr 92px auto;gap:8px 10px;margin-top:10px}
 .pxg label{display:flex;flex-direction:column;gap:4px;font-size:12px;color:var(--mut);min-width:0}
@@ -1051,14 +1051,14 @@ section>[data-v][hidden]{display:none!important}
 <script src="https://cdnjs.cloudflare.com/ajax/libs/pdf-lib/1.17.1/pdf-lib.min.js"></script>
 <script>
 {
-const VERSION = '2.28';
+const VERSION = '2.29';
 // v2.21: false = dropped files wait for Go (Settings › General › Start right away)
 let goNow = false;
 try { goNow = localStorage.getItem('shrink.gonow') === '1'; } catch (e) {}
 // what changed in this version, in plain words: shown after an update and in Settings (version.json carries the same list for the "ready" notice)
-const NOTES = ['Processed Files: every finished file can be saved, also after Remove from list', 'Mac app: Processed Files are kept on the Mac, so they can be saved after reopening'];
+const NOTES = ['Right-click a finished file: Delete takes it off the list and Processed Files', 'Remove from list still keeps it in Processed Files, ready to save'];
 // earlier versions, one line each: shown in Settings › Updates
-const OLDER = [['2.27', 'Processed Files can always be saved'], ['2.26', 'Settings fit without scrolling; cleaner Processed Files'], ['2.25', 'Never hands back a bigger file'], ['2.24', 'Processed Files stay savable after reopening'], ['2.23', 'Half size shows the whole tab on one screen'], ['2.22', 'Stop button on a file part way through'], ['2.21', 'Go button: change options before files start'], ['2.20', 'Choose folder in Settings › Saving works again'], ['2.19', 'Never makes a video bigger'], ['2.18', 'Fast video on a Mac'], ['2.17', 'iPhone and iPad through a Mac'], ['2.16', 'Social video from any website'], ['2.15', 'Social video tab'], ['2.14', 'Show in Finder waits until a file is saved'], ['2.13', 'Help topics listed on the left in Settings'], ['2.12', 'Settings rebuilt in five sections'], ['2.11', 'Renamed Shrink Studio'], ['2.10', 'Half size works again'], ['2.9', 'Colour: each tab has its own'], ['2.8', 'Half size only touches Shrink’s own window'], ['2.7', 'Short hover tips under the pointer'], ['2.6', 'Right-click a file to change its size'],
+const OLDER = [['2.28', 'Right-click Delete on a finished file'], ['2.27', 'Processed Files can always be saved'], ['2.26', 'Settings fit without scrolling; cleaner Processed Files'], ['2.25', 'Never hands back a bigger file'], ['2.24', 'Processed Files stay savable after reopening'], ['2.23', 'Half size shows the whole tab on one screen'], ['2.22', 'Stop button on a file part way through'], ['2.21', 'Go button: change options before files start'], ['2.20', 'Choose folder in Settings › Saving works again'], ['2.19', 'Never makes a video bigger'], ['2.18', 'Fast video on a Mac'], ['2.17', 'iPhone and iPad through a Mac'], ['2.16', 'Social video from any website'], ['2.15', 'Social video tab'], ['2.14', 'Show in Finder waits until a file is saved'], ['2.13', 'Help topics listed on the left in Settings'], ['2.12', 'Settings rebuilt in five sections'], ['2.11', 'Renamed Shrink Studio'], ['2.10', 'Half size works again'], ['2.9', 'Colour: each tab has its own'], ['2.8', 'Half size only touches Shrink’s own window'], ['2.7', 'Short hover tips under the pointer'], ['2.6', 'Right-click a file to change its size'],
   ['2.5', 'Half size window'], ['2.4', 'Much faster reading of scanned PDFs on a Mac'], ['2.3', 'Show in Finder'], ['2.2', 'New look, in light and dark'], ['2.1', 'YouTube video and playlists'], ['2.0', 'Combine and edit PDF pages; photo formats']];
 const P = {
   small:    {label:'Smallest', dpi:96,  q:.55, edge:1600, pdfEdge:1200, mp3:128, hint:{pdf:'Smallest PDF. Fine for email and screens.', img:'Smallest photo, up to 1600 px.', vid:'Smallest MP3. Fine for speech.'}},
@@ -1068,7 +1068,8 @@ const P = {
 };
 // v1.5: videos are always made 1080p (1920×1080 or smaller) H.264 MP4 — plays smoothly on tablets like the Fire
 // v2.7: short hover tips in a larger font under the pointer; every setting's description is about its own tab
-// v2.28: Settings › Mac helper › Proxy: YouTube and Social video can go through a VPN's SOCKS5/HTTP proxy (helper 1.13 /api/proxy; yt-dlp --proxy); Test shows the exit address
+// v2.29: Settings › Mac helper › Proxy: YouTube and Social video can go through a VPN's SOCKS5/HTTP proxy (helper 1.13 /api/proxy; yt-dlp --proxy); Test shows the exit address
+// v2.28: right-click Delete on a finished file takes it off the list and Processed Files
 // v2.27: Processed Files can always save a finished file: held for the session at once, lasting copy in IndexedDB (web) or ~/ShrinkHelper/kept (Mac app)
 // v2.26: Processed Files shows each file once (a file made again replaces its unsaved earlier copy) and leaves out files still in the list; Trim fits the window; Settings never scroll (Mac helper and Updates split into parts listed on the left, fitPane shrinks what's left); shorter Help; own or numbered name endings
 // v2.25: nothing is ever handed over bigger in the same format: trims/mutes copy the picture when re-encoding can't shrink it (helper 1.12 /api/vcopy), a last size check keeps the original otherwise; trimmed files end in -trimmed
@@ -2713,11 +2714,12 @@ list.addEventListener('contextmenu', e => {
     for (const [v, o] of Object.entries(opts)) acts.push([o.label + (k === 'preset' && title === 'MP3 quality' ? ` (${o.mp3} kbps)` : ''), () => setOwn(it, k, v), own(it, k, all) === v ? 'tick' : '']);
   }
   if (it.ov) acts.push(['Use the tab’s settings again', () => setOwn(it, null, null)]);
-  if (!it.working) acts.push(['Remove from list', () => {
-    if (it.working) return;
+  const drop = () => { if (it.working) return false;
     const q = queue.indexOf(it); if (q >= 0) queue.splice(q, 1);
-    items.splice(items.indexOf(it), 1); row.remove(); showTools(); counts(); summary(); drawHist();
-  }, 'red']);
+    items.splice(items.indexOf(it), 1); row.remove(); showTools(); counts(); summary(); return true; };
+  // v2.28: a finished file can go to Processed Files (Remove from list) or be deleted from both lists (Delete); a saved copy on the disk stays
+  if (!it.working) acts.push(['Remove from list', () => { if (drop()) drawHist(); }, it.hk ? '' : 'red']);
+  if (!it.working && it.hk) acts.push(['Delete', () => { if (drop()) hDelete(new Set([it.hk])); }, 'red']);
   if (acts.length) showMenu(e.clientX, e.clientY, acts, row);
 });
 drawHist();
@@ -3121,7 +3123,7 @@ $('lanSw').onchange = () => {
     'Turn on', () => { hideNotice(); lanSet(true); }, true);
 };
 $('lanNew').onclick = () => lanSet(true, true);
-// v2.28: Download through a proxy (a VPN's SOCKS5 or HTTP proxy). Only the helper's fetching uses it; the password stays on the Mac
+// v2.29: Download through a proxy (a VPN's SOCKS5 or HTTP proxy). Only the helper's fetching uses it; the password stays on the Mac
 const PXS = {
   nord: {label: 'Nord', kind: 'socks5', host: 'us.socks.nordhold.net', port: 1080, user: true,
     where: 'Nord Account › NordVPN › Set up NordVPN manually › Service credentials. Other places: nl., se., new-york.us., amsterdam.nl.socks.nordhold.net'},
