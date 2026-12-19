@@ -1,0 +1,123 @@
+<script type="application/json" id="claude-artifacts-manifest">{"permissions": ["full-access"]}</script>
+<script type="module">
+// Shrink as a Claude Mac app: when this page runs as the installed app, Shrink talks to the Shrink helper on this Mac
+// through the app's own tools (curl to 127.0.0.1:8130) instead of being served by it, and saves with the app's file access.
+// Anywhere else (a browser, the Claude panel) it is the online Shrink, unchanged.
+{
+const boot = () => { const s = document.createElement('script'); s.textContent = document.getElementById('shrinkMain').textContent; document.body.append(s); };
+let desktop = null;
+try { desktop = await Promise.race([window.claude?.use?.('desktop') ?? null, new Promise(r => setTimeout(() => r(null), 6000))]); } catch (e) {}
+const APP = !!desktop?.fs;
+const q = s => `'${String(s).replace(/'/g, `'\\''`)}'`;
+let HOME = '', IO = '';
+const PART = 32 << 20;
+
+async function sh(cmd, timeout = 60000) {
+  const r = await desktop.childProcess.exec(cmd, {timeout, env: {PATH: '/usr/bin:/bin:/usr/sbin:/sbin'}});
+  return r;
+}
+async function writeBlob(path, blob) { // in parts, so a big video never crosses in one piece
+  await desktop.fs.writeFile(path, new Uint8Array(0));
+  for (let at = 0; at < blob.size; at += PART) await desktop.fs.appendFile(path, new Uint8Array(await blob.slice(at, at + PART).arrayBuffer()));
+}
+async function readBlob(path, type) {
+  const size = (await desktop.fs.stat(path)).size;
+  if (size <= PART) return new Blob([await desktop.fs.readFile(path)], {type});
+  const pre = path + '.p.';
+  const r = await sh(`split -b ${PART} ${q(path)} ${q(pre)}`, 120000);
+  if (r.code !== 0) throw new Error('split failed');
+  const names = (await desktop.fs.readdir(IO)).map(e => IO + '/' + e.name).filter(n => n.startsWith(pre)).sort();
+  const parts = [];
+  for (const n of names) { parts.push(await desktop.fs.readFile(n)); await desktop.fs.rm(n, {force: true}); }
+  return new Blob(parts, {type});
+}
+let seq = 0;
+// one request to the helper: body (if any) and answer pass through files in ~/ShrinkHelper/app-io
+async function helper(path, init = {}) {
+  const id = Date.now().toString(36) + (seq++), out = `${IO}/r${id}`, inp = `${IO}/q${id}`;
+  const post = (init.method || 'GET').toUpperCase() === 'POST';
+  try {
+    if (post && init.body) await writeBlob(inp, init.body instanceof Blob ? init.body : new Blob([init.body]));
+    const r = await sh(`curl -sS -o ${q(out)} -w '%{http_code} %{content_type}' -H 'X-Shrink: 1' -H 'Expect:' ` +
+      (post ? (init.body ? `-X POST -H 'Content-Type: application/octet-stream' -T ${q(inp)} ` : `-X POST -d '' `) : '') + q('http://127.0.0.1:8130' + path), 3600000);
+    if (r.code !== 0) throw new TypeError('Failed to fetch');
+    const [code, type] = r.stdout.trim().split(' ');
+    const body = await readBlob(out, type || 'application/octet-stream');
+    return new Response(body, {status: +code, headers: {'Content-Type': type || 'application/octet-stream'}});
+  } finally {
+    desktop.fs.rm(out, {force: true}).catch(() => {}); desktop.fs.rm(inp, {force: true}).catch(() => {});
+  }
+}
+const json = (o, status = 200) => new Response(JSON.stringify(o), {status, headers: {'Content-Type': 'application/json'}});
+
+if (APP) {
+  window.SHRINK_APP = true;
+  const real = window.fetch.bind(window);
+  window.fetch = async (input, init) => {
+    const url = typeof input === 'string' ? input : input.url;
+    if (/^version\.json/.test(url)) return json({version: '0'}); // the app is updated by Claude, not by reloading
+    if (!url.startsWith('/api/')) return real(input, init);
+    if (!HOME) throw new TypeError('Failed to fetch');
+    const u = new URL(url, 'http://x');
+    if (u.pathname === '/api/window') { // Half size: the app sizes its own window (never AppleScript, so no macOS prompt)
+      const p = Object.fromEntries(u.searchParams);
+      try { await desktop.window.setBounds({x: +p.x, y: +p.y, width: +p.w, height: +p.h}); return json({ok: true}); }
+      catch (e) { return json({error: 'Shrink couldn’t resize its window.'}); }
+    }
+    return helper(u.pathname + u.search, init);
+  };
+  // saving with no folder chosen: straight into Downloads, never over an existing file
+  window.SHRINK_SAVE_DL = async (blob, name) => {
+    const dir = HOME + '/Downloads', m = name.match(/^(.*?)(\.[^.]*)?$/);
+    let n = name;
+    for (let i = 2; await desktop.fs.exists(dir + '/' + n); i++) n = `${m[1]} ${i}${m[2] || ''}`;
+    const tmp = `${IO}/s${Date.now()}`;
+    await writeBlob(tmp, blob);
+    const r = await sh(`mv -n ${q(tmp)} ${q(dir + '/' + n)}`);
+    if (r.code !== 0) { desktop.fs.rm(tmp, {force: true}).catch(() => {}); throw new Error(r.stderr || 'mv failed'); }
+    return n;
+  };
+  // the app's own icon in the Dock
+  (async () => { try { const b = await (await real('icon-512.png')).blob(); const c = document.createElement('canvas'); c.width = c.height = 256;
+    c.getContext('2d').drawImage(await createImageBitmap(b), 0, 0, 256, 256); await desktop.app.dock.setIcon(c.toDataURL('image/png')); } catch (e) {} })();
+}
+
+async function start() {
+  if (APP) {
+    HOME = await desktop.os.homedir(); IO = HOME + '/ShrinkHelper/app-io';
+    await desktop.fs.mkdir(IO, {recursive: true});
+    for (const e of await desktop.fs.readdir(IO).catch(() => [])) desktop.fs.rm(IO + '/' + e.name, {force: true}).catch(() => {}); // left from last time
+  }
+  boot();
+}
+
+if (!APP) {
+  boot();
+  const s = await desktop?.install?.state?.().catch(() => null);
+  if (s === 'available' || (s === 'installed' && desktop.install.open)) {
+    const b = document.createElement('button');
+    b.textContent = s === 'available' ? 'Install as Mac app' : 'Open the Mac app';
+    b.style.cssText = 'position:fixed;right:16px;bottom:16px;z-index:9999;font:600 14px -apple-system,system-ui,sans-serif;padding:10px 16px;border-radius:10px;border:0;background:#7c3aed;color:#fff;cursor:pointer;box-shadow:0 4px 14px #0003';
+    b.onclick = () => desktop.install[s === 'available' ? 'request' : 'open']().then(r => { if (r === 'installed' || r === 'opened') b.remove(); });
+    document.body.append(b);
+  }
+} else {
+  const st = await desktop.permissions.state('full-access').catch(() => 'unavailable');
+  if (st === 'granted') await start();
+  else { // the first call that needs Full access must come from a click
+    const d = document.createElement('div');
+    d.style.cssText = 'position:fixed;inset:0;z-index:9999;display:grid;place-items:center;background:var(--bg,#fff);font:16px/1.5 -apple-system,system-ui,sans-serif;padding:24px';
+    d.innerHTML = `<div style="max-width:460px"><h2 style="margin:0 0 8px;font-size:24px">One step before Shrink starts</h2>
+      <p style="margin:0 0 16px">The Mac app uses the Shrink helper on this Mac for video, YouTube and saving. Claude will ask to give this app <b>Full access</b>. That is a Claude window, not a macOS one: click <b>Allow</b>.</p>
+      <button id="faB" style="font:600 15px system-ui;padding:12px 18px;border-radius:10px;border:0;background:#7c3aed;color:#fff;cursor:pointer">Continue</button>
+      <p id="faH" style="color:#888;font-size:14px"></p></div>`;
+    document.body.append(d);
+    d.querySelector('#faB').onclick = async () => {
+      const r = await desktop.permissions.request(['full-access']).catch(e => ({'full-access': 'error'}));
+      if (r['full-access'] === 'granted') { d.remove(); await start(); }
+      else d.querySelector('#faH').textContent = r['full-access'] === 'denied' ? 'Full access is off. Turn it on in the app’s Permissions (Shrink menu), then reopen.' : 'Claude didn’t allow it (' + r['full-access'] + ').';
+    };
+  }
+}
+}
+</script>
