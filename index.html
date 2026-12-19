@@ -459,7 +459,7 @@ section[data-view=st]>[data-v=st],section[data-view=test]>[data-v=test],section[
 section[data-view=old]>[data-v=old]{display:grid}
 section>[data-v][hidden]{display:none!important}
 /* v2.34: "Downloading through VPN in …" on YouTube and Social video */
-.vpnp{flex:none}.vpnp span{white-space:nowrap} /* v2.39: never clipped: the heading gives way instead */
+.vpnp{flex:none}.vpnp span{white-space:nowrap} /* v2.40: never clipped: the heading gives way instead */
 .yth{flex-wrap:wrap;row-gap:8px}.yth h2{flex:1 0 auto;white-space:nowrap}
 /* v2.29: Settings › Proxy */
 .pxs{margin-top:12px}
@@ -1113,7 +1113,7 @@ section>[data-v][hidden]{display:none!important}
 <script src="https://cdnjs.cloudflare.com/ajax/libs/pdf-lib/1.17.1/pdf-lib.min.js"></script>
 <script>
 {
-const VERSION = '2.39';
+const VERSION = '2.40';
 // v2.21: false = dropped files wait for Go (Settings › General › Start right away)
 let goNow = false;
 try { goNow = localStorage.getItem('shrink.gonow') === '1'; } catch (e) {}
@@ -3633,7 +3633,7 @@ pxDraw();
 const pxRegion = c => { try { return new Intl.DisplayNames(['en'], {type: 'region'}).of(c) || c; } catch (e) { return c; } };
 let pxAt = null, pxAsked = 0;
 function pxPill() {
-  const t = !pxAt || !px.on ? '' : pxAt.city || pxAt.country ? 'Downloading through VPN in ' + [pxAt.city, pxAt.country].filter(Boolean).join(', ') /* v2.39: city and country code, e.g. Atlanta, US */ : pxAt.bad ? 'VPN isn’t answering' : 'Downloading through VPN';
+  const t = !pxAt || !px.on ? '' : pxAt.city || pxAt.country ? 'Downloading through VPN in ' + [pxAt.city, pxAt.country].filter(Boolean).join(', ') /* v2.40: city and country code, e.g. Atlanta, US */ : pxAt.bad ? 'VPN isn’t answering' : 'Downloading through VPN';
   for (const b of [$('ytVpn'), $('webVpn')]) { b.hidden = !t; b.className = 'ib pill vpnp ' + (pxAt && pxAt.bad ? 'no' : 'ok'); b.querySelector('span').textContent = t; b.title = t + ' · Settings › VPN'; }
 }
 async function pxWhere(fresh) {
