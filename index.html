@@ -196,7 +196,7 @@ main.wrap{display:block;padding-top:20px}
 .sec h2 span{color:var(--mut);font-weight:400}
 .sec div{display:flex;align-items:center;gap:8px}
 .tools{display:none}
-/* v2.20: files wait for Go, so options can be changed first */
+/* v2.21: files wait for Go, so options can be changed first */
 .go{height:40px;min-width:88px;padding:0 22px;border-radius:var(--r1);font-size:15px;letter-spacing:.02em}
 .go[hidden]{display:none}
 .row.held .meta{color:var(--ink)}
@@ -901,14 +901,14 @@ label.qual{cursor:pointer}
 <script src="https://cdnjs.cloudflare.com/ajax/libs/pdf-lib/1.17.1/pdf-lib.min.js"></script>
 <script>
 {
-const VERSION = '2.20';
-// v2.20: false = dropped files wait for Go (Settings › General › Start right away)
+const VERSION = '2.21';
+// v2.21: false = dropped files wait for Go (Settings › General › Start right away)
 let goNow = false;
 try { goNow = localStorage.getItem('shrink.gonow') === '1'; } catch (e) {}
 // what changed in this version, in plain words: shown after an update and in Settings (version.json carries the same list for the "ready" notice)
 const NOTES = ['Dropped files wait for a Go button, so you can change the options first. Settings › General › Start right away brings back the old way'];
 // earlier versions, one line each: shown in Settings › Updates
-const OLDER = [['2.19', 'Never makes a video bigger'], ['2.18', 'Fast video on a Mac'], ['2.17', 'iPhone and iPad through a Mac'], ['2.16', 'Social video from any website'], ['2.15', 'Social video tab'], ['2.14', 'Show in Finder waits until a file is saved'], ['2.13', 'Help topics listed on the left in Settings'], ['2.12', 'Settings rebuilt in five sections'], ['2.11', 'Renamed Shrink Studio'], ['2.10', 'Half size works again'], ['2.9', 'Colour: each tab has its own'], ['2.8', 'Half size only touches Shrink’s own window'], ['2.7', 'Short hover tips under the pointer'], ['2.6', 'Right-click a file to change its size'],
+const OLDER = [['2.20', 'Choose folder in Settings › Saving works again'], ['2.19', 'Never makes a video bigger'], ['2.18', 'Fast video on a Mac'], ['2.17', 'iPhone and iPad through a Mac'], ['2.16', 'Social video from any website'], ['2.15', 'Social video tab'], ['2.14', 'Show in Finder waits until a file is saved'], ['2.13', 'Help topics listed on the left in Settings'], ['2.12', 'Settings rebuilt in five sections'], ['2.11', 'Renamed Shrink Studio'], ['2.10', 'Half size works again'], ['2.9', 'Colour: each tab has its own'], ['2.8', 'Half size only touches Shrink’s own window'], ['2.7', 'Short hover tips under the pointer'], ['2.6', 'Right-click a file to change its size'],
   ['2.5', 'Half size window'], ['2.4', 'Much faster reading of scanned PDFs on a Mac'], ['2.3', 'Show in Finder'], ['2.2', 'New look, in light and dark'], ['2.1', 'YouTube video and playlists'], ['2.0', 'Combine and edit PDF pages; photo formats']];
 const P = {
   small:    {label:'Smallest', dpi:96,  q:.55, edge:1600, pdfEdge:1200, mp3:128, hint:{pdf:'Smallest PDF. Fine for email and screens.', img:'Smallest photo, up to 1600 px.', vid:'Smallest MP3. Fine for speech.'}},
@@ -919,6 +919,7 @@ const P = {
 // v1.5: videos are always made 1080p (1920×1080 or smaller) H.264 MP4 — plays smoothly on tablets like the Fire
 // v2.7: short hover tips in a larger font under the pointer; every setting's description is about its own tab
 // v2.6: right-click a file to give it its own size or quality (it.ov holds one file's own choices)
+// v2.20: Settings › Saving › Choose folder works again (a typo in 2.12 made it stop before the folder window opened)
 // v2.19: a video is never made bigger: if it is already the chosen size and converting can't shrink it, the original is kept at once
 // v2.18: Video tab on the Mac converts in the helper with the Mac's H.264 hardware (helper 1.11, /api/vconv); videos never get bigger for nothing; time left shown
 // v2.17: iPhone and iPad at home: a Mac (e.g. an always-on Mac mini) can let devices on the home network use its helper, after a pairing code (helper 1.10). REMOTE = this page is served by a helper on another Mac
@@ -1299,7 +1300,7 @@ function makeRow(f) {
     list.prepend(row); items.push(it);
     return it;
 }
-// v2.20: dropped files wait with a Go button so the options can be changed first (Settings › General › Start right away skips it)
+// v2.21: dropped files wait with a Go button so the options can be changed first (Settings › General › Start right away skips it)
 const heldHere = () => mine().filter(it => it.held);
 function waitForGo(it) { it.held = true; it.row.classList.add('held'); it.meta.textContent = fmt(it.file.size) + ' · ready, press Go'; }
 function drawGo() {
@@ -2490,7 +2491,7 @@ async function loadDest() {
   drawDest();
 }
 async function chooseDest() {
-  const say = t => { say($('destH2').textContent = t); };
+  const say = t => { $('destH').textContent = $('destH2').textContent = t; };
   try {
     if (LOCAL) {
       const v = await ask('hello');
