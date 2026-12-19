@@ -14,7 +14,7 @@ from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from pathlib import Path
 from urllib.parse import parse_qs, urlsplit
 
-HELPER_VERSION = '1.15'
+HELPER_VERSION = '1.16'
 PORT = 8130
 SITE = os.environ.get('SHRINK_SITE', 'https://voodoovid.github.io/Shrink/')
 APP = Path(os.environ.get('SHRINK_HOME', Path.home() / 'ShrinkHelper'))
@@ -84,9 +84,9 @@ def plain(err):
         (('not available in your country', 'in your country'), 'This video isn’t available in your country'),
         (('drm',), 'This video is copy-protected'),
         (('video unavailable', 'has been removed', 'not available', 'incomplete youtube id'), 'This video isn’t available'),
-        *([(('407', 'socks', 'proxy', 'tunnel failed', 'tunnel connection failed'), 'The download proxy didn’t work. Check Settings › Proxy, or turn it off')] if px else []),
+        *([(('407', 'socks', 'proxy', 'tunnel failed', 'tunnel connection failed'), 'The VPN didn’t work. Check Settings › VPN, or turn it off')] if px else []),
         (('resolve host', 'failed to resolve', 'timed out', 'urlopen error', 'network is', 'unable to connect', 'proxy', 'tunnel failed', 'could not resolve', 'connection refused'),
-         'Couldn’t reach YouTube. Check the internet connection' + (', or Settings › Proxy' if px else '')),
+         'Couldn’t reach YouTube. Check the internet connection' + (', or Settings › VPN' if px else '')),
         (('403', 'signature', 'nsig', 'challenge', 'requested format'), 'YouTube changed something. Open the YouTube test and press Update engine'),
     ]:
         if any(w in e for w in words): return msg
@@ -801,8 +801,9 @@ def set_proxy(j):
     if pw: p['pass'] = pw
     elif j.get('clearpass') or not p['user']: pass
     elif old.get('pass') and old.get('user') == p['user']: p['pass'] = old['pass']
-    if p['on'] and not p['host']: return {'error': 'Type the proxy’s address first'}
+    if p['on'] and not p['host']: return {'error': 'Type the VPN’s address first'}
     s['proxy'] = p
+    checked.clear()  # a new login: check the places again
     SETTINGS.write_text(json.dumps(s))
     try: os.chmod(SETTINGS, 0o600)
     except OSError: pass
@@ -824,9 +825,9 @@ def _ipinfo(px):
     r = subprocess.run(['/usr/bin/curl', '-K', '-'], input='\n'.join(conf) + '\n', capture_output=True, text=True, timeout=30)
     if r.returncode:
         e = (r.stderr or '').lower()
-        if '407' in e or 'auth' in e or 'rejected' in e or (px and r.returncode == 97): raise RuntimeError('The proxy didn’t let Shrink in. Check the user name and password')
-        if px and ('resolve proxy' in e or r.returncode in (5, 6)): raise RuntimeError('Couldn’t find a proxy at that address')
-        if r.returncode in (7, 28) or 'connect' in e: raise RuntimeError('The proxy isn’t answering at that address and port')
+        if '407' in e or 'auth' in e or 'rejected' in e or (px and r.returncode == 97): raise RuntimeError('The VPN didn’t let Shrink in. Check the user name and password')
+        if px and ('resolve proxy' in e or r.returncode in (5, 6)): raise RuntimeError('Couldn’t find the VPN at that address')
+        if r.returncode in (7, 28) or 'connect' in e: raise RuntimeError('The VPN isn’t answering at that address and port')
         raise RuntimeError('It didn’t work: ' + (r.stderr.strip().splitlines() or ['curl error ' + str(r.returncode)])[-1][:140])
     try: j = json.loads(r.stdout)
     except ValueError: raise RuntimeError('The address checker sent back something odd. Try again in a minute')
@@ -840,20 +841,47 @@ CHECKABLE = re.compile(r'(?:[a-z-]{2,30}\.)?[a-z]{2}\.socks\.nordhold\.net|proxy
 checked = {}  # host:port -> (time, 'ok' | 'nohost' | 'noanswer')
 
 
+def _socks_try(host, port, user, pw):
+    """A real SOCKS5 visit: log in with the saved user name and password, then ask for www.youtube.com:443."""
+    with socket.create_connection((host, port), 5) as s:
+        s.settimeout(6)
+        def read(n):
+            b = b''
+            while len(b) < n:
+                c = s.recv(n - len(b))
+                if not c: raise OSError('closed')
+                b += c
+            return b
+        s.sendall(b'\x05\x02\x00\x02' if user else b'\x05\x01\x00')
+        ver, how = read(2)
+        if ver != 5 or how == 0xFF: return 'login'
+        if how == 2:
+            u, p = user.encode()[:255], pw.encode()[:255]
+            s.sendall(b'\x01' + bytes([len(u)]) + u + bytes([len(p)]) + p)
+            if read(2)[1] != 0: return 'login'
+        t = b'www.youtube.com'
+        s.sendall(b'\x05\x01\x00\x03' + bytes([len(t)]) + t + (443).to_bytes(2, 'big'))
+        return 'ok' if read(2)[1] == 0 else 'nogo'
+
+
 def proxy_check(names):
+    p = settings().get('proxy') or {}
     def one(hp):
         host, port = hp.rsplit(':', 1)
         try: socket.getaddrinfo(host, int(port), type=socket.SOCK_STREAM)
         except OSError: return 'nohost'
+        if p.get('user') and p.get('kind') == 'socks5':  # with a login saved: go all the way to YouTube through it
+            try: return _socks_try(host, int(port), p['user'], p.get('pass', ''))
+            except OSError: return 'noanswer'
         try: socket.create_connection((host, int(port)), 4).close()
         except OSError: return 'noanswer'
         return 'ok'
-    todo = [n for n in names if time.time() - checked.get(n, (0, ''))[0] > 3600]
+    todo = [n for n in names if time.time() - checked.get(n, (0, ''))[0] > 600]
     ts = []
     for n in todo:
         t = threading.Thread(target=lambda n=n: checked.__setitem__(n, (time.time(), one(n))), daemon=True)
         t.start(); ts.append(t)
-    for t in ts: t.join(8)
+    for t in ts: t.join(14)
     return {n: checked.get(n, (0, 'noanswer'))[1] for n in names}
 
 
@@ -874,7 +902,7 @@ def proxy_where(fresh=False):
 def proxy_test():
     """Exit address through the saved proxy (on or off), next to this Mac's own."""
     p = settings().get('proxy') or {}
-    if not p.get('host'): return {'ok': False, 'text': 'Type the proxy’s address and press Save first'}
+    if not p.get('host'): return {'ok': False, 'text': 'Type the VPN’s address and press Save first'}
     out = {}
     try: out['via'] = _ipinfo(proxy_url(dict(p)))
     except Exception as e: return {'ok': False, 'text': str(e)}
@@ -883,7 +911,7 @@ def proxy_test():
     try: out['mine'] = _ipinfo('')
     except Exception: out['mine'] = None
     out['ok'] = not out['mine'] or out['mine']['ip'] != out['via']['ip']
-    if not out['ok']: out['text'] = 'The proxy answered, but downloads would still come from this Mac’s own address'
+    if not out['ok']: out['text'] = 'The VPN answered, but downloads would still come from this Mac’s own address'
     return out
 
 
