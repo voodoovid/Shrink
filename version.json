@@ -1,1 +1,1 @@
-{"version": "2.40", "notes": ["Downloading through VPN in Atlanta, US: city and country code, never cut off"]}
+{"version": "2.42", "notes": ["VPN: if a city fails, Shrink switches to another city in the same country and tells you", "It never falls back to no VPN"]}

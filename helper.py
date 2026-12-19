@@ -14,7 +14,7 @@ from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from pathlib import Path
 from urllib.parse import parse_qs, urlsplit
 
-HELPER_VERSION = '1.17'
+HELPER_VERSION = '1.18'
 PORT = 8130
 SITE = os.environ.get('SHRINK_SITE', 'https://voodoovid.github.io/Shrink/')
 APP = Path(os.environ.get('SHRINK_HOME', Path.home() / 'ShrinkHelper'))
@@ -161,9 +161,67 @@ def convert(vid, v, kbps, m):
     m.update(file=str(out), pct=1)
 
 
+# ---------- VPN failover: a VPN city that fails is swapped for another in the same country (never for no VPN) ----------
+NORD_PLACES = {'us': ['us', 'atlanta.us', 'chicago.us', 'dallas.us', 'los-angeles.us', 'new-york.us', 'phoenix.us'],
+               'nl': ['nl', 'amsterdam.nl'], 'se': ['se', 'stockholm.se']}
+COUNTRY = {'us': 'United States', 'nl': 'Netherlands', 'se': 'Sweden'}
+NORD_HOST = re.compile(r'(?:([a-z-]+)\.)?([a-z]{2})\.socks\.nordhold\.net', re.A)
+vpn_bad = {}     # host -> when it last failed
+vpn_lock = threading.Lock()
+vpn_note = {}    # the last switch: {'t', 'text'}
+
+
+def place_name(host):
+    m = NORD_HOST.fullmatch(host)
+    if not m: return host
+    return m.group(1).replace('-', ' ').title() if m.group(1) else COUNTRY.get(m.group(2), m.group(2).upper())
+
+
+def vpn_trouble(msg):
+    """Did this fail because of the VPN place (blocked, refused, timed out), rather than the video itself?"""
+    return 'VPN' in (msg or '')
+
+
+def vpn_switch(used):
+    """Move the saved VPN to another place in the same country. Returns the note, or '' when there is none left."""
+    with vpn_lock:
+        s = settings(); p = s.get('proxy') or {}
+        if not p.get('on'): return ''
+        if p.get('host') != used: return 'moved'  # another download already switched it
+        m = NORD_HOST.fullmatch(used or '')
+        if not m: return ''
+        vpn_bad[used] = time.time()
+        for k in NORD_PLACES.get(m.group(2), []):
+            host = f'{k}.socks.nordhold.net'
+            if host == used or time.time() - vpn_bad.get(host, 0) < 900: continue
+            p['host'] = host
+            s['proxy'] = p
+            SETTINGS.write_text(json.dumps(s))
+            proxy_at.clear()
+            text = f'VPN: {place_name(used)} didn’t work, so Shrink switched to {place_name(host)}'
+            vpn_note.update(t=time.time(), text=text)
+            print(text, flush=True)
+            return text
+        return ''
+
+
+def with_failover(do, m):
+    """Run one download; if the VPN place fails, switch to another place in the same country and try again (up to 3 times)."""
+    for _ in range(4):
+        used = (settings().get('proxy') or {}).get('host') if proxy_url() else None
+        try: return do()
+        except Exception as e:
+            if m.get('cancel') or not used or not vpn_trouble(str(e)): raise
+            note = vpn_switch(used)
+            if not note: raise RuntimeError(str(e) + '. No other ' + COUNTRY.get((NORD_HOST.fullmatch(used) or [None, None, ''])[2], 'VPN') + ' places left to try')
+            if note != 'moved': m['vpn'] = note
+            m.update(stage='look', pct=0)
+    raise RuntimeError('The VPN kept failing. Try again later, or pick another place in Settings › VPN')
+
+
 def work_video(vid, v):
     with Busy():
-        try: fetch(vid, v)
+        try: with_failover(lambda: fetch(vid, v), v)
         except Exception as e: v['error'] = str(e) or 'Couldn’t get this video'
 
 
@@ -185,7 +243,7 @@ def job(vid, kbps, fresh):
             v = videos[vid] = {'stage': 'look', 'pct': 0, 'at': time.time()}
             threading.Thread(target=work_video, args=(vid, v), daemon=True).start()
         v['at'] = time.time()
-        r = {'stage': v['stage'], 'pct': v['pct'], 'title': v.get('title', ''), 'error': v.get('error')}
+        r = {'stage': v['stage'], 'pct': v['pct'], 'title': v.get('title', ''), 'error': v.get('error'), 'vpn': v.get('vpn')}
         if v['stage'] == 'ready' and not r['error']:
             m = mp3s.get((vid, kbps))
             if not m:
@@ -237,7 +295,7 @@ def fetch_mp4(vid, h, m):
 
 def work_mp4(vid, h, m):
     with Busy():
-        try: fetch_mp4(vid, h, m)
+        try: with_failover(lambda: fetch_mp4(vid, h, m), m)
         except Exception as e: m['error'] = str(e) or 'Couldn’t get this video'
 
 
@@ -249,7 +307,7 @@ def vjob(vid, h, fresh):
             m = mp4s[vid, h] = {'stage': 'look', 'pct': 0, 'at': time.time()}
             threading.Thread(target=work_mp4, args=(vid, h, m), daemon=True).start()
         m['at'] = time.time()
-        return {'stage': m['stage'], 'pct': m['pct'], 'title': m.get('title', ''), 'height': m.get('height', 0), 'error': m.get('error')}
+        return {'stage': m['stage'], 'pct': m['pct'], 'title': m.get('title', ''), 'height': m.get('height', 0), 'error': m.get('error'), 'vpn': m.get('vpn')}
 
 
 def vcancel(vid, h):
@@ -312,7 +370,7 @@ def web_plain(err, site):
     if proxy_url() and any(w in e for w in ('429', 'too many requests', 'rate-limit', 'rate limit')):
         return f'{site} is blocking this VPN place right now. Pick another place in Settings › VPN, or turn the VPN off'
     if any(w in e for w in ('resolve host', 'failed to resolve', 'timed out', 'tunnel failed', 'proxy', 'unable to connect', 'connection refused', 'network is')):
-        return f'Couldn’t reach {site}. Check the internet connection'
+        return f'Couldn’t reach {site}. Check the internet connection' + (', or Settings › VPN' if proxy_url() else '')
     for words, msg in [
         (('login', 'log in', 'sign in', 'cookies', 'authentication', 'not logged', 'requires account', 'private', 'restricted'),
          f'{site} wants a sign-in for this post, so Shrink can’t fetch it. Only public posts work'),
@@ -373,7 +431,7 @@ def fetch_web(key, m):
 
 def work_web(key, m):
     with Busy():
-        try: fetch_web(key, m)
+        try: with_failover(lambda: fetch_web(key, m), m)
         except Exception as e: m['error'] = str(e) or 'Couldn’t get this post'
 
 
@@ -390,7 +448,7 @@ def wjob(url, kind, fresh):
             m = webs[key] = {'url': url, 'kind': kind, 'site': site_of(url), 'stage': 'look', 'pct': 0, 'at': time.time()}
             threading.Thread(target=work_web, args=(key, m), daemon=True).start()
         m['at'] = time.time()
-        return {'stage': m['stage'], 'pct': m['pct'], 'title': m.get('title', ''), 'height': m.get('height', 0), 'site': m['site'], 'error': m.get('error')}
+        return {'stage': m['stage'], 'pct': m['pct'], 'title': m.get('title', ''), 'height': m.get('height', 0), 'site': m['site'], 'error': m.get('error'), 'vpn': m.get('vpn')}
 
 
 def wcancel(url, kind):
@@ -900,7 +958,7 @@ def proxy_where(fresh=False):
         except Exception: at = None
         proxy_at.clear(); proxy_at.update(url=px, at=at, t=time.time() if at else time.time() - 840)  # a failure is asked again in a minute
     a = proxy_at.get('at')
-    return {'on': True, 'at': a and {k: a[k] for k in ('city', 'country', 'ip')}}
+    return {'on': True, 'at': a and {k: a[k] for k in ('city', 'country', 'ip')}, 'note': vpn_note.get('text') if time.time() - vpn_note.get('t', 0) < 600 else None}
 
 
 def proxy_test():
