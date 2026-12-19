@@ -1,1 +1,1 @@
-{"version": "2.18", "notes": ["Videos convert much faster on the Mac: the helper uses the Mac's own video hardware, in Safari and Chrome", "Videos that are already the right size are kept as they are, and long ones show the time left"]}
+{"version": "2.19", "notes": ["Shrink never makes a video bigger: if it is already the size you picked, the original is kept straight away"]}
