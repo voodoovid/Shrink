@@ -888,7 +888,7 @@ label.qual{cursor:pointer}
 <script src="https://cdnjs.cloudflare.com/ajax/libs/pdf-lib/1.17.1/pdf-lib.min.js"></script>
 <script>
 {
-const VERSION = '2.19';
+const VERSION = '2.20';
 // what changed in this version, in plain words: shown after an update and in Settings (version.json carries the same list for the "ready" notice)
 const NOTES = ['Show in Finder is greyed out until a file is saved, and says Save first'];
 // earlier versions, one line each: shown in Settings › Updates
@@ -903,6 +903,7 @@ const P = {
 // v1.5: videos are always made 1080p (1920×1080 or smaller) H.264 MP4 — plays smoothly on tablets like the Fire
 // v2.7: short hover tips in a larger font under the pointer; every setting's description is about its own tab
 // v2.6: right-click a file to give it its own size or quality (it.ov holds one file's own choices)
+// v2.20: Settings › Saving › Choose folder works again (a typo in 2.12 made it stop before the folder window opened)
 // v2.19: a video is never made bigger: if it is already the chosen size and converting can't shrink it, the original is kept at once
 // v2.18: Video tab on the Mac converts in the helper with the Mac's H.264 hardware (helper 1.11, /api/vconv); videos never get bigger for nothing; time left shown
 // v2.17: iPhone and iPad at home: a Mac (e.g. an always-on Mac mini) can let devices on the home network use its helper, after a pairing code (helper 1.10). REMOTE = this page is served by a helper on another Mac
@@ -2461,7 +2462,7 @@ async function loadDest() {
   drawDest();
 }
 async function chooseDest() {
-  const say = t => { say($('destH2').textContent = t); };
+  const say = t => { $('destH').textContent = $('destH2').textContent = t; };
   try {
     if (LOCAL) {
       const v = await ask('hello');
