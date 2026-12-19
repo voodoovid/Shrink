@@ -116,6 +116,17 @@ main.wrap{display:block;padding-top:20px}
 .mb .in{width:84px}
 .mode{display:flex;flex-wrap:wrap;align-items:center;gap:8px 14px;margin:0 0 12px}
 .opts{margin:12px 0 0;overflow:hidden}
+/* v2.34: presets — one click sets the tab's options */
+.pre{display:flex;align-items:center;gap:8px 14px;padding:10px 16px;min-height:52px;flex-wrap:wrap}
+.pre>span{font-weight:500;flex:none}
+.chips{display:flex;flex-wrap:wrap;gap:6px;margin-left:auto;justify-content:flex-end}
+.chip{height:28px;padding:0 12px;border-radius:99px;border:1px solid var(--line2);background:var(--card);font-size:13px;font-weight:500;color:var(--ink);white-space:nowrap;transition:background .12s,border-color .12s,color .12s}
+.chip:hover{background:var(--hover)}
+.chip[aria-pressed=true]{border-color:var(--tab);background:color-mix(in srgb,var(--tab) 12%,var(--card));color:var(--tab-ink)}
+.chip.add{border-style:dashed;color:var(--mut);background:transparent}
+.chip.add:hover{color:var(--ink)}
+.chip.ctx{box-shadow:0 0 0 3px var(--tab-glow)}
+.pin{height:28px;width:130px;padding:0 10px;font-size:13px;border-radius:99px}
 .opts .qual{padding:12px 16px;margin-top:-1px;border-top:1px solid var(--line);min-height:60px}
 @media(max-width:640px){
   .qual{grid-template-columns:1fr}
@@ -529,6 +540,17 @@ section>[data-v][hidden]{display:none!important}
 .cw .opts{grid-area:1/2/4/3;margin:0;display:flex;flex-direction:column}
 .cw .opts .qual,.cw .yt .qual{flex:1 1 auto;align-content:center;min-height:58px;padding:7px 12px 7px 14px;gap:3px 12px}
 .cw .yt .qual{flex:none}
+.cw .pre{flex:none;min-height:0;padding:7px 12px 7px 14px;gap:6px 10px}
+.cw .pre>span{font-size:13px;font-weight:600}
+.cw .chip{height:26px;padding:0 10px;font-size:12.5px}
+.cw .pre{flex-wrap:nowrap}
+.cw .chips{flex-wrap:nowrap;overflow-x:auto;scrollbar-width:none;min-width:0;justify-content:flex-start;margin-left:auto;padding:2px}
+.cw .chips::-webkit-scrollbar{display:none}
+.cw .chip{flex:none}
+/* the MB box sits beside the hint, so a target size needs no extra line */
+.cw .opts .qual:has(>.mb:not([hidden]))>.hint{grid-column:1/2}
+.cw .opts .qual>.mb.mb{grid-area:2/2;justify-self:end;margin-top:0}
+.cw .opts .qual>.mb .in{height:24px;width:64px;padding:0 8px}
 @media(min-height:560px){.cw .opts{align-self:start}.cw .opts .qual{flex:none;min-height:clamp(64px,13vh,92px)}}
 .cw :is(.opts,.yt) .qual>span{font-size:13px;font-weight:600}
 .cw :is(.opts,.yt) .qual>.hint{grid-area:2/1/3/3;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
@@ -680,6 +702,10 @@ section>[data-v][hidden]{display:none!important}
 </div>
 
 <div class="opts card" id="opts" data-tabs="pdf img vid">
+<div class="pre" id="preRow">
+  <span>Presets</span>
+  <div class="chips" id="pre" role="group" aria-label="Presets"></div>
+</div>
 <div class="qual" data-tabs="pdf img vid">
   <span id="qlab">Quality</span>
   <div class="seg" id="seg" role="group" aria-label="Quality"></div>
@@ -710,6 +736,12 @@ section>[data-v][hidden]{display:none!important}
   <span>Resize</span>
   <div class="seg" id="segR" role="group" aria-label="Photo size"></div>
   <p class="hint" id="rhint"></p>
+</div>
+<div class="qual" data-tabs="img">
+  <span>Target size</span>
+  <div class="seg" id="segIT" role="group" aria-label="Photo target size"></div>
+  <label class="mb" id="imbL" hidden><input class="in" id="imb" type="number" min="0.05" max="200" step="0.1" inputmode="decimal" aria-label="Photo target size in MB"> MB</label>
+  <p class="hint" id="ithint"></p>
 </div>
 <div class="qual" data-tabs="vid">
   <span>Make</span>
@@ -960,6 +992,7 @@ section>[data-v][hidden]{display:none!important}
           <div class="kv">
             <b>Format</b><span>JPEG, WebP or PNG. iPhone HEIC works too.</span>
             <b>Resize</b><span>Limits the longest side.</span>
+            <b>Target size</b><span>Fits a photo under the MB you type.</span>
             <b>Privacy</b><span>Location is always removed.</span>
           </div>
         </details>
@@ -995,6 +1028,7 @@ section>[data-v][hidden]{display:none!important}
             <b>Originals</b><span>Never changed or uploaded.</span>
             <b>Never bigger</b><span>If a file can’t shrink, you get the original.</span>
             <b>One file</b><span>Right-click a file to give it its own size.</span>
+            <b>Presets</b><span>One click sets a tab’s options. + Save keeps yours.</span>
           </div>
         </details>
       </section>
@@ -1060,14 +1094,14 @@ section>[data-v][hidden]{display:none!important}
 <script src="https://cdnjs.cloudflare.com/ajax/libs/pdf-lib/1.17.1/pdf-lib.min.js"></script>
 <script>
 {
-const VERSION = '2.35';
+const VERSION = '2.36';
 // v2.21: false = dropped files wait for Go (Settings › General › Start right away)
 let goNow = false;
 try { goNow = localStorage.getItem('shrink.gonow') === '1'; } catch (e) {}
 // what changed in this version, in plain words: shown after an update and in Settings (version.json carries the same list for the "ready" notice)
-const NOTES = ['Proxy: the Nord list shows only places that answer from your Mac'];
+const NOTES = ['Presets: Email, Instagram and more set a tab’s options in one click; + Save keeps your own', 'Images: Target size makes a photo fit under the size you type'];
 // earlier versions, one line each: shown in Settings › Updates
-const OLDER = [['2.34', 'Proxy page; Downloading through VPN in …'], ['2.33', 'Nord proxy places in a list'], ['2.32', 'Proxy address filled in for you'], ['2.31', 'Right-click Process again'], ['2.30', 'Half size: YouTube and Social video line up'], ['2.29', 'Download through a VPN proxy'], ['2.28', 'Right-click Delete on a finished file'], ['2.27', 'Processed Files can always be saved'], ['2.26', 'Settings fit without scrolling; cleaner Processed Files'], ['2.25', 'Never hands back a bigger file'], ['2.24', 'Processed Files stay savable after reopening'], ['2.23', 'Half size shows the whole tab on one screen'], ['2.22', 'Stop button on a file part way through'], ['2.21', 'Go button: change options before files start'], ['2.20', 'Choose folder in Settings › Saving works again'], ['2.19', 'Never makes a video bigger'], ['2.18', 'Fast video on a Mac'], ['2.17', 'iPhone and iPad through a Mac'], ['2.16', 'Social video from any website'], ['2.15', 'Social video tab'], ['2.14', 'Show in Finder waits until a file is saved'], ['2.13', 'Help topics listed on the left in Settings'], ['2.12', 'Settings rebuilt in five sections'], ['2.11', 'Renamed Shrink Studio'], ['2.10', 'Half size works again'], ['2.9', 'Colour: each tab has its own'], ['2.8', 'Half size only touches Shrink’s own window'], ['2.7', 'Short hover tips under the pointer'], ['2.6', 'Right-click a file to change its size'],
+const OLDER = [['2.35', 'Nord list shows only places that answer'], ['2.34', 'Proxy page; Downloading through VPN in …'], ['2.33', 'Nord proxy places in a list'], ['2.32', 'Proxy address filled in for you'], ['2.31', 'Right-click Process again'], ['2.30', 'Half size: YouTube and Social video line up'], ['2.29', 'Download through a VPN proxy'], ['2.28', 'Right-click Delete on a finished file'], ['2.27', 'Processed Files can always be saved'], ['2.26', 'Settings fit without scrolling; cleaner Processed Files'], ['2.25', 'Never hands back a bigger file'], ['2.24', 'Processed Files stay savable after reopening'], ['2.23', 'Half size shows the whole tab on one screen'], ['2.22', 'Stop button on a file part way through'], ['2.21', 'Go button: change options before files start'], ['2.20', 'Choose folder in Settings › Saving works again'], ['2.19', 'Never makes a video bigger'], ['2.18', 'Fast video on a Mac'], ['2.17', 'iPhone and iPad through a Mac'], ['2.16', 'Social video from any website'], ['2.15', 'Social video tab'], ['2.14', 'Show in Finder waits until a file is saved'], ['2.13', 'Help topics listed on the left in Settings'], ['2.12', 'Settings rebuilt in five sections'], ['2.11', 'Renamed Shrink Studio'], ['2.10', 'Half size works again'], ['2.9', 'Colour: each tab has its own'], ['2.8', 'Half size only touches Shrink’s own window'], ['2.7', 'Short hover tips under the pointer'], ['2.6', 'Right-click a file to change its size'],
   ['2.5', 'Half size window'], ['2.4', 'Much faster reading of scanned PDFs on a Mac'], ['2.3', 'Show in Finder'], ['2.2', 'New look, in light and dark'], ['2.1', 'YouTube video and playlists'], ['2.0', 'Combine and edit PDF pages; photo formats']];
 const P = {
   small:    {label:'Smallest', dpi:96,  q:.55, edge:1600, pdfEdge:1200, mp3:128, hint:{pdf:'Smallest PDF. Fine for email and screens.', img:'Smallest photo, up to 1600 px.', vid:'Smallest MP3. Fine for speech.'}},
@@ -1079,6 +1113,7 @@ const P = {
 // v2.7: short hover tips in a larger font under the pointer; every setting's description is about its own tab
 // v2.31: right-click Process again on downloads, made PDFs and Processed Files: the finished file goes back in as a new file (waits for Go)
 // v2.30: Half size: the YouTube and Social video link boxes keep their own height, so the tabs line up
+// v2.36: Presets row at the top of the PDF, Images and Video options (built-ins + your own, shrink.presets; right-click to change or delete); Images › Target size (imgToTarget: quality, then picture size)
 // v2.35: Proxy: the helper (1.15, /api/proxy?check=) looks up and connects to each Nord/TorGuard place; the list keeps the ones that answer
 // v2.34: Proxy is its own Settings pane (pane-px); YouTube/Social video show a "Downloading through VPN in …" pill (helper /api/proxy?where=1, cached exit place)
 // v2.33: Proxy: Nord's address is a list of its SOCKS5 places (#pxLoc), or Another address…
@@ -1164,9 +1199,15 @@ const IRES = {
   3840: {label:'4K', hint:'Longest side up to 3840 px.'},
   2048: {label:'2048', hint:'Longest side up to 2048 px.'},
   1280: {label:'1280', hint:'Up to 1280 px. Good for email.'},
+  1080: {label:'1080', hint:'Up to 1080 px. Good for Instagram.'},
   800:  {label:'800', hint:'Up to 800 px. Good for forms.'}
 };
-let ptarget = 'off', pdfMb = 2, ifmt = 'jpg', ires = 'auto';
+const ITARGET = {
+  off: {label:'Off', hint:'Uses Quality and Resize.'},
+  mb:  {label:'Target size', hint:'Lowers quality, then size, until the photo fits.'}
+};
+let ptarget = 'off', pdfMb = 2, ifmt = 'jpg', ires = 'auto', itarget = 'off', imgMb = 1;
+try { const a = localStorage.getItem('shrink.itarget'), b = +localStorage.getItem('shrink.imb'); if (ITARGET[a]) itarget = a; if (b > 0) imgMb = b; } catch (e) {}
 try {
   const a = localStorage.getItem('shrink.ptool'), b = localStorage.getItem('shrink.ptarget'), c = +localStorage.getItem('shrink.pmb'), d = localStorage.getItem('shrink.ifmt'), e = localStorage.getItem('shrink.ires');
   if (PTOOLS[a]) ptool = a; if (PTARGET[b]) ptarget = b; if (c > 0) pdfMb = c; if (IFMT[d]) ifmt = d; if (IRES[e]) ires = e;
@@ -1217,7 +1258,7 @@ function setTab(k, focus) {
     $('pick').accept = t.accept;
   }
   for (const r of document.querySelectorAll('[data-tabs]')) r.hidden = !r.dataset.tabs.split(' ').includes(k);
-  if (window.shrinkReady) { drawSeg(); if (k === 'vid') drawVid(); if (k === 'yt') drawYt(); if (k === 'web') drawWeb(); showTools(); summary(); hMode = false; hSel.clear(); drawHist(); }
+  if (window.shrinkReady) { drawSeg(); drawPre(); if (k === 'vid') drawVid(); if (k === 'yt') drawYt(); if (k === 'web') drawWeb(); showTools(); summary(); hMode = false; hSel.clear(); drawHist(); }
   const ed = k === 'pdf' && ptool === 'edit';
   $('board').hidden = !ed || !bpages.length;
   if (ed) { $('dropT').textContent = 'Drop PDFs to combine or edit'; $('dropS').textContent = 'Their pages appear below. Reorder, turn, remove, then make one PDF or split it.'; }
@@ -1340,6 +1381,8 @@ function drawPdfImg() {
   drawOpt('segT', 'thint', PTOOLS, ptool); drawOpt('segPT', 'pthint', PTARGET, ptarget);
   drawOpt('segF', 'fhint', IFMT, ifmt); drawOpt('segR', 'rhint', IRES, ires);
   $('pmbL').hidden = ptarget !== 'mb'; $('pmb').value = pdfMb;
+  drawOpt('segIT', 'ithint', ITARGET, itarget); $('imbL').hidden = itarget !== 'mb'; $('imb').value = imgMb;
+  drawPre();
   if (tab === 'pdf') setTab('pdf');
 }
 setTimeout(drawPdfImg);
@@ -1359,13 +1402,18 @@ onSeg('segT', () => ptool, k => { ptool = k; keep('shrink.ptool', k); });
 onSeg('segPT', () => ptarget, k => { ptarget = k; keep('shrink.ptarget', k); if (k === 'mb') setTimeout(() => $('pmb').focus()); redo(it => isPdf(it.file) && !it.made); });
 onSeg('segF', () => ifmt, k => { ifmt = k; keep('shrink.ifmt', k); redo(it => isImg(it.file)); });
 onSeg('segR', () => ires, k => { ires = k; keep('shrink.ires', k); redo(it => isImg(it.file)); });
+onSeg('segIT', () => itarget, k => { itarget = k; keep('shrink.itarget', k); if (k === 'mb') setTimeout(() => $('imb').focus()); redo(it => isImg(it.file)); });
+$('imb').addEventListener('change', () => {
+  const v = Math.round(+$('imb').value * 100) / 100; if (!(v > 0) || v === imgMb) { $('imb').value = imgMb; return; }
+  imgMb = v; keep('shrink.imb', v); drawPre(); if (itarget === 'mb') redo(it => isImg(it.file));
+});
 $('pmb').addEventListener('change', () => {
   const v = Math.round(+$('pmb').value * 10) / 10; if (!(v > 0) || v === pdfMb) { $('pmb').value = pdfMb; return; }
-  pdfMb = v; keep('shrink.pmb', v); if (ptarget === 'mb') redo(it => isPdf(it.file) && !it.made);
+  pdfMb = v; keep('shrink.pmb', v); drawPre(); if (ptarget === 'mb') redo(it => isPdf(it.file) && !it.made);
 });
 $('mb').addEventListener('change', () => {
   const v = Math.round(+$('mb').value); if (!(v > 0) || v === targetMb) { $('mb').value = targetMb; return; }
-  targetMb = v; keep('shrink.mb', v); redo(it => isVid(it.file));
+  targetMb = v; keep('shrink.mb', v); drawPre(); redo(it => isVid(it.file));
 });
 $('seg4').addEventListener('click', e => {
   const b = e.target.closest('button'); if (!b || b.dataset.k === ocr) return;
@@ -1413,6 +1461,102 @@ $('seg').addEventListener('click', e => {
   try { localStorage.setItem('shrink.preset', preset); } catch (e) {}
   redo(it => !it.yt && (!isVid(it.file) || vmode === 'mp3')); // video is the same at every quality, so it doesn't need redoing
 });
+// ---------- v2.34: presets — a set of a tab's options, picked with one click ----------
+const num = v => +v > 0;
+const PV = { // name: [get, set, check]
+  preset: [() => preset, v => { preset = v; keep('shrink.preset', v); }, v => !!P[v]],
+  ptarget: [() => ptarget, v => { ptarget = v; keep('shrink.ptarget', v); }, v => !!PTARGET[v]],
+  pdfMb: [() => pdfMb, v => { pdfMb = +v; keep('shrink.pmb', v); }, num],
+  mode: [() => mode, v => { mode = v; keep('shrink.mode', v); }, v => !!MODES[v]],
+  ocr: [() => ocr, v => { ocr = v; keep('shrink.ocr', v); }, v => !!OCR[v]],
+  ifmt: [() => ifmt, v => { ifmt = v; keep('shrink.ifmt', v); }, v => !!IFMT[v]],
+  ires: [() => ires, v => { ires = v; keep('shrink.ires', v); }, v => !!IRES[v]],
+  itarget: [() => itarget, v => { itarget = v; keep('shrink.itarget', v); }, v => !!ITARGET[v]],
+  imgMb: [() => imgMb, v => { imgMb = +v; keep('shrink.imb', v); }, num],
+  vmode: [() => vmode, v => { vmode = v; keep('shrink.video', v); }, v => !!VMODES[v]],
+  vsize: [() => vsize, v => { vsize = v; keep('shrink.vsize', v); }, v => !!VSIZES[v]],
+  targetMb: [() => targetMb, v => { targetMb = +v; keep('shrink.mb', v); }, num],
+  gsize: [() => gsize, v => { gsize = v; keep('shrink.gsize', v); }, v => !!GSIZES[v]],
+  sound: [() => sound, v => { sound = v; keep('shrink.sound', v); }, v => !!SOUNDS[v]]
+};
+const PKEYS = {pdf: ['preset', 'ptarget', 'pdfMb', 'mode', 'ocr'], img: ['preset', 'ifmt', 'ires', 'itarget', 'imgMb'], vid: ['vmode', 'vsize', 'targetMb', 'gsize', 'sound', 'preset']};
+const PBUILT = {
+  pdf: [{id: 'b-mail', name: 'Email', v: {ptarget: 'mb', pdfMb: 10, preset: 'balanced', mode: 'keep'}},
+        {id: 'b-tiny', name: 'Smallest', v: {ptarget: 'off', preset: 'small', mode: 'flat'}},
+        {id: 'b-print', name: 'Print', v: {ptarget: 'off', preset: 'sharp', mode: 'keep'}}],
+  img: [{id: 'b-mail', name: 'Email', v: {ifmt: 'jpg', ires: '1280', preset: 'balanced', itarget: 'off'}},
+        {id: 'b-insta', name: 'Instagram', v: {ifmt: 'jpg', ires: '1080', preset: 'sharp', itarget: 'off'}},
+        {id: 'b-web', name: 'Website', v: {ifmt: 'webp', ires: '2048', preset: 'balanced', itarget: 'mb', imgMb: 0.5}}],
+  vid: [{id: 'b-mail', name: 'Email', v: {vmode: 'mp4', vsize: 'mb', targetMb: 24, sound: 'keep'}},
+        {id: 'b-insta', name: 'Instagram', v: {vmode: 'mp4', vsize: '1080', sound: 'keep'}},
+        {id: 'b-phone', name: 'Phone', v: {vmode: 'mp4', vsize: '720', sound: 'keep'}},
+        {id: 'b-gif', name: 'GIF', v: {vmode: 'gif', gsize: '480'}}]
+};
+let pUser = {pdf: [], img: [], vid: []}, pHide = [];
+try { const o = JSON.parse(localStorage.getItem('shrink.presets')) || {}; for (const k in pUser) if (Array.isArray(o[k])) pUser[k] = o[k].filter(x => x && x.name && x.v); if (Array.isArray(o.hide)) pHide = o.hide; } catch (e) {}
+const pKeep = () => keep('shrink.presets', JSON.stringify({...pUser, hide: pHide}));
+const pList = k => [...PBUILT[k].filter(x => !pHide.includes(k + ':' + x.id)), ...pUser[k]];
+const pOn = (k, x) => Object.entries(x.v).every(([n, v]) => PV[n] && String(PV[n][0]()) === String(v));
+function pSay(x) { // a short summary for the hover tip
+  const v = x.v, o = [];
+  if (v.vmode === 'gif') o.push('GIF, ' + GSIZES[v.gsize || gsize].label.toLowerCase());
+  else if (v.vmode === 'mp3') o.push('MP3');
+  if (v.ifmt) o.push(IFMT[v.ifmt].label);
+  if (v.vmode === 'mp4' || (!v.vmode && v.vsize)) o.push(v.vsize === 'mb' ? 'under ' + fmtMb(v.targetMb || targetMb) : VSIZES[v.vsize].label);
+  if (v.ires && v.ires !== 'auto') o.push('up to ' + v.ires + ' px');
+  if (v.ptarget === 'mb') o.push('under ' + fmtMb(v.pdfMb || pdfMb)); if (v.itarget === 'mb') o.push('under ' + fmtMb(v.imgMb || imgMb));
+  if (v.preset && !(v.ptarget === 'mb')) o.push(P[v.preset].label.toLowerCase() + ' quality');
+  if (v.mode === 'flat') o.push('flattened'); if (v.sound === 'mute') o.push('muted');
+  return o.join(', ').replace(/^./, c => c.toUpperCase());
+}
+let pNaming = false;
+function drawPre() {
+  const k = tab, box = $('pre'); if (!PKEYS[k]) return;
+  const L = pList(k), on = L.find(x => pOn(k, x));
+  box.replaceChildren(...L.map(x => { const b = document.createElement('button'); b.type = 'button'; b.className = 'chip'; b.dataset.id = x.id; b.textContent = x.name;
+    b.setAttribute('aria-pressed', x === on); b.title = pSay(x) + (x.id.startsWith('b-') ? '' : ' · right-click to change'); return b; }));
+  if (pNaming) {
+    const i = Object.assign(document.createElement('input'), {className: 'in pin', id: 'preIn', maxLength: 24, placeholder: 'Name', ariaLabel: 'Preset name'});
+    i.onkeydown = e => { if (e.key === 'Enter') { e.preventDefault(); pAdd(i.value); } if (e.key === 'Escape') { e.preventDefault(); e.stopPropagation(); pNaming = false; drawPre(); } };
+    i.onblur = () => setTimeout(() => { if (pNaming && i.isConnected) pAdd(i.value); });
+    box.append(i); setTimeout(() => i.focus());
+  } else if (!on) {
+    const a = document.createElement('button'); a.type = 'button'; a.className = 'chip add'; a.dataset.id = '+'; a.textContent = '+ Save';
+    a.title = 'Save these options as a preset'; box.append(a);
+  }
+}
+function pAdd(name) {
+  name = String(name || '').trim().slice(0, 24); pNaming = false;
+  if (name) {
+    const k = tab, v = Object.fromEntries(PKEYS[k].map(n => [n, PV[n][0]()]));
+    const old = pUser[k].find(x => x.name.toLowerCase() === name.toLowerCase());
+    if (old) old.v = v; else pUser[k].push({id: 'u' + Date.now().toString(36), name, v});
+    pKeep();
+  }
+  drawPre();
+}
+function pApply(k, x) {
+  for (const [n, v] of Object.entries(x.v)) if (PV[n] && PV[n][2](v)) PV[n][1](v);
+  drawSeg(); drawSeg3(); drawOpt('seg4', 'ohint', OCR, ocr); drawOpt('seg5', 'vhint', VMODES, vmode); drawVid(); drawPdfImg();
+  if (ocr === 'on' && k === 'pdf') warmOcr();
+  redo(it => !it.yt && kindOf(it) === k, k === 'vid');
+}
+$('pre').addEventListener('click', e => {
+  const b = e.target.closest('button'); if (!b) return;
+  if (b.dataset.id === '+') { pNaming = true; drawPre(); return; }
+  const x = pList(tab).find(y => y.id === b.dataset.id); if (x && b.getAttribute('aria-pressed') !== 'true') pApply(tab, x);
+});
+$('pre').addEventListener('contextmenu', e => {
+  const b = e.target.closest('.chip'), k = tab, x = b && pList(k).find(y => y.id === b.dataset.id); if (!x) return; e.preventDefault();
+  const mine = !x.id.startsWith('b-'), acts = [[x.name]];
+  if (mine) acts.push(['Use the options shown now', () => { x.v = Object.fromEntries(PKEYS[k].map(n => [n, PV[n][0]()])); pKeep(); drawPre(); }]);
+  acts.push(['Delete', () => { if (mine) pUser[k] = pUser[k].filter(y => y !== x); else pHide.push(k + ':' + x.id); pKeep(); drawPre(); }, 'red']);
+  if (pHide.some(h => h.startsWith(k + ':'))) acts.push(['Bring back the built-in presets', () => { pHide = pHide.filter(h => !h.startsWith(k + ':')); pKeep(); drawPre(); }]);
+  showMenu(e.clientX, e.clientY, acts, b);
+});
+// any option change may match (or stop matching) a preset
+$('opts').addEventListener('click', e => { if (!e.composedPath().includes($('pre')) && !pNaming) setTimeout(drawPre); });
+$('opts').addEventListener('change', e => { if (!pNaming) setTimeout(drawPre); });
 // run finished (or in-progress) files again with the new settings
 function redo(which, retry) {
   for (const it of items) {
@@ -1686,11 +1830,42 @@ async function shrinkImg(it, p) {
   if (!same || ires !== 'auto') it.must = true; // a new format or a size you picked: always hand it over
   it.conv = !same; // a new format on purpose: may be bigger, and says so
   it.vnote = ` · ${cv.width}×${cv.height}` + (same ? '' : ' · ' + f.label);
-  const blob = await new Promise((r, j) => cv.toBlob(b => b ? r(b) : j(new Error('Could not encode image')), f.type, ifmt === 'png' ? undefined : p.q));
+  const enc = (c, q) => new Promise((r, j) => c.toBlob(b => b ? r(b) : j(new Error('Could not encode image')), f.type, ifmt === 'png' ? undefined : q));
+  let blob = await enc(cv, p.q);
   if (blob.type !== f.type) throw vErr('This browser can’t make ' + f.label + ' files — choose JPEG');
+  if (itarget === 'mb') blob = await imgToTarget(it, cv, enc, p, same, blob);
   cv.width = cv.height = 0;
   return blob;
 }
+// v2.36: a photo to a target size: lower the quality first, then the picture size, until it fits
+async function imgToTarget(it, cv, enc, p, same, first) {
+  const goal = imgMb * 1048576, lbl = fmtMb(imgMb);
+  if (same && it.file.size <= goal && ires === 'auto' && !own(it, 'ires', '')) { it.vnote = ''; it.note = ` · already under ${lbl}`; return it.file; }
+  it.must = true;
+  let best = first, c = cv, n = 0;
+  const qs = ifmt === 'png' ? [null] : [p.q, .62, .52, .42, .32].filter(q => q <= p.q);
+  for (let round = 0; best.size > goal && round < 12; round++) {
+    if (round) { // smaller picture
+      const k = Math.max(.5, Math.min(.85, Math.sqrt(goal / best.size) * 1.05)), d = document.createElement('canvas');
+      d.width = Math.max(1, Math.round(c.width * k)); d.height = Math.max(1, Math.round(c.height * k));
+      if (Math.max(d.width, d.height) < 160) break;
+      const dx = d.getContext('2d'); if (ifmt === 'jpg') { dx.fillStyle = '#fff'; dx.fillRect(0, 0, d.width, d.height); }
+      dx.imageSmoothingQuality = 'high'; dx.drawImage(c, 0, 0, d.width, d.height);
+      if (c !== cv) c.width = c.height = 0; c = d;
+    }
+    for (const q of round ? qs : qs.slice(1)) {
+      if (it.again || it.halt) return best;
+      prog(it, Math.min(.95, .72 + .02 * ++n), `fitting under ${lbl}…`);
+      const b = await enc(c, q);
+      if (b.size < best.size || best.size > goal) { best = b; it.vnote = ` · ${c.width}×${c.height}` + (same ? '' : ' · ' + IFMT[ifmt].label); }
+      if (b.size <= goal) break;
+    }
+  }
+  if (c !== cv) c.width = c.height = 0;
+  it.note = best.size <= goal ? ` · under ${lbl}` : ` · couldn’t get under ${lbl}`;
+  return best;
+}
+const fmtMb = v => v + ' MB';
 
 // PDF to a target size: step the quality down until it fits
 async function pdfToTarget(it, p) {
@@ -2963,7 +3138,7 @@ $('updNow').onclick = goLatest;
 $('resetB').onclick = async () => {
   if (!await askUser('Reset all settings?', 'Theme, window, save folder, name ending and every tab’s options go back to how Shrink started. Processed Files stay.' + (items.length ? ' The list on screen is cleared.' : ''), 'Reset', 'Cancel')) return;
   await resetDest();
-  try { for (const k of Object.keys(localStorage)) if (k.startsWith('shrink.') && k !== HKEY && k !== 'shrink.seen') localStorage.removeItem(k); } catch (e) {}
+  try { for (const k of Object.keys(localStorage)) if (k.startsWith('shrink.') && k !== HKEY && k !== 'shrink.seen' && k !== 'shrink.presets') localStorage.removeItem(k); } catch (e) {}
   location.reload();
 };
 
