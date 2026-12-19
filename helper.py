@@ -14,7 +14,7 @@ from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from pathlib import Path
 from urllib.parse import parse_qs, urlsplit
 
-HELPER_VERSION = '1.13'
+HELPER_VERSION = '1.12'
 PORT = 8130
 SITE = os.environ.get('SHRINK_SITE', 'https://voodoovid.github.io/Shrink/')
 APP = Path(os.environ.get('SHRINK_HOME', Path.home() / 'ShrinkHelper'))
@@ -66,15 +66,13 @@ def link_ffmpeg():
 
 
 def ytdlp(*args):
-    px = proxy_url()  # Settings › Mac helper › Proxy: every fetch goes through it, or fails (never quietly around it)
-    via = ['--proxy', px, '--downloader', 'm3u8:native'] if px else []  # native: ffmpeg would ignore a SOCKS proxy
     return [sys.executable, '-m', 'yt_dlp', '--ignore-config', '--no-playlist', '--no-warnings', '--color', 'never',
-            '--ffmpeg-location', str(BIN), '--js-runtimes', f'deno:{deno()}', *via, *args]
+            '--ffmpeg-location', str(BIN), '--js-runtimes', f'deno:{deno()}', *args]
 
 
 def plain(err):
     """Turn the engine's error into something readable."""
-    e, px = err.lower(), proxy_url()
+    e = err.lower()
     for words, msg in [
         (('not a bot', 'confirm you’re', "confirm you're"), 'YouTube is asking for a sign-in check right now. Try again later'),
         (('confirm your age', 'age-restricted', 'inappropriate for some'), 'This video is age-restricted, so it can’t be fetched'),
@@ -84,9 +82,7 @@ def plain(err):
         (('not available in your country', 'in your country'), 'This video isn’t available in your country'),
         (('drm',), 'This video is copy-protected'),
         (('video unavailable', 'has been removed', 'not available', 'incomplete youtube id'), 'This video isn’t available'),
-        *([(('407', 'socks', 'proxy', 'tunnel failed', 'tunnel connection failed'), 'The download proxy didn’t work. Check Settings › Mac helper › Proxy, or turn it off')] if px else []),
-        (('resolve host', 'failed to resolve', 'timed out', 'urlopen error', 'network is', 'unable to connect', 'proxy', 'tunnel failed', 'could not resolve', 'connection refused'),
-         'Couldn’t reach YouTube. Check the internet connection' + (', or the proxy in Settings › Mac helper' if px else '')),
+        (('resolve host', 'failed to resolve', 'timed out', 'urlopen error', 'network is', 'unable to connect', 'proxy', 'tunnel failed', 'could not resolve', 'connection refused'), 'Couldn’t reach YouTube. Check the internet connection'),
         (('403', 'signature', 'nsig', 'challenge', 'requested format'), 'YouTube changed something. Open the YouTube test and press Update engine'),
     ]:
         if any(w in e for w in words): return msg
@@ -754,101 +750,6 @@ def pick_dir(reset=False):
     return dir_info()
 
 
-# ---------- Download through proxy (Settings › Mac helper › Proxy, this Mac only) ----------
-# Only the helper's fetching (yt-dlp) uses it; the rest of the Mac is untouched. The password stays in
-# settings.json on this Mac (owner-only) and is never sent back to the page.
-PROXY_KINDS = {'socks5': 'socks5h', 'http': 'http'}  # socks5h: names are looked up by the proxy too
-PROXY_SERVICES = {'nord', 'torguard', 'windscribe', 'other'}
-PROXY_HOST = re.compile(r'(?=.{1,253}$)[A-Za-z0-9](?:[A-Za-z0-9-]{0,62})(?:\.[A-Za-z0-9-]{1,63})*', re.A)
-IP_URL = os.environ.get('SHRINK_IPINFO', 'https://ipinfo.io/json')
-PROXY_TEXT = re.compile(r'[^\x00-\x1f\x7f]{0,200}')
-
-
-def proxy_url(p=None):
-    """The proxy for yt-dlp and curl, or '' when it's off. p: test these settings even if off."""
-    if p is None:
-        p = settings().get('proxy') or {}
-        if not p.get('on'): return ''
-    if not p.get('host') or p.get('kind') not in PROXY_KINDS: return ''
-    return f"{PROXY_KINDS[p['kind']]}://{_proxy_auth(p)}{p['host']}:{int(p.get('port') or 1080)}"
-
-
-def _proxy_auth(p):
-    from urllib.parse import quote
-    if not p.get('user'): return ''
-    return quote(p['user'], safe='') + (':' + quote(p.get('pass', ''), safe='') if p.get('pass') else '') + '@'
-
-
-def proxy_info():
-    p = settings().get('proxy') or {}
-    return {'on': bool(p.get('on') and p.get('host')), 'service': p.get('service', 'nord'), 'kind': p.get('kind', 'socks5'),
-            'host': p.get('host', ''), 'port': p.get('port', ''), 'user': p.get('user', ''), 'pass': bool(p.get('pass'))}
-
-
-def set_proxy(j):
-    """Save what the page sent. An empty password keeps the saved one (the page never sees it)."""
-    s = settings()
-    old = s.get('proxy') or {}
-    p = {'service': j.get('service') if j.get('service') in PROXY_SERVICES else 'other',
-         'kind': j.get('kind') if j.get('kind') in PROXY_KINDS else 'socks5',
-         'host': str(j.get('host', '')).strip().lower(), 'user': str(j.get('user', '')).strip(), 'on': bool(j.get('on'))}
-    if p['host'] and not PROXY_HOST.fullmatch(p['host']): return {'error': 'That address doesn’t look right. Use a name like us.socks.nordhold.net or an IP address.'}
-    try: p['port'] = int(j.get('port') or (1080 if p['kind'] == 'socks5' else 8080))
-    except (TypeError, ValueError): return {'error': 'The port is a number, like 1080'}
-    if not 1 <= p['port'] <= 65535: return {'error': 'The port is a number from 1 to 65535'}
-    pw = j.get('pass')
-    if not all(isinstance(x, str) and PROXY_TEXT.fullmatch(x) for x in (p['user'], pw if pw is not None else '')): return {'error': 'The user name or password has a character that can’t be used'}
-    if pw: p['pass'] = pw
-    elif j.get('clearpass') or not p['user']: pass
-    elif old.get('pass') and old.get('user') == p['user']: p['pass'] = old['pass']
-    if p['on'] and not p['host']: return {'error': 'Type the proxy’s address first'}
-    s['proxy'] = p
-    SETTINGS.write_text(json.dumps(s))
-    try: os.chmod(SETTINGS, 0o600)
-    except OSError: pass
-    return proxy_info()
-
-
-def _ipinfo(px):
-    """Where the internet sees us: through the proxy (px) or directly. curl, so SOCKS needs nothing extra."""
-    def q(v): return '"' + v.replace('\\', '\\\\').replace('"', '\\"') + '"'
-    conf = ['silent', 'show-error', 'fail', 'max-time = 20', 'url = ' + q(IP_URL)]
-    if px:
-        u = urlsplit(px)
-        conf.append('proxy = ' + q(f'{u.scheme}://{u.hostname}:{u.port}'))
-        conf.append('noproxy = ""')  # a NO_PROXY setting must not send the test around it
-        if u.username is not None:
-            from urllib.parse import unquote
-            conf.append('proxy-user = ' + q(unquote(u.username) + ':' + unquote(u.password or '')))
-    else: conf.append('noproxy = "*"')
-    r = subprocess.run(['/usr/bin/curl', '-K', '-'], input='\n'.join(conf) + '\n', capture_output=True, text=True, timeout=30)
-    if r.returncode:
-        e = (r.stderr or '').lower()
-        if '407' in e or 'auth' in e or 'rejected' in e or (px and r.returncode == 97): raise RuntimeError('The proxy didn’t let Shrink in. Check the user name and password')
-        if px and ('resolve proxy' in e or r.returncode in (5, 6)): raise RuntimeError('Couldn’t find a proxy at that address')
-        if r.returncode in (7, 28) or 'connect' in e: raise RuntimeError('The proxy isn’t answering at that address and port')
-        raise RuntimeError('It didn’t work: ' + (r.stderr.strip().splitlines() or ['curl error ' + str(r.returncode)])[-1][:140])
-    try: j = json.loads(r.stdout)
-    except ValueError: raise RuntimeError('The address checker sent back something odd. Try again in a minute')
-    where = ', '.join(x for x in (j.get('city'), j.get('country')) if x)
-    org = re.sub(r'^AS\d+\s*', '', j.get('org') or '')
-    return {'ip': j.get('ip', '?'), 'where': where, 'org': org}
-
-
-def proxy_test():
-    """Exit address through the saved proxy (on or off), next to this Mac's own."""
-    p = settings().get('proxy') or {}
-    if not p.get('host'): return {'ok': False, 'text': 'Type the proxy’s address and press Save first'}
-    out = {}
-    try: out['via'] = _ipinfo(proxy_url(dict(p)))
-    except Exception as e: return {'ok': False, 'text': str(e)}
-    try: out['mine'] = _ipinfo('')
-    except Exception: out['mine'] = None
-    out['ok'] = not out['mine'] or out['mine']['ip'] != out['via']['ip']
-    if not out['ok']: out['text'] = 'The proxy answered, but downloads would still come from this Mac’s own address'
-    return out
-
-
 def dir_info():
     d = save_dir()
     return {'path': str(d), 'name': d.name or str(d)} if d else {}
@@ -967,14 +868,6 @@ class H(BaseHTTPRequestHandler):
             with lock: c = convs[cid] = {'pct': 0, 'at': time.time(), 'hw': True}
             threading.Thread(target=conv_run, args=(cid, c, o), daemon=True).start()
             return self.send(200, {'id': cid})
-        if u.path == '/api/proxy':  # a small JSON body: the proxy's settings
-            try: n = int(self.headers.get('Content-Length', ''))
-            except ValueError: n = -1
-            if not 0 < n <= 4096: return self.send(400, {'error': 'Bad proxy settings'})
-            try: j = json.loads(self.rfile.read(n))
-            except ValueError: return self.send(400, {'error': 'Bad proxy settings'})
-            if not isinstance(j, dict): return self.send(400, {'error': 'Bad proxy settings'})
-            return self.send(200, set_proxy(j))
         if u.path != '/api/save': return self.send(404, {'error': 'Not found'})
         d = save_dir()
         if not d: return self.send(400, {'error': 'Choose a folder first'})
@@ -1021,11 +914,6 @@ class H(BaseHTTPRequestHandler):
             ok, why = paired(self.client_address[0], self.headers.get('X-Shrink-Key', ''))
             if not ok: return self.send(401, {'error': why, 'pair': True})
             if what not in AWAY_OK: return self.send(403, {'error': 'Only on the Mac itself'})
-        if what == 'proxy':  # Settings › Mac helper › Proxy, on this Mac only (saving it is a POST)
-            if not here: return self.send(403, {'error': 'This computer only'})
-            if q.get('test') == '1':
-                with Busy(): return self.send(200, proxy_test())
-            return self.send(200, proxy_info())
         if what == 'hello': return self.send(200, {'helper': HELPER_VERSION})
         if what == 'savedir': return self.send(200, dir_info())
         if what == 'refresh':  # Check for updates: fetch the newest page and helper now (a new helper restarts itself)
