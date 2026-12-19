@@ -14,7 +14,7 @@ from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from pathlib import Path
 from urllib.parse import parse_qs, urlsplit
 
-HELPER_VERSION = '1.16'
+HELPER_VERSION = '1.17'
 PORT = 8130
 SITE = os.environ.get('SHRINK_SITE', 'https://voodoovid.github.io/Shrink/')
 APP = Path(os.environ.get('SHRINK_HOME', Path.home() / 'ShrinkHelper'))
@@ -76,6 +76,8 @@ def plain(err):
     """Turn the engine's error into something readable."""
     e, px = err.lower(), proxy_url()
     for words, msg in [
+        # through a VPN, YouTube often blocks the VPN's address (429 Too Many Requests, or a bot check): say so, and what to do
+        *([(('429', 'too many requests', 'not a bot', 'confirm you’re', "confirm you're"), 'YouTube is blocking this VPN place right now. Pick another place in Settings › VPN, or turn the VPN off')] if px else []),
         (('not a bot', 'confirm you’re', "confirm you're"), 'YouTube is asking for a sign-in check right now. Try again later'),
         (('confirm your age', 'age-restricted', 'inappropriate for some'), 'This video is age-restricted, so it can’t be fetched'),
         (('members-only', 'join this channel'), 'This video is for channel members only'),
@@ -307,6 +309,8 @@ def site_of(url):
 def web_plain(err, site):
     err = re.sub(r'(?is);?\s*please report this issue.*', '', err)  # the engine's "report a bug" footer says "confirm you are on the latest version"
     e = err.lower()
+    if proxy_url() and any(w in e for w in ('429', 'too many requests', 'rate-limit', 'rate limit')):
+        return f'{site} is blocking this VPN place right now. Pick another place in Settings › VPN, or turn the VPN off'
     if any(w in e for w in ('resolve host', 'failed to resolve', 'timed out', 'tunnel failed', 'proxy', 'unable to connect', 'connection refused', 'network is')):
         return f'Couldn’t reach {site}. Check the internet connection'
     for words, msg in [
