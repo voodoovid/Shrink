@@ -459,7 +459,8 @@ section[data-view=st]>[data-v=st],section[data-view=test]>[data-v=test],section[
 section[data-view=old]>[data-v=old]{display:grid}
 section>[data-v][hidden]{display:none!important}
 /* v2.34: "Downloading through VPN in …" on YouTube and Social video */
-.vpnp span{max-width:300px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.vpnp{flex:none}.vpnp span{white-space:nowrap} /* v2.39: never clipped: the heading gives way instead */
+.yth{flex-wrap:wrap;row-gap:8px}.yth h2{flex:1 0 auto;white-space:nowrap}
 /* v2.29: Settings › Proxy */
 .pxs{margin-top:12px}
 .pxg{display:grid;grid-template-columns:1fr 92px auto;gap:8px 10px;margin-top:10px}
@@ -1094,14 +1095,14 @@ section>[data-v][hidden]{display:none!important}
 <script src="https://cdnjs.cloudflare.com/ajax/libs/pdf-lib/1.17.1/pdf-lib.min.js"></script>
 <script>
 {
-const VERSION = '2.37';
+const VERSION = '2.39';
 // v2.21: false = dropped files wait for Go (Settings › General › Start right away)
 let goNow = false;
 try { goNow = localStorage.getItem('shrink.gonow') === '1'; } catch (e) {}
 // what changed in this version, in plain words: shown after an update and in Settings (version.json carries the same list for the "ready" notice)
-const NOTES = ['Proxy is now called VPN, in Settings and on the tabs', 'VPN: each Nord place is checked with your login, all the way to YouTube; places that don’t work are left out', 'San Francisco is off the Nord list'];
+const NOTES = ['Downloading through VPN in Atlanta, US: city and country code, never cut off', 'Proxy is now called VPN, in Settings and on the tabs', 'VPN: each Nord place is checked with your login; places that don’t work are left out'];
 // earlier versions, one line each: shown in Settings › Updates
-const OLDER = [['2.36', 'Presets on PDF, Images and Video'], ['2.35', 'Nord list shows only places that answer'], ['2.34', 'Proxy page; Downloading through VPN in …'], ['2.33', 'Nord proxy places in a list'], ['2.32', 'Proxy address filled in for you'], ['2.31', 'Right-click Process again'], ['2.30', 'Half size: YouTube and Social video line up'], ['2.29', 'Download through a VPN proxy'], ['2.28', 'Right-click Delete on a finished file'], ['2.27', 'Processed Files can always be saved'], ['2.26', 'Settings fit without scrolling; cleaner Processed Files'], ['2.25', 'Never hands back a bigger file'], ['2.24', 'Processed Files stay savable after reopening'], ['2.23', 'Half size shows the whole tab on one screen'], ['2.22', 'Stop button on a file part way through'], ['2.21', 'Go button: change options before files start'], ['2.20', 'Choose folder in Settings › Saving works again'], ['2.19', 'Never makes a video bigger'], ['2.18', 'Fast video on a Mac'], ['2.17', 'iPhone and iPad through a Mac'], ['2.16', 'Social video from any website'], ['2.15', 'Social video tab'], ['2.14', 'Show in Finder waits until a file is saved'], ['2.13', 'Help topics listed on the left in Settings'], ['2.12', 'Settings rebuilt in five sections'], ['2.11', 'Renamed Shrink Studio'], ['2.10', 'Half size works again'], ['2.9', 'Colour: each tab has its own'], ['2.8', 'Half size only touches Shrink’s own window'], ['2.7', 'Short hover tips under the pointer'], ['2.6', 'Right-click a file to change its size'],
+const OLDER = [['2.37', 'Proxy renamed VPN'], ['2.36', 'Presets on PDF, Images and Video'], ['2.35', 'Nord list shows only places that answer'], ['2.34', 'Proxy page; Downloading through VPN in …'], ['2.33', 'Nord proxy places in a list'], ['2.32', 'Proxy address filled in for you'], ['2.31', 'Right-click Process again'], ['2.30', 'Half size: YouTube and Social video line up'], ['2.29', 'Download through a VPN proxy'], ['2.28', 'Right-click Delete on a finished file'], ['2.27', 'Processed Files can always be saved'], ['2.26', 'Settings fit without scrolling; cleaner Processed Files'], ['2.25', 'Never hands back a bigger file'], ['2.24', 'Processed Files stay savable after reopening'], ['2.23', 'Half size shows the whole tab on one screen'], ['2.22', 'Stop button on a file part way through'], ['2.21', 'Go button: change options before files start'], ['2.20', 'Choose folder in Settings › Saving works again'], ['2.19', 'Never makes a video bigger'], ['2.18', 'Fast video on a Mac'], ['2.17', 'iPhone and iPad through a Mac'], ['2.16', 'Social video from any website'], ['2.15', 'Social video tab'], ['2.14', 'Show in Finder waits until a file is saved'], ['2.13', 'Help topics listed on the left in Settings'], ['2.12', 'Settings rebuilt in five sections'], ['2.11', 'Renamed Shrink Studio'], ['2.10', 'Half size works again'], ['2.9', 'Colour: each tab has its own'], ['2.8', 'Half size only touches Shrink’s own window'], ['2.7', 'Short hover tips under the pointer'], ['2.6', 'Right-click a file to change its size'],
   ['2.5', 'Half size window'], ['2.4', 'Much faster reading of scanned PDFs on a Mac'], ['2.3', 'Show in Finder'], ['2.2', 'New look, in light and dark'], ['2.1', 'YouTube video and playlists'], ['2.0', 'Combine and edit PDF pages; photo formats']];
 const P = {
   small:    {label:'Smallest', dpi:96,  q:.55, edge:1600, pdfEdge:1200, mp3:128, hint:{pdf:'Smallest PDF. Fine for email and screens.', img:'Smallest photo, up to 1600 px.', vid:'Smallest MP3. Fine for speech.'}},
@@ -3424,7 +3425,7 @@ pxDraw();
 const pxRegion = c => { try { return new Intl.DisplayNames(['en'], {type: 'region'}).of(c) || c; } catch (e) { return c; } };
 let pxAt = null, pxAsked = 0;
 function pxPill() {
-  const t = !pxAt || !px.on ? '' : pxAt.city || pxAt.country ? 'Downloading through VPN in ' + [pxAt.city, pxAt.country && pxRegion(pxAt.country)].filter(Boolean).join(', ') : pxAt.bad ? 'VPN isn’t answering' : 'Downloading through VPN';
+  const t = !pxAt || !px.on ? '' : pxAt.city || pxAt.country ? 'Downloading through VPN in ' + [pxAt.city, pxAt.country].filter(Boolean).join(', ') /* v2.39: city and country code, e.g. Atlanta, US */ : pxAt.bad ? 'VPN isn’t answering' : 'Downloading through VPN';
   for (const b of [$('ytVpn'), $('webVpn')]) { b.hidden = !t; b.className = 'ib pill vpnp ' + (pxAt && pxAt.bad ? 'no' : 'ok'); b.querySelector('span').textContent = t; b.title = t + ' · Settings › VPN'; }
 }
 async function pxWhere(fresh) {
