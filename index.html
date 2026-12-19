@@ -84,12 +84,15 @@ header h1 .hver{font-size:12px;font-weight:500;letter-spacing:0;color:var(--mut)
 .tabs button[aria-selected=true]::after{background:var(--ink)}
 .tabs button:focus-visible{outline-offset:-4px;border-radius:10px}
 .tabs svg{flex:none;opacity:.85}
-.tabs .sm{display:none}
-.tabs button{white-space:nowrap}
-@media(min-width:641px) and (max-width:1060px){.tabs{gap:0}.tabs button{padding:0 9px}.tabs .lg{display:none}.tabs .sm{display:inline}}
+/* v2.44: six tabs: short names always (the full name is the hover tip), and the count sits on the icon's corner so it takes no room */
+.tabs .lg{display:none}
+.tabs button{white-space:nowrap;--px:12px;padding:0 var(--px)}
+@media(max-width:1060px){.tabs{gap:0}.tabs button{--px:9px}}
+@media(min-width:641px) and (max-width:860px){.tabs button{--px:7px;gap:5px}}
+@media(min-width:641px) and (max-width:700px){.tabs svg{display:none}.tabs b{left:50%;top:3px;height:14px;min-width:14px;line-height:14px;font-size:9px;padding:0 3px}}
 #winB.on{color:var(--ink)}#winB.on .wi{fill:currentColor}
 @media(pointer:coarse),(max-width:640px){#winB{display:none}}
-.tabs b{min-width:18px;height:18px;padding:0 5px;border-radius:99px;background:var(--acc);color:var(--card);font-size:11px;line-height:18px;font-weight:600}
+.tabs b{position:absolute;top:calc(50% - 23px);left:calc(var(--px) + 8px);transform:translateX(-50%);min-width:16px;height:16px;padding:0 4px;border-radius:99px;background:var(--acc);color:var(--card);font-size:10px;line-height:16px;font-weight:700;text-align:center;box-shadow:0 0 0 2px var(--bg);pointer-events:none}
 @media(max-width:640px){
   header{flex-wrap:wrap;height:auto;gap:0 8px}
   .brand{height:48px;flex:1}
@@ -98,6 +101,8 @@ header h1 .hver{font-size:12px;font-weight:500;letter-spacing:0;color:var(--mut)
   .tabs button::after{left:6px;right:6px}
   .tabs .lg{display:none}.tabs .sm{display:inline}
   .tabs svg{display:none}
+  .tabs{height:46px}
+  .tabs b{top:1px;left:50%;height:14px;min-width:14px;line-height:14px;font-size:9px;padding:0 3px}
 }
 main.wrap{display:block;padding-top:20px}
 
