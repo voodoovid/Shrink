@@ -909,7 +909,7 @@ section>[data-v][hidden]{display:none!important}
           </div>
           <div class="seg pxs" id="pxSv" role="group" aria-label="VPN service"></div>
           <div class="pxg">
-            <label>Address<input class="in" id="pxHost" spellcheck="false" autocomplete="off" autocapitalize="off" maxlength="253"></label>
+            <label>Address<select class="in" id="pxLoc" aria-label="Nord location" hidden></select><input class="in" id="pxHost" spellcheck="false" autocomplete="off" autocapitalize="off" maxlength="253"></label>
             <label>Port<input class="in" id="pxPort" inputmode="numeric" maxlength="5" autocomplete="off"></label>
             <label>Type<span class="seg" id="pxK" role="group" aria-label="Proxy type"></span></label>
             <label>User name<input class="in" id="pxUser" spellcheck="false" autocomplete="off" autocapitalize="off" maxlength="200"></label>
@@ -1052,14 +1052,14 @@ section>[data-v][hidden]{display:none!important}
 <script src="https://cdnjs.cloudflare.com/ajax/libs/pdf-lib/1.17.1/pdf-lib.min.js"></script>
 <script>
 {
-const VERSION = '2.32';
+const VERSION = '2.33';
 // v2.21: false = dropped files wait for Go (Settings › General › Start right away)
 let goNow = false;
 try { goNow = localStorage.getItem('shrink.gonow') === '1'; } catch (e) {}
 // what changed in this version, in plain words: shown after an update and in Settings (version.json carries the same list for the "ready" notice)
-const NOTES = ['Proxy: choosing Nord or TorGuard fills in the address, and Save turns the proxy on'];
+const NOTES = ['Proxy: pick a Nord place from a list (US cities, Amsterdam, Stockholm)', 'Choosing a service fills in its address; Save turns the proxy on'];
 // earlier versions, one line each: shown in Settings › Updates
-const OLDER = [['2.31', 'Right-click Process again'], ['2.30', 'Half size: YouTube and Social video line up'], ['2.29', 'Download through a VPN proxy'], ['2.28', 'Right-click Delete on a finished file'], ['2.27', 'Processed Files can always be saved'], ['2.26', 'Settings fit without scrolling; cleaner Processed Files'], ['2.25', 'Never hands back a bigger file'], ['2.24', 'Processed Files stay savable after reopening'], ['2.23', 'Half size shows the whole tab on one screen'], ['2.22', 'Stop button on a file part way through'], ['2.21', 'Go button: change options before files start'], ['2.20', 'Choose folder in Settings › Saving works again'], ['2.19', 'Never makes a video bigger'], ['2.18', 'Fast video on a Mac'], ['2.17', 'iPhone and iPad through a Mac'], ['2.16', 'Social video from any website'], ['2.15', 'Social video tab'], ['2.14', 'Show in Finder waits until a file is saved'], ['2.13', 'Help topics listed on the left in Settings'], ['2.12', 'Settings rebuilt in five sections'], ['2.11', 'Renamed Shrink Studio'], ['2.10', 'Half size works again'], ['2.9', 'Colour: each tab has its own'], ['2.8', 'Half size only touches Shrink’s own window'], ['2.7', 'Short hover tips under the pointer'], ['2.6', 'Right-click a file to change its size'],
+const OLDER = [['2.32', 'Proxy address filled in for you'], ['2.31', 'Right-click Process again'], ['2.30', 'Half size: YouTube and Social video line up'], ['2.29', 'Download through a VPN proxy'], ['2.28', 'Right-click Delete on a finished file'], ['2.27', 'Processed Files can always be saved'], ['2.26', 'Settings fit without scrolling; cleaner Processed Files'], ['2.25', 'Never hands back a bigger file'], ['2.24', 'Processed Files stay savable after reopening'], ['2.23', 'Half size shows the whole tab on one screen'], ['2.22', 'Stop button on a file part way through'], ['2.21', 'Go button: change options before files start'], ['2.20', 'Choose folder in Settings › Saving works again'], ['2.19', 'Never makes a video bigger'], ['2.18', 'Fast video on a Mac'], ['2.17', 'iPhone and iPad through a Mac'], ['2.16', 'Social video from any website'], ['2.15', 'Social video tab'], ['2.14', 'Show in Finder waits until a file is saved'], ['2.13', 'Help topics listed on the left in Settings'], ['2.12', 'Settings rebuilt in five sections'], ['2.11', 'Renamed Shrink Studio'], ['2.10', 'Half size works again'], ['2.9', 'Colour: each tab has its own'], ['2.8', 'Half size only touches Shrink’s own window'], ['2.7', 'Short hover tips under the pointer'], ['2.6', 'Right-click a file to change its size'],
   ['2.5', 'Half size window'], ['2.4', 'Much faster reading of scanned PDFs on a Mac'], ['2.3', 'Show in Finder'], ['2.2', 'New look, in light and dark'], ['2.1', 'YouTube video and playlists'], ['2.0', 'Combine and edit PDF pages; photo formats']];
 const P = {
   small:    {label:'Smallest', dpi:96,  q:.55, edge:1600, pdfEdge:1200, mp3:128, hint:{pdf:'Smallest PDF. Fine for email and screens.', img:'Smallest photo, up to 1600 px.', vid:'Smallest MP3. Fine for speech.'}},
@@ -1071,6 +1071,7 @@ const P = {
 // v2.7: short hover tips in a larger font under the pointer; every setting's description is about its own tab
 // v2.31: right-click Process again on downloads, made PDFs and Processed Files: the finished file goes back in as a new file (waits for Go)
 // v2.30: Half size: the YouTube and Social video link boxes keep their own height, so the tabs line up
+// v2.33: Proxy: Nord's address is a list of its SOCKS5 places (#pxLoc), or Another address…
 // v2.32: Proxy: a service's address is filled in (not just a greyed hint); Save turns the proxy on
 // v2.29: Settings › Mac helper › Proxy: YouTube and Social video can go through a VPN's SOCKS5/HTTP proxy (helper 1.13 /api/proxy; yt-dlp --proxy); Test shows the exit address
 // v2.28: right-click Delete on a finished file takes it off the list and Processed Files
@@ -3134,13 +3135,20 @@ $('lanNew').onclick = () => lanSet(true, true);
 // v2.29: Download through a proxy (a VPN's SOCKS5 or HTTP proxy). Only the helper's fetching uses it; the password stays on the Mac
 const PXS = {
   nord: {label: 'Nord', kind: 'socks5', host: 'us.socks.nordhold.net', port: 1080, user: true,
-    where: 'Nord Account › NordVPN › Set up NordVPN manually › Service credentials. Other places: nl., se., new-york.us., amsterdam.nl.socks.nordhold.net'},
+    where: 'Pick a place above. User name and password: Nord Account › NordVPN › Set up NordVPN manually › Service credentials.'},
   torguard: {label: 'TorGuard', kind: 'socks5', host: 'proxy.torguard.org', port: 1080, user: true,
     where: 'Your TorGuard VPN user name and password. Ports 1080, 1085 or 1090.'},
   windscribe: {label: 'Windscribe', kind: 'socks5', host: '', port: '', user: false,
     where: 'Windscribe has no proxy of its own. On a Mac running Windscribe (connected): Preferences › Connection › Proxy Gateway, type SOCKS5. Type the address and port it shows.'},
   other: {label: 'Other', kind: 'socks5', host: '', port: '', user: true, where: 'Any SOCKS5 or HTTP proxy.'}
 };
+// v2.33: Nord's own SOCKS5 list (support.nordvpn.com, qBittorrent SOCKS5 guide). The country ones pick a city for you
+const NORDS = [['us', 'United States (any city)'], ['atlanta.us', 'Atlanta'], ['chicago.us', 'Chicago'], ['dallas.us', 'Dallas'], ['los-angeles.us', 'Los Angeles'],
+  ['new-york.us', 'New York'], ['phoenix.us', 'Phoenix'], ['san-francisco.us', 'San Francisco'], ['nl', 'Netherlands (any city)'], ['amsterdam.nl', 'Amsterdam'],
+  ['se', 'Sweden (any city)'], ['stockholm.se', 'Stockholm']].map(([k, t]) => [k + '.socks.nordhold.net', t]);
+$('pxLoc').innerHTML = NORDS.map(([h, t]) => `<option value="${h}">${t}</option>`).join('') + '<option value="">Another address…</option>';
+let pxOwn = false; // Nord: typing an address of your own instead of picking a place
+$('pxLoc').onchange = () => { const v = $('pxLoc').value; pxOwn = !v; if (v) $('pxHost').value = v; else $('pxHost').value = ''; pxDraw(); if (pxOwn) $('pxHost').focus(); };
 const PXK = {socks5: {label: 'SOCKS5'}, http: {label: 'HTTP'}};
 let px = {service: 'nord', kind: 'socks5', pass: false}, pxBusy = false;
 const pxSay = (t, bad) => { $('pxH').textContent = t; $('pxH').className = bad ? 'hint err' : 'hint'; };
@@ -3152,6 +3160,9 @@ function pxDraw() {
   $('pxHost').placeholder = sv.host || (px.service === 'windscribe' ? '192.168.1.20' : 'proxy.example.com');
   $('pxPort').placeholder = sv.port || (px.kind === 'http' ? '8080' : '1080');
   $('pxPass').placeholder = px.pass ? 'Saved' : '';
+  const h = $('pxHost').value.trim().toLowerCase(), pick = px.service === 'nord' && !pxOwn && (!h || NORDS.some(n => n[0] === h));
+  $('pxLoc').hidden = !pick; $('pxHost').hidden = pick;
+  if (pick) $('pxLoc').value = h || NORDS[0][0];
 }
 async function pxState(r) {
   try { r = r || await ask('proxy'); } catch (e) { return; }
@@ -3182,7 +3193,7 @@ $('pxSv').addEventListener('click', e => { const b = e.target.closest('button');
   // fill in the service's own address, unless the user typed their own
   if (!$('pxHost').value || $('pxHost').value === was.host) $('pxHost').value = sv.host;
   if (!$('pxPort').value || +$('pxPort').value === was.port) $('pxPort').value = sv.port;
-  px.kind = sv.kind; pxDraw(); pxSay(''); });
+  px.kind = sv.kind; pxOwn = false; pxDraw(); pxSay(''); });
 $('pxK').addEventListener('click', e => { const b = e.target.closest('button'); if (b) { px.kind = b.dataset.k; pxDraw(); } });
 $('pxSave').onclick = async () => { pxSay('Saving…'); if (await pxSave(true)) pxSay('Saved and on. YouTube and Social video now go through the proxy. Press Test to check.'); }; // Save means use it
 $('pxSw').onchange = async () => { const on = $('pxSw').checked; pxSay(on ? 'Turning on…' : 'Turning off…');
