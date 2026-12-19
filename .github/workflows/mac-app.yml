@@ -69,6 +69,8 @@ jobs:
             for (const t of ["engine", "mp3", "ocr"]) if (!s["test_" + t] || !s["test_" + t].ok) bad.push(t + " test failed");
             if (!s.videotoolbox) bad.push("ffmpeg has no VideoToolbox");
             if (!s.openWith || s.openWith.tab !== "pdf" || !s.openWith.listed || s.openFiles !== 1) bad.push("Open With did not land in the PDF tab");
+            if (s.jsErrors && s.jsErrors.length) bad.push("page errors: " + s.jsErrors.join(" | "));
+            if (s.error) bad.push(s.error);
             if (!s.openWith || s.openWith.other !== 404) bad.push("shrinkfile served a file nobody opened");
             if (bad.length) { console.log("FAILED:", bad.join("; ")); process.exit(1); }
             console.log("All checks passed");' "$OUT/smoke.json"

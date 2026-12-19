@@ -282,8 +282,13 @@ rm -rf "$3"; mv "$1" "$3" && mv "$2" "$1" && rm -rf "$3" || { [ -d "$1" ] || mv 
 // ---------- the CI check: does it open, does the helper answer, do Half size and the engine work ----------
 async function smoke() {
   const out = {}, get = p => new Promise(res => { http.get({ host: '127.0.0.1', port: PORT, path: p, headers: { 'X-Shrink': '1' }, timeout: 180000 }, a => { let b = ''; a.on('data', d => b += d); a.on('end', () => { try { res(JSON.parse(b)); } catch (e) { res(b.slice(0, 300)); } }); }).on('error', e => res(String(e))); });
+  out.jsErrors = []; // uncaught errors in the page fail the check
+  const onConsole = (e, ...a) => { const lvl = e.level !== undefined ? e.level : a[0], msg = e.message !== undefined ? e.message : a[1];
+    if ((lvl === 'error' || lvl === 3) && /Uncaught|Error/.test(String(msg))) out.jsErrors.push(String(msg).slice(0, 300)); };
   try {
     out.helperReady = await openShrink();
+    win.webContents.on('console-message', onConsole);
+    const loaded = new Promise(r => win.webContents.once('did-finish-load', r)); win.webContents.reload(); await loaded; // again, now listening for page errors
     out.hello = await get('/api/hello');
     await new Promise(r => setTimeout(r, 4000));
     out.title = win.getTitle();
@@ -314,11 +319,20 @@ async function smoke() {
   app.quit();
 }
 
+// About: the Shrink version people know (the page's, e.g. 2.34) first, the app's own version under it
+async function about() {
+  let v = '';
+  try { const r = await net.fetch(ORIGIN + '/version.json', { cache: 'no-store' }); v = (await r.json()).version || ''; } catch (e) {}
+  if (!v) try { v = JSON.parse(read(path.join(HELPER_HOME, 'web', 'version.json'))).version || ''; } catch (e) {}
+  app.setAboutPanelOptions({ applicationName: 'Shrink Studio', applicationVersion: v ? 'Shrink ' + v : 'Shrink', version: 'Mac app ' + app.getVersion() });
+  app.showAboutPanel();
+}
+
 // ---------- start ----------
 function menu() {
   const t = [
     { label: app.name, submenu: [
-      { role: 'about' }, { type: 'separator' },
+      { label: 'About Shrink Studio', click: about }, { type: 'separator' },
       { label: 'Add “Shrink with Shrink Studio” to Finder', click: () => addQuickAction(true) },
       { type: 'separator' }, { role: 'services' }, { type: 'separator' },
       { role: 'hide' }, { role: 'hideOthers' }, { role: 'unhide' }, { type: 'separator' }, { role: 'quit' },
