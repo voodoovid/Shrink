@@ -14,7 +14,7 @@ from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from pathlib import Path
 from urllib.parse import parse_qs, urlsplit
 
-HELPER_VERSION = '1.18'
+HELPER_VERSION = '1.19'
 PORT = 8130
 SITE = os.environ.get('SHRINK_SITE', 'https://voodoovid.github.io/Shrink/')
 APP = Path(os.environ.get('SHRINK_HOME', Path.home() / 'ShrinkHelper'))
@@ -86,6 +86,7 @@ def plain(err):
         (('not available in your country', 'in your country'), 'This video isn’t available in your country'),
         (('drm',), 'This video is copy-protected'),
         (('video unavailable', 'has been removed', 'not available', 'incomplete youtube id'), 'This video isn’t available'),
+        *([(('authentication failed', 'auth failed', 'rejected', '407 proxy authentication'), 'The VPN didn’t accept the user name and password. Check Settings › VPN')] if px else []),
         *([(('407', 'socks', 'proxy', 'tunnel failed', 'tunnel connection failed'), 'The VPN didn’t work. Check Settings › VPN, or turn it off')] if px else []),
         (('resolve host', 'failed to resolve', 'timed out', 'urlopen error', 'network is', 'unable to connect', 'proxy', 'tunnel failed', 'could not resolve', 'connection refused'),
          'Couldn’t reach YouTube. Check the internet connection' + (', or Settings › VPN' if px else '')),
@@ -178,8 +179,9 @@ def place_name(host):
 
 
 def vpn_trouble(msg):
-    """Did this fail because of the VPN place (blocked, refused, timed out), rather than the video itself?"""
-    return 'VPN' in (msg or '')
+    """Did this fail because of the VPN place (blocked, refused, timed out), rather than the video itself?
+    A refused login isn't the place's fault: switching would only fail again (and log in to more places)."""
+    return 'VPN' in (msg or '') and 'user name and password' not in msg
 
 
 def vpn_switch(used):
@@ -865,7 +867,7 @@ def set_proxy(j):
     elif old.get('pass') and old.get('user') == p['user']: p['pass'] = old['pass']
     if p['on'] and not p['host']: return {'error': 'Type the VPN’s address first'}
     s['proxy'] = p
-    checked.clear()  # a new login: check the places again
+    if p.get('user') != old.get('user') or j.get('pass'): checked.clear()  # a new login: check the places again
     SETTINGS.write_text(json.dumps(s))
     try: os.chmod(SETTINGS, 0o600)
     except OSError: pass
@@ -887,7 +889,10 @@ def _ipinfo(px):
     r = subprocess.run(['/usr/bin/curl', '-K', '-'], input='\n'.join(conf) + '\n', capture_output=True, text=True, timeout=30)
     if r.returncode:
         e = (r.stderr or '').lower()
-        if '407' in e or 'auth' in e or 'rejected' in e or (px and r.returncode == 97): raise RuntimeError('The VPN didn’t let Shrink in. Check the user name and password')
+        # 1.19: only a real login refusal is called a login problem; curl's 97 covers every kind of proxy trouble
+        if '407' in e or 'rejected' in e or 'authentication failed' in e or 'auth failed' in e: raise RuntimeError('The VPN didn’t accept the user name and password')
+        if px and 'connection to proxy closed' in e: raise RuntimeError('This VPN place closed the connection. It may be busy: try another place, or wait a few minutes')
+        if px and r.returncode == 97: raise RuntimeError('This VPN place didn’t connect (' + (r.stderr.strip().splitlines() or [''])[-1].replace('curl: ', '')[:120] + ')')
         if px and ('resolve proxy' in e or r.returncode in (5, 6)): raise RuntimeError('Couldn’t find the VPN at that address')
         if r.returncode in (7, 28) or 'connect' in e: raise RuntimeError('The VPN isn’t answering at that address and port')
         raise RuntimeError('It didn’t work: ' + (r.stderr.strip().splitlines() or ['curl error ' + str(r.returncode)])[-1][:140])
@@ -900,6 +905,7 @@ def _ipinfo(px):
 
 # Settings › Proxy lists Nord's and TorGuard's places: check them here, on the Mac, so the list shows only ones that answer
 CHECKABLE = re.compile(r'(?:[a-z-]{2,30}\.)?[a-z]{2}\.socks\.nordhold\.net|proxy\.torguard\.org', re.A)
+check_lock = threading.Lock()
 checked = {}  # host:port -> (time, 'ok' | 'nohost' | 'noanswer')
 
 
@@ -938,13 +944,16 @@ def proxy_check(names):
         try: socket.create_connection((host, int(port)), 4).close()
         except OSError: return 'noanswer'
         return 'ok'
-    todo = [n for n in names if time.time() - checked.get(n, (0, ''))[0] > 600]
-    ts = []
-    for n in todo:
-        t = threading.Thread(target=lambda n=n: checked.__setitem__(n, (time.time(), one(n))), daemon=True)
-        t.start(); ts.append(t)
-    for t in ts: t.join(14)
-    return {n: checked.get(n, (0, 'noanswer'))[1] for n in names}
+    # 1.19: one place at a time and at most every 6 hours, so Nord never sees a burst of logins
+    todo = [n for n in names if time.time() - checked.get(n, (0, ''))[0] > 6 * 3600]
+    def all_of():
+        for n in todo:
+            checked[n] = (time.time(), one(n))
+            time.sleep(1)
+    if todo:
+        with check_lock:
+            t = threading.Thread(target=all_of, daemon=True); t.start(); t.join(25)
+    return {n: checked.get(n, (0, 'ok'))[1] for n in names}  # not checked yet: shown
 
 
 proxy_at = {}  # where the proxy comes out: {'url', 'at', 't'}, so the YouTube tab can say "Downloading through VPN in …"
