@@ -7,8 +7,12 @@ A Mac app anyone can use, without Claude and without installing the helper separ
   into `~/Library/Application Support/ShrinkStudio/helper` (the helper's `SHRINK_HOME`), runs the helper on
   127.0.0.1:8130 while the app is open (or uses the separate helper if it is already running), restarts it when it
   updates itself, and opens the page. Half size resizes the app's own window (no AppleScript, no macOS prompts).
-- Updates: the page and helper update themselves from the website as always. The app checks GitHub Releases
-  (tags `app-v<version>`) and swaps the new `Shrink-Studio-<v>-<arch>.zip` in when it quits.
+- Updates: the page and helper update themselves from the website as always. The app never replaces itself in
+  Applications (an unsigned app isn't allowed to: macOS blocks it or asks for App Management). Instead `boot.js`
+  runs the newest copy of the app's own code: the bundled one, or `~/Library/Application Support/ShrinkStudio/app/<v>`,
+  which `main.js` fetches from the release's `Shrink-Studio-code-<v>.zip` (main.js, preload.js, starting.html,
+  package.json) and uses next launch. Downloaded code is only used with the same Electron major, and is skipped
+  after 3 starts that never got the page working. A release with a new Electron asks once for a fresh download.
 - Finder: the app registers as an *alternate* opener (never the default) for PDFs, photos (JPEG, PNG, WebP, HEIC),
   videos and audio, so they get **Open With › Shrink Studio** and can be dropped on the Dock icon. On first launch it
   also puts `quick-action/Shrink with Shrink Studio.workflow` in `~/Library/Services` (right-click › Quick Actions);

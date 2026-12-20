@@ -1,9 +1,9 @@
 {
   "name": "shrink-studio",
   "productName": "Shrink Studio",
-  "version": "1.1.0",
+  "version": "1.2.0",
   "description": "Shrink Studio for Mac: the Shrink page and its helper in one app",
-  "main": "main.js",
+  "main": "boot.js",
   "private": true,
   "author": "voodoovid",
   "license": "UNLICENSED",
@@ -24,6 +24,7 @@
       "buildResources": "build"
     },
     "files": [
+      "boot.js",
       "main.js",
       "preload.js",
       "starting.html",
