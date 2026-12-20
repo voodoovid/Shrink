@@ -9,7 +9,7 @@
 // - The app never sends Apple events to other apps.
 // - Finder: Open With › Shrink Studio (and dropping files on the Dock icon), plus a "Shrink with Shrink Studio"
 //   Quick Action in ~/Library/Services. Opened files land in the matching tab, waiting for Go.
-const { app, BrowserWindow, Menu, ipcMain, shell, session, net, screen, protocol } = require('electron');
+const { app, BrowserWindow, Menu, ipcMain, shell, session, net, screen, protocol, dialog } = require('electron');
 const crypto = require('crypto');
 const { pathToFileURL } = require('url');
 const { spawn, execFile, execFileSync } = require('child_process');
@@ -29,8 +29,11 @@ const HELPER_HOME = path.join(HOME, 'helper'); // the helper's SHRINK_HOME: sett
 const ENGINE = path.join(HELPER_HOME, 'engine');
 const RES = app.isPackaged ? process.resourcesPath : __dirname;
 const LOG = path.join(HELPER_HOME, 'log.txt');
+// this code's own version: the app's, or a newer one boot.js loaded from CODE (see updating, below)
+const APP_VERSION = JSON.parse(fs.readFileSync(path.join(__dirname, 'package.json'), 'utf8')).version;
+const CODE = path.join(HOME, 'app');
 
-let win = null, helper = null, quitting = false, ownHelper = false, staged = null;
+let win = null, helper = null, quitting = false, ownHelper = false, staged = '';
 
 const exists = p => { try { fs.accessSync(p); return true; } catch (e) { return false; } };
 const read = p => { try { return fs.readFileSync(p, 'utf8'); } catch (e) { return ''; } };
@@ -108,7 +111,7 @@ function addQuickAction(force) {
     fs.mkdirSync(SERVICES, { recursive: true });
     fs.rmSync(dst, { recursive: true, force: true });
     fs.cpSync(src, dst, { recursive: true });
-    fs.mkdirSync(HOME, { recursive: true }); fs.writeFileSync(flag, app.getVersion());
+    fs.mkdirSync(HOME, { recursive: true }); fs.writeFileSync(flag, APP_VERSION);
     execFile('/System/Library/CoreServices/pbs', ['-update'], () => {}); // Finder sees it right away
     log('Quick Action added to', SERVICES);
     if (force) shell.showItemInFolder(dst);
@@ -229,6 +232,7 @@ function checkStarted(wc) { // the page's script ran to the end (it marks the Ha
     if (!win || wc.isDestroyed() || !wc.getURL().startsWith(ORIGIN)) return;
     const ok = await Promise.race([wc.executeJavaScript(`!!document.getElementById('winB') && document.getElementById('winB').hasAttribute('aria-pressed')`).catch(() => false), new Promise(r => setTimeout(() => r(false), 5000))]);
     if (!ok) return recover('didn’t start', false);
+    try { fs.rmSync(path.join(CODE, 'starts.json'), { force: true }); } catch (e) {} // this code works (boot.js counts failed starts)
     const v = pageVer(WEB); // this page works: keep a copy to fall back on
     if (v && v !== pageVer(GOOD)) try { copyDir(WEB, GOOD); log('page', v, 'works; kept as the fallback'); } catch (e) {}
   }, 10000);
@@ -275,46 +279,58 @@ ipcMain.handle('shrink-window', (e, q) => {
   w.setBounds(r);
   return { ok: true };
 });
-ipcMain.on('shrink-app-info', e => { e.returnValue = { version: app.getVersion(), arch: process.arch, own: ownHelper }; });
+ipcMain.on('shrink-app-info', e => { e.returnValue = { version: APP_VERSION, arch: process.arch, own: ownHelper }; });
 
 // ---------- updating the app itself (the page and helper update themselves) ----------
-// Unsigned apps can't use macOS's own updater, so: fetch the new zip from GitHub Releases, unpack it next to us,
-// and swap it in after Shrink quits. A file downloaded this way isn't marked as from the internet, so no warning.
-const bundle = () => path.resolve(app.getPath('exe'), '..', '..', '..');
+// An unsigned app may not replace itself in Applications (macOS blocks it, or asks for App Management), so the app
+// in Applications never changes: new versions of its own code (main.js, preload.js, starting.html, package.json,
+// ~100 KB, Shrink-Studio-code-<v>.zip on GitHub Releases) go into CODE/<v>, and boot.js runs the newest next time
+// Shrink opens. A release made for another Electron needs a fresh download: Shrink says so once.
 async function checkAppUpdate() {
   if (!app.isPackaged || SMOKE || staged) return;
   try {
-    const b = bundle();
-    if (b.includes('/AppTranslocation/') || !b.endsWith('.app')) return log('update: app runs from a temporary place; move it to Applications to get updates');
-    fs.accessSync(path.dirname(b), fs.constants.W_OK);
     const r = await net.fetch(`https://api.github.com/repos/${REPO}/releases?per_page=30`, { headers: { 'User-Agent': 'ShrinkStudio', Accept: 'application/vnd.github+json' } });
-    if (!r.ok) return;
+    if (!r.ok) return log('update check: GitHub said', r.status);
     const best = (await r.json()).filter(x => !x.draft && !x.prerelease && /^app-v[\d.]+$/.test(x.tag_name))
       .sort((a, c) => newer(a.tag_name.slice(5), c.tag_name.slice(5)) ? -1 : 1)[0];
-    if (!best || !newer(best.tag_name.slice(5), app.getVersion())) return;
-    const v = best.tag_name.slice(5), asset = best.assets.find(a => a.name === `Shrink-Studio-${v}-${process.arch}.zip`);
-    if (!asset) return;
-    const dir = path.join(HOME, 'update'); fs.rmSync(dir, { recursive: true, force: true }); fs.mkdirSync(dir, { recursive: true });
-    const zip = path.join(dir, 'new.zip');
-    const d = await net.fetch(asset.browser_download_url, { headers: { 'User-Agent': 'ShrinkStudio' } });
-    if (!d.ok) return;
-    await pipeline(Readable.fromWeb(d.body), fs.createWriteStream(zip));
-    if (fs.statSync(zip).size !== asset.size) throw new Error('download incomplete');
-    await new Promise((ok, no) => execFile('/usr/bin/ditto', ['-x', '-k', zip, dir], e => e ? no(e) : ok()));
-    const neu = path.join(dir, 'Shrink Studio.app');
-    await new Promise((ok, no) => execFile('/usr/bin/codesign', ['--verify', '--deep', neu], e => e ? no(e) : ok()));
-    fs.rmSync(zip, { force: true });
-    staged = { neu, v };
-    log('update: Shrink Studio', v, 'is ready and goes in when Shrink quits');
+    if (!best || !newer(best.tag_name.slice(5), APP_VERSION)) return;
+    const v = best.tag_name.slice(5), dest = path.join(CODE, v);
+    const asset = best.assets.find(a => a.name === `Shrink-Studio-code-${v}.zip`);
+    const ready = () => { const p = (() => { try { return JSON.parse(read(path.join(dest, 'package.json'))); } catch (e) { return null; } })();
+      return p && p.version === v ? p : null; };
+    let pkg = ready();
+    if (!pkg && asset) {
+      const tmp = dest + '.part'; fs.rmSync(tmp, { recursive: true, force: true }); fs.mkdirSync(tmp, { recursive: true });
+      const zip = path.join(tmp, 'code.zip');
+      const d = await net.fetch(asset.browser_download_url, { headers: { 'User-Agent': 'ShrinkStudio' } });
+      if (!d.ok) return log('update: download said', d.status);
+      await pipeline(Readable.fromWeb(d.body), fs.createWriteStream(zip));
+      if (fs.statSync(zip).size !== asset.size) throw new Error('download incomplete');
+      await new Promise((ok, no) => execFile('/usr/bin/ditto', ['-x', '-k', zip, tmp], e => e ? no(e) : ok()));
+      fs.rmSync(zip, { force: true });
+      for (const f of ['main.js', 'preload.js', 'starting.html', 'package.json']) if (!exists(path.join(tmp, f))) throw new Error('update is missing ' + f);
+      fs.rmSync(dest, { recursive: true, force: true }); fs.renameSync(tmp, dest);
+      pkg = ready();
+    }
+    const em = s => String(s || '').replace(/^[^\d]*/, '').split('.')[0];
+    if (!pkg || em((pkg.devDependencies || {}).electron) !== em(process.versions.electron)) return needsDownload(v, best.html_url);
+    fs.writeFileSync(path.join(CODE, 'current.json'), JSON.stringify({ version: v }));
+    try { fs.rmSync(path.join(CODE, 'starts.json'), { force: true }); } catch (e) {}
+    for (const old of fs.readdirSync(CODE)) { // keep this version and the one running now
+      if (/^[\d.]+(\.part)?$/.test(old) && old !== v && old !== APP_VERSION) fs.rmSync(path.join(CODE, old), { recursive: true, force: true });
+    }
+    staged = v;
+    log('update: Shrink Studio', v, 'is ready and starts the next time Shrink opens');
   } catch (e) { log('update check:', e.message); }
 }
-function swapOnQuit() {
-  if (!staged) return;
-  const b = bundle(), old = b + '.old';
-  const sh = `while kill -0 ${process.pid} 2>/dev/null; do sleep 0.3; done
-rm -rf "$3"; mv "$1" "$3" && mv "$2" "$1" && rm -rf "$3" || { [ -d "$1" ] || mv "$3" "$1"; }`;
-  spawn('/bin/sh', ['-c', sh, 'swap', b, staged.neu, old], { detached: true, stdio: 'ignore' }).unref();
-  log('update: swapping in', staged.v);
+function needsDownload(v, url) { // rare: a new Electron inside. Asked once per version
+  const flag = path.join(HOME, 'asked-download');
+  if (read(flag).trim() === v) return;
+  try { fs.mkdirSync(HOME, { recursive: true }); fs.writeFileSync(flag, v); } catch (e) {}
+  staged = v;
+  log('update:', v, 'needs a fresh download');
+  dialog.showMessageBox(win, { type: 'info', message: `Shrink Studio ${v} is ready to download`, detail: 'This version can’t update itself in place. Download it, open the .dmg and drag Shrink Studio to Applications, replacing the old one.', buttons: ['Download', 'Later'], defaultId: 0, cancelId: 1 })
+    .then(r => { if (r.response === 0) shell.openExternal(url); }).catch(() => {});
 }
 
 // ---------- the CI check: does it open, does the helper answer, do Half size and the engine work ----------
@@ -324,6 +340,7 @@ async function smoke() {
   const onConsole = (e, ...a) => { const lvl = e.level !== undefined ? e.level : a[0], msg = e.message !== undefined ? e.message : a[1];
     if ((lvl === 'error' || lvl === 3) && /Uncaught|Error/.test(String(msg))) out.jsErrors.push(String(msg).slice(0, 300)); };
   try {
+    out.appVersion = APP_VERSION; out.codeDir = __dirname;
     out.helperReady = await openShrink();
     win.webContents.on('console-message', onConsole);
     const loaded = new Promise(r => win.webContents.once('did-finish-load', r)); win.webContents.reload(); await loaded; // again, now listening for page errors
@@ -363,7 +380,7 @@ async function about() {
   let v = '';
   try { const r = await net.fetch(ORIGIN + '/version.json', { cache: 'no-store' }); v = (await r.json()).version || ''; } catch (e) {}
   if (!v) try { v = JSON.parse(read(path.join(HELPER_HOME, 'web', 'version.json'))).version || ''; } catch (e) {}
-  app.setAboutPanelOptions({ applicationName: 'Shrink Studio', applicationVersion: v ? 'Shrink ' + v : 'Shrink', version: 'Mac app ' + app.getVersion() });
+  app.setAboutPanelOptions({ applicationName: 'Shrink Studio', applicationVersion: v ? 'Shrink ' + v : 'Shrink', version: 'Mac app ' + APP_VERSION });
   app.showAboutPanel();
 }
 
@@ -407,5 +424,4 @@ app.on('window-all-closed', () => app.quit());
 app.on('before-quit', () => { quitting = true; });
 app.on('will-quit', () => {
   if (helper) { try { helper.kill('SIGTERM'); } catch (e) {} }
-  swapOnQuit();
 });
