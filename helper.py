@@ -314,8 +314,12 @@ def mac_friendly(f, key, m):
     try:
         enc = next((e for e in (encs[:1] if keep_v else encs) if go(e, vb)), None)
         if not enc: raise RuntimeError('This video came in a format Photos can’t open, and the Mac couldn’t convert it')
-        if not keep_v and out.stat().st_size > size:  # the encoder overshot: once more, with that much less
-            if not go(enc, int(vb * size / out.stat().st_size * .93)): raise RuntimeError('The Mac couldn’t convert this video')
+        for n in range(4):  # an encoder that overshoots goes again with that much less; the software one keeps to its number best, so it goes last
+            if keep_v or (now := out.stat().st_size) <= size: break
+            vb = max(50_000, int(vb * size / now * .93))
+            if n >= 2: enc = encs[-1]
+            m['pct'] = 0
+            if not go(enc, vb): raise RuntimeError('The Mac couldn’t convert this video')
         out.replace(f)
     finally: out.unlink(missing_ok=True)
 
