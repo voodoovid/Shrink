@@ -14,7 +14,7 @@ from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from pathlib import Path
 from urllib.parse import parse_qs, urlsplit
 
-HELPER_VERSION = '1.19'
+HELPER_VERSION = '1.20'
 PORT = 8130
 SITE = os.environ.get('SHRINK_SITE', 'https://voodoovid.github.io/Shrink/')
 APP = Path(os.environ.get('SHRINK_HOME', Path.home() / 'ShrinkHelper'))
@@ -256,15 +256,77 @@ def job(vid, kbps, fresh):
 
 
 # ---------- whole videos as MP4 ----------
+# Photos and QuickTime take H.264 or HEVC (tagged hvc1) with AAC sound. AV1 and VP9 play on newer iPhones and in browsers,
+# but not in Photos on many Macs. So: H.264 is fetched whenever the site has it at about the chosen size; anything
+# else is fetched as it is and then made into HEVC with the Mac's own hardware (mac_friendly).
+def video_pick(h):
+    near = int(h) * 9 // 10  # H.264 a touch smaller (1078 lines, say) beats AV1 at exactly the size; both sides, for upright videos
+    return ['-f', f"bv*[vcodec~='^(avc|h264)'][height>={near}][width>={near}]+ba/bv*+ba/b",
+            '-S', f'res:{h},hdr:sdr,vcodec:h264,acodec:aac,ext:mp4:m4a', '--merge-output-format', 'mp4']
+
+
+def media_info(f):
+    """What's inside a video, read from ffmpeg's own description (there is no ffprobe here)."""
+    t = subprocess.run([str(BIN / 'ffmpeg'), '-nostdin', '-hide_banner', '-i', str(f)], capture_output=True, text=True, encoding='utf-8', errors='replace', timeout=60, env=env()).stderr
+    v, a = re.search(r'Stream #.*?: Video: (.*)', t), re.search(r'Stream #.*?: Audio: (.*)', t)
+    d = re.search(r'Duration: (\d+):(\d+):([\d.]+)', t)
+    rate = lambda m: int(x[1]) * 1000 if m and (x := re.search(r'(\d+) kb/s', m[1])) else 0
+    return {'v': v[1].split()[0].strip(',') if v else '', 'a': a[1].split()[0].strip(',') if a else '',
+            'hvc1': bool(v and 'hvc1' in v[1]), 'pix': x[1] if v and (x := re.search(r'\b(yuvj?4\d\dp\w*)', v[1])) else '',
+            'len': int(d[1]) * 3600 + int(d[2]) * 60 + float(d[3]) if d else 0, 'vb': rate(v), 'ab': rate(a)}
+
+
+def mac_friendly(f, key, m):
+    """Make a fetched video one that Photos and QuickTime open. Never bigger than what was fetched."""
+    i = media_info(f)
+    if not i['v']: return
+    keep_v = i['v'] == 'h264' and i['pix'] in ('', 'yuv420p', 'yuvj420p') or i['v'] == 'hevc' and i['pix'] in ('', 'yuv420p', 'yuv420p10le')
+    keep_a = i['a'] in ('', 'aac', 'mp3', 'alac', 'ac3', 'eac3')
+    if keep_v and keep_a and (i['v'] != 'hevc' or i['hvc1']): return
+    m.update(stage='fix', pct=0)
+    size, out = f.stat().st_size, f.with_name(f.stem + '.fix.mp4')
+    total = size * 8 / i['len'] if i['len'] else 0
+    ab = max(48_000, min(160_000, i['ab'] or 128_000))
+    vb = int(max(100_000, min(i['vb'] or 1e12, total - (i['ab'] or ab) if total else 1e12, 60_000_000) * .97))
+
+    def go(enc, vb):
+        cmd = [str(BIN / 'ffmpeg'), '-nostdin', '-y', '-v', 'error', '-progress', 'pipe:1', '-i', str(f), '-map', '0:v:0', '-map', '0:a:0?']
+        if keep_v: cmd += ['-c:v', 'copy'] + (['-tag:v', 'hvc1'] if i['v'] == 'hevc' else [])
+        else: cmd += ['-vf', 'scale=trunc(iw/2)*2:trunc(ih/2)*2,format=yuv420p', '-b:v', str(vb), '-maxrate', str(vb * 3 // 2), '-bufsize', str(vb * 2), *enc]
+        cmd += ['-c:a', 'copy'] if keep_a else ['-c:a', 'aac', '-b:a', str(ab)]
+        with open(f.with_name(f.stem + '.fix.txt'), 'w+', encoding='utf-8') as ef:
+            p = subprocess.Popen(cmd + ['-sn', '-dn', '-movflags', '+faststart', str(out)], stdout=subprocess.PIPE, stderr=ef, text=True, env=env())
+            running[key] = p
+            if m.get('cancel'): p.terminate()  # pressed between the download and this
+            for line in p.stdout:
+                if line.startswith('out_time_us=') and i['len']:
+                    try: m['pct'] = max(0, min(.99, int(line[12:]) / 1e6 / i['len']))
+                    except ValueError: pass
+            p.wait()
+            running.pop(key, None)
+            ef.seek(0)
+            if p.returncode and not m.get('cancel'): print('mac_friendly', key, enc[1], ef.read()[-2000:], file=sys.stderr, flush=True)
+        if m.get('cancel'): raise RuntimeError('Cancelled')
+        return p.returncode == 0
+
+    encs = [['-c:v', 'hevc_videotoolbox', '-tag:v', 'hvc1'], ['-c:v', 'h264_videotoolbox', '-allow_sw', '1', '-profile:v', 'high'],
+            ['-c:v', 'libx264', '-preset', 'veryfast', '-profile:v', 'high']]
+    try:
+        enc = next((e for e in (encs[:1] if keep_v else encs) if go(e, vb)), None)
+        if not enc: raise RuntimeError('This video came in a format Photos can’t open, and the Mac couldn’t convert it')
+        if not keep_v and out.stat().st_size > size:  # the encoder overshot: once more, with that much less
+            if not go(enc, int(vb * size / out.stat().st_size * .93)): raise RuntimeError('The Mac couldn’t convert this video')
+        out.replace(f)
+    finally: out.unlink(missing_ok=True)
+
+
 def fetch_mp4(vid, h, m):
     d = WORK / vid
     d.mkdir(parents=True, exist_ok=True)
     key = f'{vid}:{h}'
-    # H.264 + AAC first, so it plays everywhere (QuickTime, tablets); falls back to whatever is best at that height
-    cmd = ytdlp('--progress', '--newline', '--no-simulate', '-f', 'bv*+ba/b', '-S', f'res:{h},vcodec:h264,acodec:aac,ext:mp4:m4a',
-                '--merge-output-format', 'mp4', '--match-filters', '!is_live & live_status!=?is_upcoming', '--no-mtime', '--retries', '5',
+    cmd = ytdlp('--progress', '--newline', '--no-simulate', *video_pick(h), '--match-filters', '!is_live & live_status!=?is_upcoming', '--no-mtime', '--retries', '5',
                 '--progress-template', 'download:PCT %(progress.downloaded_bytes)s %(progress.total_bytes)s %(progress.total_bytes_estimate)s %(info.format_id)s',
-                '--print', 'before_dl:META %(.{title,height})j', '-o', str(d / f'v{h}.%(ext)s'), '--', WATCH + vid)
+                '--print', 'before_dl:META %(.{title,height})j', '-o', str(d / f'm{h}.%(ext)s'), '--', WATCH + vid)
     with open(d / f'err{h}.txt', 'w+', encoding='utf-8') as ef:
         p = subprocess.Popen(cmd, stdout=subprocess.PIPE, stderr=ef, text=True, encoding='utf-8', errors='replace', env=env())
         running[key] = p
@@ -288,10 +350,11 @@ def fetch_mp4(vid, h, m):
         ef.seek(0)
         err = ef.read()
     if m.get('cancel'): raise RuntimeError('Cancelled')
-    f = d / f'v{h}.mp4'
+    f = d / f'm{h}.mp4'
     if p.returncode or not f.exists():
         print(vid, err, out, file=sys.stderr, flush=True)
         raise RuntimeError(plain(err or out))
+    mac_friendly(f, key, m)
     m.update(file=str(f), stage='done', pct=1)
 
 
@@ -390,8 +453,7 @@ def fetch_web(key, m):
     d.mkdir(parents=True)
     if m['kind'] == 'mp3':
         how = ['-f', 'ba/b', '-x', '--audio-format', 'mp3', '--audio-quality', '192K']
-    else:  # H.264 + AAC first, so it plays everywhere; up to 1080p
-        how = ['-f', 'bv*+ba/b', '-S', 'res:1080,vcodec:h264,acodec:aac,ext:mp4:m4a', '--merge-output-format', 'mp4']
+    else: how = video_pick(1080)
     cmd = ytdlp('--progress', '--newline', '--no-simulate', *how, '--playlist-items', '1', '--no-mtime', '--retries', '5',
                 '--match-filters', '!is_live', '--restrict-filenames',
                 '--progress-template', 'download:PCT %(progress.downloaded_bytes)s %(progress.total_bytes)s %(progress.total_bytes_estimate)s %(info.format_id)s',
@@ -428,6 +490,7 @@ def fetch_web(key, m):
     if p.returncode or not f.exists():
         print('web', m['url'], err, out, file=sys.stderr, flush=True)
         raise RuntimeError(web_plain(err or out, m['site']))
+    if m['kind'] == 'mp4': mac_friendly(f, 'w' + key, m)
     m.update(file=str(f), stage='done', pct=1)
 
 

@@ -1,0 +1,19 @@
+name: Downloads open in Photos
+
+# Puts AV1, VP9 and other videos through the helper on a real Mac, then asks macOS whether Photos and QuickTime can open them.
+on:
+  pull_request:
+    paths: ['helper.py', 'tools/video/**', '.github/workflows/video-check.yml']
+
+permissions:
+  contents: read
+
+jobs:
+  check:
+    runs-on: macos-15
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with: { python-version: '3.13' }
+      - run: pip install -q imageio-ffmpeg
+      - run: python tools/video/check.py
