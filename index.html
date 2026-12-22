@@ -322,7 +322,6 @@ footer{display:flex;justify-content:space-between;gap:6px 12px;flex-wrap:wrap;pa
 .pv{display:grid;place-items:center;min-height:120px;border-radius:var(--r1);background:var(--panel);overflow:hidden}
 .pv img,.pv video{display:block;max-width:100%;max-height:62dvh}
 .pv.image{background:repeating-conic-gradient(var(--panel) 0 25%,var(--card) 0 50%) 0 0/16px 16px}
-.pv iframe{display:block;width:100%;height:64dvh;border:0;background:#fff}
 .pv audio{width:calc(100% - 32px);margin:28px 16px}
 /* v2.26: Trim fits any window: the video shrinks to leave room for the times and buttons, nothing scrolls */
 #trS .dlg{width:min(640px,100%)}
@@ -535,7 +534,7 @@ section>[data-v][hidden]{display:none!important}
 .cw .mode{grid-area:1/1;margin:0}
 .cw .mode .seg{display:flex;width:100%}
 .cw .mode .seg button{flex:1 1 auto;padding:0 8px}
-.cw .mode .hint{display:none}
+.cw .mode .hint,.cw .mode .lw{display:none}
 .cw .drop,.cw .has .drop{grid-area:2/1;min-height:0;padding:16px 14px;text-align:center;border-radius:14px}
 .cw:not([data-tab=pdf]) .drop{grid-row:1/3}
 .cw .drop .di,.cw .has .drop .di{display:grid;grid-template-columns:none;justify-items:center;align-items:normal;gap:3px;width:auto;max-width:none}
@@ -617,6 +616,82 @@ section>[data-v][hidden]{display:none!important}
 .cw .tray .hist[open] summary.sec{border-bottom:1px solid var(--line)}
 .cw .tray .hrow{padding:7px 14px}
 .cw .upd{bottom:calc(var(--dock) + 10px)}
+/* ---- the PDF reader (v2.46): fills the window; pages in the middle, thumbnails and contents on the left ---- */
+.rd{position:fixed;inset:0;z-index:8;display:flex;flex-direction:column;background:var(--panel);padding-top:env(safe-area-inset-top)}
+.rdt{flex:none;display:flex;align-items:center;gap:6px;height:52px;padding:0 10px;background:var(--card);border-bottom:1px solid var(--line)}
+.rdt .ib{--h:34px;font-size:13px;padding:0 10px}.rdt .ib.sq{padding:0;flex:none}
+.rdt .ib[aria-pressed=true]{background:var(--tab-bg);color:var(--tab-ink)}
+.rdt .save{--h:34px;font-size:13px;flex:none}
+.rdt h2{flex:1 1 0;font-size:14px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;padding:0 6px}
+.rdg{display:flex;align-items:center;flex:none}
+.rdg .in{--h:30px;width:46px;padding:0 4px;text-align:center;font-size:13px}
+.rdg span{font-size:13px;color:var(--mut);padding:0 6px;white-space:nowrap;font-variant-numeric:tabular-nums}
+#rdZ{min-width:62px;font-variant-numeric:tabular-nums}
+.rdsep{width:1px;height:20px;background:var(--line);margin:0 4px;flex:none}
+.rdm{flex:1;display:flex;min-height:0;position:relative}
+.rds{flex:none;width:196px;display:flex;flex-direction:column;background:var(--card);border-right:1px solid var(--line)}
+.rds .seg{margin:10px 10px 6px;display:flex}.rds .seg button{flex:1;padding:0 6px;height:28px}
+.rdth{flex:1;overflow:auto;overscroll-behavior:contain;padding:6px 10px 14px}
+.rdth .t{display:grid;justify-items:center;gap:4px;width:100%;padding:8px 0 4px;border:0;background:none;border-radius:var(--r1);font-size:12px;color:var(--mut);font-variant-numeric:tabular-nums}
+.rdth .t i{display:block;width:112px;background:#fff;border-radius:3px;box-shadow:0 0 0 1px var(--line2);overflow:hidden}
+.rdth .t canvas{display:block;width:100%;height:100%}
+.rdth .t:hover{background:var(--hover)}
+.rdth .t[aria-current=true]{color:var(--tab-ink);font-weight:600}.rdth .t[aria-current=true] i{box-shadow:0 0 0 2px var(--tab)}
+.rdo{display:flex;align-items:flex-start;border-radius:7px}.rdo:hover{background:var(--hover)}
+.rdo button{border:0;background:none;padding:5px 4px;font-size:13px;line-height:1.35;text-align:left}
+.rdo .c{flex:none;width:20px;color:var(--mut)}.rdo .g{flex:1;overflow-wrap:anywhere}
+.rdoc{padding-left:12px}
+.rdv{flex:1;overflow:auto;overscroll-behavior:contain;outline:0;position:relative}
+.rdp{position:relative;display:grid;justify-content:center;justify-items:center;align-items:center;gap:14px;padding:16px;width:max-content;min-width:100%;--z:1}
+.rdp.two{grid-template-columns:auto auto;column-gap:4px}
+.rdp.two>:nth-child(odd){justify-self:end}.rdp.two>:nth-child(even){justify-self:start}
+.pp{position:relative;width:calc(var(--z)*var(--w)*1px);height:calc(var(--z)*var(--h0)*1px);background:#fff;box-shadow:0 1px 4px rgba(0,0,0,.22);overflow:hidden}
+.pp>canvas{position:absolute;inset:0;width:100%;height:100%;display:block}
+.rd.night .pp{background:#1a1a1a}.rd.night .pp>canvas,.rd.night .rdth canvas{filter:invert(.9) hue-rotate(180deg)}
+.tl{position:absolute;left:0;top:0;overflow:clip;line-height:1;text-size-adjust:none;-webkit-text-size-adjust:none;transform-origin:0 0;--scale-factor:var(--z);z-index:2;forced-color-adjust:none}
+.tl[data-main-rotation="90"]{transform:rotate(90deg) translateY(-100%)}.tl[data-main-rotation="180"]{transform:rotate(180deg) translate(-100%,-100%)}.tl[data-main-rotation="270"]{transform:rotate(270deg) translateX(-100%)}
+.tl :is(span,br){position:absolute;white-space:pre;color:transparent;cursor:text;transform-origin:0 0}
+.tl ::selection{background:color-mix(in srgb,#2f7cf6 35%,transparent)}.tl br::selection{background:transparent}
+.tl .eoc{position:absolute;inset:100% 0 0;z-index:-1;cursor:default;user-select:none;-webkit-user-select:none}.tl .eoc.on{top:0}
+.hl3{position:absolute;inset:0;z-index:1;pointer-events:none;mix-blend-mode:multiply}.rd.night .hl3{mix-blend-mode:screen;opacity:.7}.rd.night .hl3 i.on{outline:2px solid #ff9f43}
+.hl3 i{position:absolute;background:#ffe27a;border-radius:2px}.hl3 i.on{background:#ff9f43}.hl3 i.say{background:#bfe3ff}
+.lk{position:absolute;inset:0;z-index:3;pointer-events:none}
+.lk a{position:absolute;pointer-events:auto;border-radius:2px;cursor:pointer}.lk a:hover{background:color-mix(in srgb,#2f7cf6 16%,transparent)}
+.rdb{position:absolute;z-index:5;top:10px;right:22px;display:flex;align-items:center;gap:4px;padding:6px;border-radius:12px;border:1px solid var(--line);background:var(--card);box-shadow:var(--sh2);max-width:calc(100% - 32px)}
+.rdb .in{--h:32px;width:190px;font-size:13px}.rdb .ib{--h:32px;font-size:13px;padding:0 9px}.rdb .ib.sq{padding:0;flex:none}
+.rdb .ib[aria-pressed=true]{background:var(--tab-bg);color:var(--tab-ink)}
+.rdb span{font-size:12px;color:var(--mut);padding:0 6px;min-width:58px;text-align:center;font-variant-numeric:tabular-nums}
+#rdA{top:auto;bottom:18px;right:50%;transform:translateX(50%)}
+.rdn{position:absolute;inset:0;z-index:4;display:grid;place-items:center;padding:20px;text-align:center;background:var(--panel)}
+.rdn form,.rdn div{display:grid;gap:10px;justify-items:center;max-width:360px}
+.rdn .acts{display:flex;margin:4px 0 0}
+.rdmsg{position:absolute;left:50%;bottom:20px;transform:translateX(-50%);z-index:6;display:flex;align-items:center;gap:10px;max-width:calc(100% - 32px);padding:9px 14px;border-radius:10px;background:var(--ink);color:var(--card);font-size:13px;box-shadow:var(--sh2)}
+.rdmsg button{border:0;background:none;color:inherit;font-weight:600;text-decoration:underline;text-underline-offset:3px;white-space:nowrap}
+#rdPr{display:none}
+/* the shelf: PDFs opened lately, on the PDF tab's Read tool */
+.shelf{margin:12px 0 0;overflow:hidden}
+.shelf .sh{display:flex;align-items:center;justify-content:space-between;padding:10px 16px;min-height:44px}
+.shelf .sh h2{font-size:14px}
+.shelf .se{padding:4px 16px 18px;color:var(--mut);font-size:13px}
+.sr{display:grid;grid-template-columns:36px 1fr auto auto;gap:0 12px;align-items:center;padding:8px 12px 8px 16px;border-top:1px solid var(--line);cursor:pointer}
+.sr:hover,.sr.ctx{background:var(--hover)}
+.sr .cv{width:36px;height:46px;border-radius:3px;background:var(--panel) center/cover no-repeat;box-shadow:0 0 0 1px var(--line2)}
+.sr small{display:block;color:var(--mut);font-size:12px;font-variant-numeric:tabular-nums}
+body.rdt1 :is(#opts,#dest,#tools,#tray){display:none!important}
+.cw body.rdt1 .shelf{grid-area:1/2/4/3;margin:0;overflow:auto;max-height:calc(100dvh - var(--bar) - 24px)}
+.cw body.rdt1 main.wrap{padding-bottom:12px}
+.cw body.rdt1 .drop{grid-row:2/4}
+.cw .rdt{height:44px}
+@media(max-width:900px){.rdt h2{flex-basis:60px}}
+@media(max-width:760px){.rdt .w1{display:none}.rds{position:absolute;z-index:4;top:0;bottom:0;left:0;box-shadow:var(--sh2)}}
+@media(max-width:560px){.rdt{gap:2px;padding:0 6px}.rdt .w2,.rdt h2{display:none}.rdt .rdg:first-of-type{margin-right:auto}.rdb{right:16px;left:16px;flex-wrap:wrap}#rdA{left:16px;right:16px;transform:none;justify-content:center}.rdb .in{flex:1 1 100px}#rdQc,#rdQw{display:none}}
+@media print{
+  body.printing>:not(#rdPr){display:none!important}
+  body.printing{background:none!important}
+  body.printing #rdPr{display:block}
+  #rdPr img{display:block;width:100vw;height:100vh;object-fit:contain;break-after:page;break-inside:avoid}
+  #rdPr img:last-child{break-after:auto}
+}
 </style>
 </head>
 <body>
@@ -710,6 +785,12 @@ section>[data-v][hidden]{display:none!important}
   <div class="pages" id="pages" aria-live="polite"></div>
   <p class="hint" id="bH" style="margin-top:12px">Drag pages to reorder them. ↻ turns a page, ✕ removes it.</p>
 </div>
+
+<section class="shelf card" id="shelf" aria-label="PDFs you opened" hidden>
+  <div class="sh"><h2>Opened lately</h2><button class="lnk" id="shelfX" title="Empties this list. Your files stay.">Clear</button></div>
+  <p class="se" id="shelfE">PDFs you read show here, open at the page you left.</p>
+  <div id="shelfL"></div>
+</section>
 
 <div class="opts card" id="opts" data-tabs="pdf img vid aud">
 <div class="pre" id="preRow">
@@ -829,6 +910,64 @@ section>[data-v][hidden]{display:none!important}
 </div>
 <footer><span>Runs on this computer — files are never uploaded.</span><span id="ver"></span></footer>
 </main>
+
+<section class="rd" id="rd" role="dialog" aria-modal="true" aria-labelledby="rdN" hidden>
+  <div class="rdt">
+    <button class="ib sq bare" id="rdSB" title="Pages and contents" aria-label="Pages and contents"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="4" width="18" height="16" rx="2.5"/><path d="M9.5 4v16"/></svg></button>
+    <h2 id="rdN"></h2>
+    <div class="rdg">
+      <button class="ib sq bare w2" id="rdPv" title="Page before" aria-label="Page before">‹</button>
+      <input class="in" id="rdPg" inputmode="numeric" autocomplete="off" aria-label="Page"><span id="rdPn"></span>
+      <button class="ib sq bare w2" id="rdNx" title="Next page" aria-label="Next page">›</button>
+    </div>
+    <i class="rdsep w1"></i>
+    <div class="rdg">
+      <button class="ib sq bare w2" id="rdZo" title="Smaller (⌘−)" aria-label="Zoom out">−</button>
+      <button class="ib bare" id="rdZ" title="Zoom" aria-haspopup="menu">100%</button>
+      <button class="ib sq bare w2" id="rdZi" title="Bigger (⌘+)" aria-label="Zoom in">+</button>
+    </div>
+    <i class="rdsep w1"></i>
+    <button class="ib sq bare" id="rdF" title="Find (⌘F)" aria-label="Find"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" aria-hidden="true"><circle cx="11" cy="11" r="6.5"/><path d="m16 16 4.5 4.5"/></svg></button>
+    <button class="ib sq bare w1" id="rdSp" title="Read aloud" aria-label="Read aloud"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 9.5v5h3.5L12 18.5v-13L7.5 9.5zM15.5 9a4 4 0 0 1 0 6M18 6.5a8 8 0 0 1 0 11"/></svg></button>
+    <button class="ib sq bare w1" id="rdPt" title="Print (⌘P)" aria-label="Print"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M7 8V4h10v4M7 17H4.5A1.5 1.5 0 0 1 3 15.500V9.500A1.5 1.5 0 0 1 4.5 8h15A1.5 1.5 0 0 1 21 9.500v6a1.5 1.5 0 0 1-1.5 1.500H17M7 14h10v6H7z"/></svg></button>
+    <button class="ib sq bare" id="rdM" title="More" aria-label="More" aria-haspopup="menu"><svg width="18" height="18" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><circle cx="5.5" cy="12" r="1.7"/><circle cx="12" cy="12" r="1.7"/><circle cx="18.5" cy="12" r="1.7"/></svg></button>
+    <button class="save" id="rdSv" title="Save the new copy" hidden>Save</button>
+    <button class="ib sq" id="rdX" title="Close (Esc)" aria-label="Close">✕</button>
+  </div>
+  <div class="rdm">
+    <aside class="rds" id="rdS" hidden>
+      <div class="seg" id="rdSs" role="group" aria-label="What to show here"></div>
+      <div class="rdth" id="rdT"></div>
+      <div class="rdth" id="rdO" hidden></div>
+    </aside>
+    <div class="rdv" id="rdV" tabindex="0" aria-label="Pages"><div class="rdp" id="rdP"></div></div>
+    <form class="rdb" id="rdQ" role="search" hidden>
+      <input class="in" id="rdQi" type="text" autocomplete="off" spellcheck="false" placeholder="Find" aria-label="Find in this PDF">
+      <span id="rdQn" role="status"></span>
+      <button type="button" class="ib bare" id="rdQc" title="Match capitals" aria-pressed="false">Aa</button>
+      <button type="button" class="ib bare" id="rdQw" title="Whole words" aria-pressed="false">Word</button>
+      <button type="button" class="ib sq bare" id="rdQp" title="Previous" aria-label="Previous match">↑</button>
+      <button type="submit" class="ib sq bare" title="Next (Return)" aria-label="Next match">↓</button>
+      <button type="button" class="ib sq bare" id="rdQx" title="Close" aria-label="Close find">✕</button>
+    </form>
+    <div class="rdb" id="rdA" role="group" aria-label="Read aloud" hidden>
+      <button class="ib" id="rdAp" title="Pause or go on">Pause</button>
+      <button class="ib bare" id="rdAs" title="Speed" aria-haspopup="menu">1×</button>
+      <button class="ib bare" id="rdAv" title="Voice" aria-haspopup="menu">Voice</button>
+      <button class="ib sq bare" id="rdAx" title="Stop" aria-label="Stop reading">✕</button>
+    </div>
+    <div class="rdn" id="rdW" hidden></div>
+    <div class="rdmsg" id="rdMs" role="status" hidden></div>
+  </div>
+</section>
+<div id="rdPr" aria-hidden="true"></div>
+
+<div class="scrim" id="rdIS">
+  <div class="dlg" role="dialog" aria-modal="true" aria-labelledby="rdIT">
+    <div class="dh"><h2 id="rdIT">About this PDF</h2><button class="ib sq" id="rdIX" title="Close" aria-label="Close">✕</button></div>
+    <div class="db"><div class="kv" id="rdI" style="overflow-wrap:anywhere"></div></div>
+  </div>
+</div>
 
 <div class="scrim" id="scrim">
   <div class="dlg sdlg" role="dialog" aria-modal="true" aria-labelledby="dlgT">
@@ -1005,6 +1144,7 @@ section>[data-v][hidden]{display:none!important}
             <b>Flatten</b><span>Pages become pictures. Smallest for scans.</span>
             <b>Searchable</b><span>Adds text to scans so you can search them. Faster with the Mac helper.</span>
             <b>Target size</b><span>Fits the PDF to the size you type.</span>
+            <b>Read</b><span>Opens a PDF here: find, contents, print, read aloud. ⋯ has more.</span>
             <b>Edit</b><span>Merge, reorder, turn, remove or split pages.</span>
           </div>
         </details>
@@ -1105,7 +1245,6 @@ section>[data-v][hidden]{display:none!important}
       <div class="acts" style="align-items:center">
         <button class="save" id="pvSave" title="Save the new copy">Save</button>
         <button class="ib" id="pvF" hidden>Show in Finder</button>
-        <a class="ib" id="pvO" target="_blank" rel="noopener" title="Open in a new tab" hidden>Open in a new tab</a>
         <span class="hint" id="pvM" style="margin-left:auto"></span>
       </div>
     </div>
@@ -1122,14 +1261,14 @@ section>[data-v][hidden]{display:none!important}
 <script src="https://cdnjs.cloudflare.com/ajax/libs/pdf-lib/1.17.1/pdf-lib.min.js"></script>
 <script>
 {
-const VERSION = '2.45';
+const VERSION = '2.46';
 // v2.21: false = dropped files wait for Go (Settings › General › Start right away)
 let goNow = false;
 try { goNow = localStorage.getItem('shrink.gonow') === '1'; } catch (e) {}
 // what changed in this version, in plain words: shown after an update and in Settings (version.json carries the same list for the "ready" notice)
-const NOTES = ['Settings: a dot by VPN shows green when it’s on and working, red when it isn’t'];
+const NOTES = ['New: read PDFs in Shrink. PDF tab › Read, or press Read on any PDF', 'Thumbnails, contents, find, zoom, two pages, dark pages, print and read aloud'];
 // earlier versions, one line each: shown in Settings › Updates
-const OLDER = [['2.44', 'Header fits six tabs'], ['2.43', 'Version at the top; open files from Finder'], ['2.42', 'VPN switches city when one fails'], ['2.40', 'VPN label: city and country code'], ['2.38', 'Audio tab'], ['2.37', 'Proxy renamed VPN; places checked with your login'], ['2.36', 'Presets on PDF, Images and Video'], ['2.35', 'Nord list shows only places that answer'], ['2.34', 'Proxy page; Downloading through VPN in …'], ['2.33', 'Nord proxy places in a list'], ['2.32', 'Proxy address filled in for you'], ['2.31', 'Right-click Process again'], ['2.30', 'Half size: YouTube and Social video line up'], ['2.29', 'Download through a VPN proxy'], ['2.28', 'Right-click Delete on a finished file'], ['2.27', 'Processed Files can always be saved'], ['2.26', 'Settings fit without scrolling; cleaner Processed Files'], ['2.25', 'Never hands back a bigger file'], ['2.24', 'Processed Files stay savable after reopening'], ['2.23', 'Half size shows the whole tab on one screen'], ['2.22', 'Stop button on a file part way through'], ['2.21', 'Go button: change options before files start'], ['2.20', 'Choose folder in Settings › Saving works again'], ['2.19', 'Never makes a video bigger'], ['2.18', 'Fast video on a Mac'], ['2.17', 'iPhone and iPad through a Mac'], ['2.16', 'Social video from any website'], ['2.15', 'Social video tab'], ['2.14', 'Show in Finder waits until a file is saved'], ['2.13', 'Help topics listed on the left in Settings'], ['2.12', 'Settings rebuilt in five sections'], ['2.11', 'Renamed Shrink Studio'], ['2.10', 'Half size works again'], ['2.9', 'Colour: each tab has its own'], ['2.8', 'Half size only touches Shrink’s own window'], ['2.7', 'Short hover tips under the pointer'], ['2.6', 'Right-click a file to change its size'],
+const OLDER = [['2.45', 'Status dot by VPN in Settings'], ['2.44', 'Header fits six tabs'], ['2.43', 'Version at the top; open files from Finder'], ['2.42', 'VPN switches city when one fails'], ['2.40', 'VPN label: city and country code'], ['2.38', 'Audio tab'], ['2.37', 'Proxy renamed VPN; places checked with your login'], ['2.36', 'Presets on PDF, Images and Video'], ['2.35', 'Nord list shows only places that answer'], ['2.34', 'Proxy page; Downloading through VPN in …'], ['2.33', 'Nord proxy places in a list'], ['2.32', 'Proxy address filled in for you'], ['2.31', 'Right-click Process again'], ['2.30', 'Half size: YouTube and Social video line up'], ['2.29', 'Download through a VPN proxy'], ['2.28', 'Right-click Delete on a finished file'], ['2.27', 'Processed Files can always be saved'], ['2.26', 'Settings fit without scrolling; cleaner Processed Files'], ['2.25', 'Never hands back a bigger file'], ['2.24', 'Processed Files stay savable after reopening'], ['2.23', 'Half size shows the whole tab on one screen'], ['2.22', 'Stop button on a file part way through'], ['2.21', 'Go button: change options before files start'], ['2.20', 'Choose folder in Settings › Saving works again'], ['2.19', 'Never makes a video bigger'], ['2.18', 'Fast video on a Mac'], ['2.17', 'iPhone and iPad through a Mac'], ['2.16', 'Social video from any website'], ['2.15', 'Social video tab'], ['2.14', 'Show in Finder waits until a file is saved'], ['2.13', 'Help topics listed on the left in Settings'], ['2.12', 'Settings rebuilt in five sections'], ['2.11', 'Renamed Shrink Studio'], ['2.10', 'Half size works again'], ['2.9', 'Colour: each tab has its own'], ['2.8', 'Half size only touches Shrink’s own window'], ['2.7', 'Short hover tips under the pointer'], ['2.6', 'Right-click a file to change its size'],
   ['2.5', 'Half size window'], ['2.4', 'Much faster reading of scanned PDFs on a Mac'], ['2.3', 'Show in Finder'], ['2.2', 'New look, in light and dark'], ['2.1', 'YouTube video and playlists'], ['2.0', 'Combine and edit PDF pages; photo formats']];
 const P = {
   small:    {label:'Smallest', dpi:96,  q:.55, edge:1600, pdfEdge:1200, mp3:128, hint:{pdf:'Smallest PDF. Fine for email and screens.', img:'Smallest photo, up to 1600 px.', vid:'Smallest MP3. Fine for speech.'}},
@@ -1138,6 +1277,7 @@ const P = {
   hd:       {label:'1080p',    dpi:144, q:.80, edge:1920, pdfEdge:1920, mp3:192, hint:{pdf:'Pictures in the PDF sized for a 1080p screen.', img:'Sized for a 1080p screen (1920 px).', vid:'Good for music.'}}
 };
 // v1.5: videos are always made 1080p (1920×1080 or smaller) H.264 MP4 — plays smoothly on tablets like the Fire
+// v2.46: the PDF reader (openReader, R): PDF tab › Read, and Read on every PDF; replaces the browser's own viewer in Show. The shelf keeps the last 12 PDFs (localStorage shrink.read, files in IndexedDB kv 'read|…')
 // v2.7: short hover tips in a larger font under the pointer; every setting's description is about its own tab
 // v2.31: right-click Process again on downloads, made PDFs and Processed Files: the finished file goes back in as a new file (waits for Go)
 // v2.30: Half size: the YouTube and Social video link boxes keep their own height, so the tabs line up
@@ -1212,7 +1352,8 @@ const SOUNDS = {
 };
 const PTOOLS = {
   shrink: {label:'Shrink', hint:'Makes PDFs smaller.'},
-  edit:   {label:'Combine & edit pages', hint:'Merge, reorder, turn, remove or split pages.'}
+  read:   {label:'Read', hint:'Opens a PDF to read, search or print.'},
+  edit:   {label:'Combine & edit<span class="lw"> pages</span>', hint:'Merge, reorder, turn, remove or split pages.'}
 };
 const PTARGET = {
   off: {label:'Off', hint:'Uses Quality.'},
@@ -1238,8 +1379,8 @@ const ITARGET = {
 let ptarget = 'off', pdfMb = 2, ifmt = 'jpg', ires = 'auto', itarget = 'off', imgMb = 1;
 try { const a = localStorage.getItem('shrink.itarget'), b = +localStorage.getItem('shrink.imb'); if (ITARGET[a]) itarget = a; if (b > 0) imgMb = b; } catch (e) {}
 try {
-  const a = localStorage.getItem('shrink.ptool'), b = localStorage.getItem('shrink.ptarget'), c = +localStorage.getItem('shrink.pmb'), d = localStorage.getItem('shrink.ifmt'), e = localStorage.getItem('shrink.ires');
-  if (PTOOLS[a]) ptool = a; if (PTARGET[b]) ptarget = b; if (c > 0) pdfMb = c; if (IFMT[d]) ifmt = d; if (IRES[e]) ires = e;
+  const b = localStorage.getItem('shrink.ptarget'), c = +localStorage.getItem('shrink.pmb'), d = localStorage.getItem('shrink.ifmt'), e = localStorage.getItem('shrink.ires');
+  if (PTARGET[b]) ptarget = b; if (c > 0) pdfMb = c; if (IFMT[d]) ifmt = d; if (IRES[e]) ires = e;
 } catch (e) {}
 let vsize = '1080', gsize = '480', sound = 'keep', targetMb = 25;
 try {
@@ -1289,7 +1430,7 @@ const TABS = {
   web: {label: 'Social video', short: 'Social', icon: '<circle cx="12" cy="12" r="9"/><path d="M3 12h18M12 3a14 14 0 0 1 0 18M12 3a14 14 0 0 0 0 18"/>'}
 };
 let tab = 'pdf', ptool = 'shrink';
-try { const t = localStorage.getItem('shrink.tab'); if (TABS[t]) tab = t; } catch (e) {}
+try { const t = localStorage.getItem('shrink.tab'), a = localStorage.getItem('shrink.ptool'); if (TABS[t]) tab = t; if (PTOOLS[a]) ptool = a; } catch (e) {}
 $('tabs').innerHTML = Object.entries(TABS).map(([k, t]) =>
   `<button role="tab" id="tab-${k}" data-k="${k}" aria-controls="drop" title="${t.label}"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${t.icon}</svg><span class="lg">${t.label}</span><span class="sm">${t.short || t.label}</span><b hidden></b></button>`).join('');
 function setTab(k, focus) {
@@ -1306,9 +1447,12 @@ function setTab(k, focus) {
   }
   for (const r of document.querySelectorAll('[data-tabs]')) r.hidden = !r.dataset.tabs.split(' ').includes(k);
   if (window.shrinkReady) { drawSeg(); drawPre(); if (k === 'vid') drawVid(); if (k === 'aud') drawAud(); if (k === 'yt') drawYt(); if (k === 'web') drawWeb(); showTools(); summary(); hMode = false; hSel.clear(); drawHist(); }
-  const ed = k === 'pdf' && ptool === 'edit';
+  const ed = k === 'pdf' && ptool === 'edit', rd = k === 'pdf' && ptool === 'read';
+  document.body.classList.toggle('rdt1', rd);
   $('board').hidden = !ed || !bpages.length;
   if (ed) { $('dropT').textContent = 'Drop PDFs to combine or edit'; $('dropS').textContent = 'Their pages appear below. Reorder, turn, remove, then make one PDF or split it.'; }
+  if (rd) { $('dropT').textContent = 'Drop a PDF to read'; $('dropS').textContent = 'It opens here. Your file isn’t changed.'; $('drop').title = 'Drop or click to choose'; }
+  if (window.shrinkReady) drawShelf();
 }
 const bpages = [], bsrcs = [];
 $('tabs').addEventListener('click', e => { const b = e.target.closest('button'); if (b) setTab(b.dataset.k); });
@@ -1345,7 +1489,7 @@ async function checkUpdate(force) {
     if (!/^\d+(\.\d+)*$/.test(v) || !newer(v, VERSION)) return 'same';
     latest = v; drawUpd();
     // nothing in the list: update straight away (a note then says what changed); otherwise ask, so no work is lost
-    if (force !== true && !items.length && !busy && !bpages.length) { goLatest(); return 'new'; }
+    if (force !== true && !items.length && !busy && !bpages.length && !R) { goLatest(); return 'new'; }
     if (force === true || snoozed !== v) {
       const notes = Array.isArray(j.notes) ? j.notes.filter(x => typeof x === 'string').slice(0, 8) : [];
       notice('Shrink ' + v + ' is ready', 'You have ' + VERSION + '. Updating reloads the page and clears the list.', notes, 'Update now', goLatest, true);
@@ -1683,7 +1827,7 @@ let busy = false;
 function showTools() {
   for (const it of items) it.row.hidden = kindOf(it) !== tab; // each tab lists only its own files
   const n = mine().length;
-  $('tools').style.display = n ? 'flex' : 'none'; list.hidden = !n; document.body.classList.toggle('has', n > 0);
+  $('tools').style.display = n ? 'flex' : 'none'; list.hidden = !n; document.body.classList.toggle('has', n > 0 || reading() && shelfLoad().length > 0);
   drawGo(); drawDock();
 }
 
@@ -1694,6 +1838,10 @@ function makeRow(f) {
     row.innerHTML = `<div class="nm"></div><div class="meta"></div><div class="act"><button class="save" disabled title="Save the new copy">Save</button></div><div class="bar"><i></i></div>`;
     it.row = row; setName(it, f.name); it.meta = row.querySelector('.meta'); it.bar = row.querySelector('.bar i'); it.btn = row.querySelector('.save');
     it.btn.onclick = () => save(it);
+    if (isPdf(f)) { // v2.46: read the original before shrinking it
+      it.rbtn = document.createElement('button'); it.rbtn.className = 'ib'; it.rbtn.textContent = 'Read'; it.rbtn.title = 'Open it here';
+      it.rbtn.onclick = () => openReader(it.file, it.file.name); row.querySelector('.act').prepend(it.rbtn);
+    }
     if (isVid(f) || isAud(f)) {
       it.tbtn = document.createElement('button'); it.tbtn.className = 'ib'; it.tbtn.textContent = 'Trim';
       it.tbtn.title = 'Keep only a part'; it.tbtn.onclick = () => openTrim(it);
@@ -1706,7 +1854,7 @@ function makeRow(f) {
     return it;
 }
 // v2.22: Stop a file that is waiting or part way through; it goes back to waiting for Go
-function drawStops() { for (const it of items) if (it.sbtn) it.sbtn.hidden = !(it.working || queue.includes(it)) || !!it.halt; }
+function drawStops() { for (const it of items) if (it.rbtn) it.rbtn.hidden = !!it.out; for (const it of items) if (it.sbtn) it.sbtn.hidden = !(it.working || queue.includes(it)) || !!it.halt; }
 function stopIt(it) {
   const q = queue.indexOf(it); if (q >= 0) queue.splice(q, 1);
   reset(it); waitForGo(it);
@@ -1729,6 +1877,8 @@ function go() {
 }
 function addFiles(files, toBoard, now) {
   if (toBoard) { const pdfs = files.filter(isPdf); if (pdfs.length) addToBoard(pdfs); files = files.filter(f => !isPdf(f)); if (!files.length) return; }
+  if ((R || reading()) && files.some(isPdf)) { readFiles(files.filter(isPdf)); files = files.filter(f => !isPdf(f)); if (!files.length) return; } // v2.46: the reader
+  else if (R) closeReader();
   for (const f of files) {
     const it = makeRow(f);
     if (!isPdf(f) && !isImg(f) && !isVid(f) && !isAud(f)) { fail(it, 'Not a PDF, photo, video or audio file — skipped'); continue; }
@@ -2909,28 +3059,484 @@ const viewKind = it => { const t = it.out.type || '', n = it.outName || '';
 function viewBtn(it) {
   if (!it.pbtn) { it.pbtn = document.createElement('button'); it.pbtn.className = 'ib'; it.pbtn.onclick = () => openView(it); it.btn.before(it.pbtn); }
   const k = viewKind(it), av = k === 'video' || k === 'audio';
-  it.pbtn.textContent = av ? 'Play' : 'Show'; it.pbtn.hidden = false;
+  it.pbtn.textContent = av ? 'Play' : k === 'pdf' ? 'Read' : 'Show'; it.pbtn.hidden = false; if (it.rbtn) it.rbtn.hidden = true;
   it.pbtn.title = av ? 'Play it here' : 'Look at it here';
 }
 let viewUrl = null, viewIt = null;
 function openView(it) {
   if (!it.out) return;
+  if (viewKind(it) === 'pdf') return openReader(it.out, it.outName, {it}); // v2.46: PDFs open in the reader
   closeView(); viewIt = it; viewUrl = URL.createObjectURL(it.out);
-  const k = viewKind(it), el = document.createElement(k === 'pdf' ? 'iframe' : k === 'image' ? 'img' : k);
+  const k = viewKind(it), el = document.createElement(k === 'image' ? 'img' : k);
   if (k === 'video' || k === 'audio') { el.controls = true; el.autoplay = true; el.playsInline = true; }
-  if (k === 'image') el.alt = it.outName; if (k === 'pdf') el.title = it.outName;
+  if (k === 'image') el.alt = it.outName;
   el.src = viewUrl;
   $('pvB').className = 'pv ' + k; $('pvB').replaceChildren(el);
   $('pvT').textContent = it.outName; $('pvM').className = 'hint'; $('pvM').textContent = fmt(it.out.size) + (it.kept ? ' · original kept' : '');
-  $('pvO').hidden = k !== 'pdf'; $('pvO').href = viewUrl;
   $('pvSave').textContent = it.saved ? 'Saved ✓' : 'Save'; $('pvSave').hidden = !!it.recent; $('pvF').hidden = !canReveal(); drawPvF(it);
   $('pvS').classList.add('on'); $('pvX').focus();
 }
 function closeView() {
   $('pvS').classList.remove('on'); $('pvB').replaceChildren(); // taking the player away stops the sound
-  if (viewUrl) { const u = viewUrl; setTimeout(() => URL.revokeObjectURL(u), 60000); } // a PDF opened in a new tab still needs it for a moment
+  if (viewUrl) URL.revokeObjectURL(viewUrl);
   viewUrl = viewIt = null;
 }
+// ---------- v2.46: the PDF reader. R is the open PDF (null = closed); pages are drawn only near the part on screen ----------
+const CMAPS = 'https://cdn.jsdelivr.net/npm/pdfjs-dist@3.11.174/cmaps/';
+const ZOOMS = [.25, .33, .5, .67, .75, .9, 1, 1.1, 1.25, 1.5, 1.75, 2, 2.5, 3, 4, 6], PT = 96 / 72; // 100% = the paper's real size
+let R = null, rdNight = false, rdTwo = false, rdSide = '', rdLast = null;
+try { rdNight = localStorage.getItem('shrink.rdnight') === '1'; rdTwo = localStorage.getItem('shrink.rdtwo') === '1'; rdSide = localStorage.getItem('shrink.rdside') || ''; } catch (e) {}
+const reading = () => tab === 'pdf' && ptool === 'read';
+const rdBox = $('rdV'), rdPages = $('rdP');
+let rdMsT = 0;
+function rdSay(text, label, fn, keepOn) { // a short line at the bottom, with an optional button
+  clearTimeout(rdMsT); const m = $('rdMs'); m.hidden = !text; if (!text) return;
+  m.replaceChildren(text); if (label) { const b = document.createElement('button'); b.type = 'button'; b.textContent = label; b.onclick = () => { rdSay(''); fn(); }; m.append(b); }
+  if (!keepOn) rdMsT = setTimeout(() => rdSay(''), label ? 9000 : 4000);
+}
+function rdWall(...els) { $('rdW').hidden = !els.length; $('rdW').replaceChildren(...els); }
+const rdEl = (tag, props, ...kids) => { const e = Object.assign(document.createElement(tag), props); e.append(...kids); return e; };
+
+async function openReader(blob, name, opt = {}) {
+  closeReader(true);
+  const r = R = {blob, name, it: opt.it || null, key: opt.key || '', pages: [], rot: 0, z: 1, fit: 'width', at: 0, hits: [], hit: -1, texts: []};
+  if (!opt.back) rdLast = document.activeElement;
+  $('rd').hidden = false; $('rd').classList.toggle('night', rdNight); $('rdP').classList.toggle('two', rdTwo);
+  document.documentElement.style.overflow = 'hidden'; rdInert(true);
+  $('rdN').textContent = name; $('rdN').title = name; $('rdPn').textContent = ''; $('rdPg').value = '';
+  $('rdSv').hidden = !r.it || !!r.it.recent; if (r.it) $('rdSv').textContent = r.it.saved ? 'Saved ✓' : 'Save';
+  $('rdS').hidden = true; rdPages.replaceChildren(); rdSay('');
+  rdWall(rdEl('p', {className: 'hint', textContent: 'Opening…'})); rdBox.focus({preventScroll: true});
+  try {
+    if (!window.pdfjsLib) throw vErr('The PDF engine didn’t load. Check the internet connection, then open the PDF again.');
+    const data = new Uint8Array(await blob.arrayBuffer()); if (R !== r) return;
+    r.task = pdfjsLib.getDocument({data, worker: pdfWorker || undefined, isEvalSupported: false, useSystemFonts: true, cMapUrl: CMAPS, cMapPacked: true});
+    r.task.onPassword = (give, why) => { if (R === r) rdPassword(give, why === pdfjsLib.PasswordResponses.INCORRECT_PASSWORD); };
+    const doc = r.doc = await r.task.promise; if (R !== r) return;
+    const first = await doc.getPage(1), v = first.getViewport({scale: 1}); if (R !== r) return;
+    for (let i = 0; i < doc.numPages; i++) {
+      const el = rdEl('div', {className: 'pp'}); el.dataset.i = i; el.setAttribute('role', 'group'); el.setAttribute('aria-label', 'Page ' + (i + 1));
+      r.pages.push({i, el, w: v.width, h: v.height});
+    }
+    r.pages.forEach(p => rdSize(p)); rdPages.append(...r.pages.map(p => p.el));
+    $('rdPn').textContent = '/ ' + doc.numPages; $('rdPg').style.width = Math.max(40, 22 + 9 * String(doc.numPages).length) + 'px';
+    rdWall();
+    if (opt.fit) r.fit = opt.fit; if (opt.zoom) r.z = opt.zoom;
+    rdFit(); rdThumbs(); rdSideShow(rdSide && innerWidth > 760 ? rdSide : '');
+    if (opt.page > 1) rdTo(opt.page - 1); else rdBox.scrollTop = 0;
+    rdNow(); rdDraw(); rdBox.focus({preventScroll: true});
+    if (r.key) shelfNote(r, first);
+    rdContents(r); rdMeasure(r);
+  } catch (e) {
+    if (R !== r) return; console.error(e);
+    rdWall(rdEl('div', {}, rdEl('h2', {textContent: 'This PDF couldn’t be opened'}), rdEl('p', {className: 'hint', textContent: e && e.shrinkMsg || 'The file may be damaged, or isn’t really a PDF.'}), rdEl('button', {className: 'ib', textContent: 'Close', onclick: () => closeReader()})));
+  }
+}
+function rdPassword(give, wrong) {
+  const i = rdEl('input', {className: 'in', type: 'password', autocomplete: 'off'}); i.setAttribute('aria-label', 'Password');
+  const f = rdEl('form', {}, rdEl('h2', {textContent: 'This PDF has a password'}), rdEl('p', {className: 'hint' + (wrong ? ' err' : ''), textContent: wrong ? 'That password didn’t work. Try again.' : 'Type it to open the PDF. Shrink doesn’t store it.'}), i,
+    rdEl('div', {className: 'acts'}, rdEl('button', {className: 'ib', type: 'button', textContent: 'Cancel', onclick: () => closeReader()}), rdEl('button', {className: 'save', type: 'submit', textContent: 'Open'})));
+  f.onsubmit = e => { e.preventDefault(); if (i.value) { const v = i.value; if (R) R.locked = true; rdWall(rdEl('p', {className: 'hint', textContent: 'Opening…'})); give(v); } };
+  rdWall(f); i.focus();
+}
+// while the reader is open the page behind it can't be reached with the keyboard (menus and notices still can)
+const rdInert = on => { for (const e of document.querySelectorAll('.top, main.wrap > :not(#menu, #tip, #upd)')) e.inert = on; };
+function closeReader(swap) {
+  if (!R) return; const r = R;
+  shelfSpot(true); rdHush(); R = null; clearTimeout(rdMsT);
+  if (r.job) r.job.cancel(); if (r.eyes) r.eyes.disconnect();
+  if (r.task) r.task.destroy().catch(() => {});
+  $('rdQ').hidden = true; $('rdQn').textContent = ''; rdPages.replaceChildren(); $('rdT').replaceChildren(); $('rdO').replaceChildren(); $('rdPr').replaceChildren(); rdWall(); rdSay('');
+  if (swap) return;
+  $('rd').hidden = true; document.documentElement.style.overflow = ''; rdInert(false);
+  if (document.fullscreenElement && r.full) document.exitFullscreen().catch(() => {});
+  drawShelf(); if (rdLast && rdLast.isConnected) rdLast.focus({preventScroll: true});
+}
+
+// ---- layout: sizes, zoom, where we are ----
+const rdTurned = () => R.rot % 180 !== 0;
+function rdSize(p) { const t = rdTurned(); p.el.style.setProperty('--w', t ? p.h : p.w); p.el.style.setProperty('--h0', t ? p.w : p.h); }
+function rdHold(x, y, change) { // keeps the spot at (x, y) in the window still while `change` moves things
+  const b = rdBox.getBoundingClientRect(); x = x == null ? b.left + rdBox.clientWidth / 2 : x; y = y == null ? b.top + 8 : y;
+  const p = R.pages[rdAt(rdBox.scrollTop + y - b.top)] || R.pages[0], a = p.el.getBoundingClientRect(), fx = (x - a.left) / a.width, fy = (y - a.top) / a.height;
+  change();
+  const c = p.el.getBoundingClientRect(); rdBox.scrollTop += c.top + fy * c.height - y; rdBox.scrollLeft += c.left + fx * c.width - x;
+}
+function rdAt(y) { // the page at this height, by halving
+  const ps = R.pages; let a = 0, b = ps.length - 1;
+  while (a < b) { const m = a + b >> 1; if (ps[m].el.offsetTop + ps[m].el.offsetHeight + 7 < y) a = m + 1; else b = m; }
+  return a;
+}
+function rdFit() { // the zoom that Fit width or Whole page gives, for the page on screen
+  if (!R || !R.pages.length) return;
+  if (R.fit) {
+    const at = rdTwo ? R.at - R.at % 2 : R.at, row = R.pages.slice(at, at + (rdTwo ? 2 : 1)), t = rdTurned();
+    const w = row.reduce((s, p) => s + (t ? p.h : p.w), 0), h = Math.max(...row.map(p => t ? p.w : p.h));
+    const zw = (rdBox.clientWidth - 34 - (rdTwo ? 4 : 0)) / w, zh = (rdBox.clientHeight - 32) / h;
+    R.z = Math.max(.1, (R.fit === 'page' ? Math.min(zw, zh) : Math.min(zw, 2.2 * PT)) / PT);
+  }
+  rdPages.style.setProperty('--z', R.z * PT); $('rdZ').textContent = Math.round(R.z * 100) + '%';
+}
+function rdZoom(z, x, y) { if (!R || !R.pages.length) return; rdHold(x, y, () => { if (typeof z === 'string') R.fit = z; else { R.fit = ''; R.z = Math.min(8, Math.max(.1, z)); } rdFit(); }); rdSoon(120); }
+const rdStep = d => rdZoom(d > 0 ? ZOOMS.find(z => z > R.z * 1.01) || 8 : [...ZOOMS].reverse().find(z => z < R.z * .99) || .1);
+function rdGo(i, frac) { // to a page, or a height within it (0 = top)
+  if (!R || !R.pages.length) return; i = Math.max(0, Math.min(R.pages.length - 1, i));
+  const e = R.pages[i].el; rdBox.scrollTop = e.offsetTop + (frac ? frac * e.offsetHeight - 40 : -10); rdNow();
+}
+function rdNow() { // the page being read: the one across the upper part of the window
+  if (!R || !R.pages.length) return;
+  const end = rdBox.scrollTop > 4 && rdBox.scrollTop + rdBox.clientHeight >= rdBox.scrollHeight - 4;
+  let i = end ? R.pages.length - 1 : rdAt(rdBox.scrollTop + rdBox.clientHeight * .4);
+  if (R.want != null) { const e = R.pages[R.want].el; if (e.offsetTop < rdBox.scrollTop + rdBox.clientHeight && e.offsetTop + e.offsetHeight > rdBox.scrollTop) i = R.want; else R.want = null; } // a page asked for stays the current one while it shows
+  if (document.activeElement !== $('rdPg')) $('rdPg').value = i + 1;
+  if (i === R.at && R.told) return; R.at = i; R.told = true;
+  $('rdPv').disabled = !i; $('rdNx').disabled = i === R.pages.length - 1;
+  const t = $('rdT').children, was = $('rdT').querySelector('[aria-current=true]'); if (was) was.removeAttribute('aria-current');
+  if (t[i]) { t[i].setAttribute('aria-current', 'true'); if (!$('rdS').hidden && !$('rdT').hidden) rdShowIn($('rdT'), t[i]); }
+  shelfSpot();
+}
+const rdShowIn = (box, e) => { const a = box.getBoundingClientRect(), b = e.getBoundingClientRect(); if (b.top < a.top) box.scrollTop += b.top - a.top - 8; else if (b.bottom > a.bottom) box.scrollTop += b.bottom - a.bottom + 8; };
+const rdTo = i => { if (!R || !R.pages.length) return; R.want = Math.max(0, Math.min(R.pages.length - 1, i)); rdGo(R.want); rdDraw(); };
+async function rdMeasure(r) { // pages can differ in size: learn the real sizes without moving the page on screen
+  let odd = [];
+  const put = () => { if (!odd.length) return; const o = odd; odd = []; rdHold(null, null, () => { for (const [p, w, h] of o) { p.w = w; p.h = h; rdSize(p); const t = $('rdT').children[p.i]; if (t) t.firstChild.style.aspectRatio = w + '/' + h; } if (o.some(x => x[0].i === R.at)) rdFit(); }); rdSoon(0); };
+  for (let i = 1; i < r.pages.length; i++) {
+    let v; try { v = (await r.doc.getPage(i + 1)).getViewport({scale: 1}); } catch (e) { continue; }
+    if (R !== r) return;
+    const p = r.pages[i]; if (Math.abs(p.w - v.width) > .5 || Math.abs(p.h - v.height) > .5) odd.push([p, v.width, v.height]);
+    if (i % 50 === 0) { put(); await new Promise(s => setTimeout(s)); if (R !== r) return; }
+  }
+  put();
+}
+
+// ---- drawing: one page at a time, the ones on screen first; far pages give their memory back ----
+let rdT0 = 0;
+const rdSoon = ms => { clearTimeout(rdT0); rdT0 = setTimeout(rdDraw, ms); };
+const rdSharp = p => { const s = R.z * PT, d = Math.max(1, window.devicePixelRatio || 1), most = Math.sqrt(16e6 / (p.w * p.h)); return Math.min(s * d, most, 8000 / Math.max(p.w, p.h)); };
+async function rdDraw() {
+  const r = R; if (!r || !r.pages.length) return;
+  const a = rdAt(rdBox.scrollTop), b = rdAt(rdBox.scrollTop + rdBox.clientHeight), extra = rdTwo ? 2 : 1, want = [];
+  for (let i = a; i <= Math.min(b + (rdTwo ? 1 : 0), r.pages.length - 1); i++) want.push(i);
+  for (let k = 1; k <= extra; k++) { if (b + k < r.pages.length) want.push(b + k); if (a - k >= 0) want.push(a - k); }
+  r.todo = [...new Set(want)];
+  for (const p of r.pages) if ((p.cv || p.tl) && (p.i < a - 4 || p.i > b + 4)) rdFree(p);
+  if (r.job && !r.todo.includes(r.job.i)) r.job.cancel();
+  if (r.drawing) return; r.drawing = true;
+  try {
+    for (;;) {
+      if (R !== r) return;
+      const i = r.todo.find(k => { const p = r.pages[k]; return !p.bad && (p.key !== rdSharp(p) + '|' + r.rot || !p.tl); }); if (i == null) break;
+      await rdPaint(r, r.pages[i]);
+    }
+  } finally { r.drawing = false; }
+}
+function rdFree(p) { if (p.cv) { p.cv.width = p.cv.height = 0; p.cv.remove(); p.cv = null; } p.key = ''; for (const k of ['tl', 'hl', 'lk']) if (p[k]) { p[k].remove(); p[k] = null; } p.divs = null; }
+const rdView = (pg, scale) => pg.getViewport({scale, rotation: (pg.rotate + R.rot) % 360});
+async function rdPaint(r, p) {
+  const s = rdSharp(p), key = s + '|' + r.rot;
+  try {
+    const pg = await r.doc.getPage(p.i + 1); if (R !== r) return;
+    if (p.key !== key) {
+      const v = rdView(pg, s), cv = document.createElement('canvas'); cv.width = Math.max(1, Math.round(v.width)); cv.height = Math.max(1, Math.round(v.height));
+      const job = pg.render({canvasContext: cv.getContext('2d', {alpha: false}), viewport: v}); r.job = {i: p.i, cancel: () => job.cancel()};
+      try { await job.promise; } finally { r.job = null; }
+      if (R !== r) return;
+      if (p.cv) { p.cv.width = p.cv.height = 0; p.cv.remove(); }
+      cv.setAttribute('aria-hidden', 'true'); p.cv = cv; p.key = key; p.el.prepend(cv);
+    }
+    await rdLayer(r, p, pg);
+  } catch (e) { if (R !== r) return; if (e && e.name === 'RenderingCancelledException') return; console.warn(e); p.bad = true; }
+}
+const rdText = (r, i) => r.texts[i] || (r.texts[i] = r.doc.getPage(i + 1).then(pg => pg.getTextContent()).then(tc => {
+  // the page's words as one string, and for each letter which piece of text it came from
+  let s = ''; const m = [], items = tc.items.filter(x => x.str !== undefined);
+  items.forEach((x, k) => { for (let j = 0; j < x.str.length; j++) { s += x.str[j]; m.push([k, j]); } if (x.hasEOL) { s += '\n'; m.push(null); } });
+  return {tc, s, m};
+}).catch(e => { console.warn(e); return {tc: {items: [], styles: {}}, s: '', m: []}; }));
+async function rdLayer(r, p, pg) { // the invisible words over the picture (to select, copy and find), and the links
+  if (p.tl && p.tl.rot === r.rot) return;
+  if (p.making) return p.making;
+  return p.making = (async () => {
+    pg = pg || await r.doc.getPage(p.i + 1); const rot = r.rot, v = rdView(pg, 1), t = await rdText(r, p.i), notes = await pg.getAnnotations().catch(() => []); if (R !== r) return;
+    const tl = rdEl('div', {className: 'tl'}), divs = []; tl.rot = rot;
+    await pdfjsLib.renderTextLayer({textContentSource: t.tc, container: tl, viewport: v, textDivs: divs}).promise; if (R !== r) return;
+    const eoc = rdEl('div', {className: 'eoc'}); tl.append(eoc);
+    tl.onmousedown = () => { eoc.classList.add('on'); addEventListener('mouseup', () => eoc.classList.remove('on'), {once: true}); };
+    const lk = rdEl('div', {className: 'lk'});
+    for (const n of notes) {
+      if (n.subtype !== 'Link' || !(n.url || n.dest)) continue;
+      const [x1, y1, x2, y2] = pdfjsLib.Util.normalizeRect(v.convertToViewportRectangle(n.rect)), a = rdEl('a', {});
+      a.style.cssText = `left:${x1 / v.width * 100}%;top:${y1 / v.height * 100}%;width:${(x2 - x1) / v.width * 100}%;height:${(y2 - y1) / v.height * 100}%`;
+      if (n.url) { a.href = n.url; a.target = '_blank'; a.rel = 'noopener noreferrer'; a.title = n.url; } else { a.href = '#'; a.setAttribute('aria-label', 'Go to its page'); a.onclick = e => { e.preventDefault(); rdDest(n.dest); }; }
+      lk.append(a);
+    }
+    for (const k of ['tl', 'hl', 'lk']) if (p[k]) p[k].remove();
+    p.hl = rdEl('div', {className: 'hl3'}); p.tl = tl; p.lk = lk; p.divs = divs; p.el.append(p.hl, tl, lk);
+    rdMarks(p);
+  })().finally(() => { p.making = null; });
+}
+async function rdDest(d) { // a link or contents entry inside the PDF
+  const r = R; try {
+    if (typeof d === 'string') d = await r.doc.getDestination(d); if (!Array.isArray(d) || R !== r) return;
+    const i = typeof d[0] === 'number' ? d[0] : await r.doc.getPageIndex(d[0]); if (R !== r) return;
+    const y = d[1] && d[1].name === 'XYZ' ? d[3] : d[1] && /^FitB?H$/.test(d[1].name) ? d[2] : null;
+    R.want = i; if (y == null) return rdTo(i);
+    const v = rdView(await r.doc.getPage(i + 1), 1); if (R !== r) return; rdGo(i, r.rot ? 0 : Math.max(0, v.convertToViewportPoint(0, y)[1] / v.height)); rdDraw();
+  } catch (e) { console.warn(e); }
+}
+
+// ---- thumbnails and contents ----
+function rdThumbs() {
+  const r = R;
+  $('rdT').replaceChildren(...r.pages.map(p => { const b = rdEl('button', {type: 'button', className: 't'}, rdEl('i', {}), String(p.i + 1)); b.dataset.i = p.i; b.setAttribute('aria-label', 'Page ' + (p.i + 1)); b.firstChild.style.aspectRatio = p.w + '/' + p.h; return b; }));
+  let line = Promise.resolve();
+  r.eyes = new IntersectionObserver(es => { for (const e of es) { e.target.seen = e.isIntersecting; if (e.isIntersecting && !e.target.done) line = line.then(() => thumb(e.target)); } }, {root: $('rdT'), rootMargin: '200px'});
+  async function thumb(b) {
+    if (R !== r || b.done || !b.seen) return; b.done = true;
+    try { const pg = await r.doc.getPage(+b.dataset.i + 1), v1 = pg.getViewport({scale: 1}), v = pg.getViewport({scale: 224 / v1.width}), cv = rdEl('canvas', {width: 224, height: Math.round(v.height)});
+      await pg.render({canvasContext: cv.getContext('2d', {alpha: false}), viewport: v}).promise; if (R === r) b.firstChild.replaceChildren(cv); } catch (e) {}
+  }
+  for (const b of $('rdT').children) r.eyes.observe(b);
+}
+$('rdT').onclick = e => { const b = e.target.closest('.t'); if (b) { rdTo(+b.dataset.i); if (innerWidth <= 760) rdSideShow(''); } };
+async function rdContents(r) {
+  let o = null, files = null; try { o = await r.doc.getOutline(); files = await r.doc.getAttachments(); } catch (e) {} if (R !== r) return;
+  r.outline = o && o.length ? o : null; r.files = files && Object.keys(files).length ? Object.values(files) : null;
+  const build = (items, deep) => items.map(x => {
+    const has = x.items && x.items.length, box = rdEl('div', {}), c = rdEl('button', {type: 'button', className: 'c', textContent: has ? (deep ? '▸' : '▾') : ''}), g = rdEl('button', {type: 'button', className: 'g', textContent: x.title || '…'});
+    c.tabIndex = has ? 0 : -1; if (has) c.setAttribute('aria-label', 'Show or hide the parts');
+    g.onclick = () => { if (x.dest) rdDest(x.dest); else if (x.url) window.open(x.url, '_blank', 'noopener'); if (innerWidth <= 760) rdSideShow(''); };
+    box.append(rdEl('div', {className: 'rdo'}, c, g));
+    if (has) { const kids = rdEl('div', {className: 'rdoc'}, ...build(x.items, deep + 1)); kids.hidden = !!deep; c.onclick = () => { kids.hidden = !kids.hidden; c.textContent = kids.hidden ? '▸' : '▾'; }; box.append(kids); }
+    return box; });
+  $('rdO').replaceChildren(...(r.outline ? build(r.outline, 0) : []));
+  if (r.files) $('rdO').append(rdEl('p', {className: 'hint', textContent: 'Attached files', style: 'padding:12px 4px 4px'}), ...r.files.map(f => rdEl('div', {className: 'rdo'}, rdEl('button', {type: 'button', className: 'g', textContent: f.filename, title: 'Save this file', onclick: async () => {
+    const it = {out: new Blob([f.content]), outName: f.filename.split(/[\\/]/).pop() || 'attachment', btn: {}}; await save(it); rdSay(it.saved ? 'Saved ' + it.saved : 'Couldn’t save it.'); }}))));
+  if (!$('rdS').hidden) rdSideShow(rdSide);
+}
+function rdSideShow(k) { // '' = closed, 'pages' or 'toc'
+  const more = R && (R.outline || R.files); $('rdS').hidden = !k; $('rdSB').setAttribute('aria-pressed', !!k);
+  const show = k === 'toc' && more ? 'toc' : 'pages';
+  $('rdSs').hidden = !more; $('rdSs').innerHTML = [['pages', 'Pages'], ['toc', 'Contents']].map(([v, t]) => `<button type="button" data-k="${v}" aria-pressed="${v === show}">${t}</button>`).join('');
+  $('rdT').hidden = show !== 'pages'; $('rdO').hidden = show !== 'toc';
+  if (R && R.pages.length) { if (R.fit) rdHold(null, null, rdFit); rdSoon(60); const c = $('rdT').children[R.at]; if (k && c) { c.setAttribute('aria-current', 'true'); rdShowIn($('rdT'), c); } }
+}
+const rdSideSet = k => { rdSide = k; keep('shrink.rdside', k); rdSideShow(k); };
+$('rdSB').onclick = () => rdSideSet($('rdS').hidden ? 'pages' : '');
+$('rdSs').onclick = e => { const b = e.target.closest('button'); if (b) rdSideSet(b.dataset.k); };
+
+// ---- find ----
+const rdFold = (s, exact) => { // letters without accents or capitals, runs of spaces as one, and where each came from
+  let o = ''; const at = []; let gap = true;
+  for (let i = 0; i < s.length; i++) { let c = s[i];
+    if (/\s/.test(c)) { if (!gap) { o += ' '; at.push(i); } gap = true; continue; } gap = false;
+    c = c.replace(/[’‘]/, '\'').replace(/[“”]/, '"').replace(/[‐‑–]/, '-').normalize('NFKD'); if (!exact) c = c.replace(/\p{M}/gu, '').toLowerCase();
+    for (const x of c) { o += x; for (let k = 0; k < x.length; k++) at.push(i); } }
+  return {o, at}; };
+let rdQT = 0, rdQrun = 0;
+async function rdFind() {
+  const r = R, run = ++rdQrun; if (!r || !r.pages.length) return; const on = id => $(id).getAttribute('aria-pressed') === 'true';
+  const cap = on('rdQc'), word = on('rdQw'), q = rdFold($('rdQi').value, cap).o.trim(), start = r.at;
+  r.hits = []; r.hit = -1; r.pages.forEach(p => { p.hits = null; if (p.hl) rdMarks(p); });
+  $('rdQn').textContent = ''; if (!q) return;
+  let any = false, went = false;
+  for (let i = 0; i < r.pages.length; i++) {
+    const t = await rdText(r, i); if (R !== r || run !== rdQrun) return; if (t.s.trim()) any = true;
+    const f = rdFold(t.s, cap);
+    for (let k = f.o.indexOf(q); k >= 0; k = f.o.indexOf(q, k + q.length)) {
+      if (word && (/[\p{L}\p{N}_]/u.test(f.o[k - 1] || '') || /[\p{L}\p{N}_]/u.test(f.o[k + q.length] || ''))) continue;
+      const h = {i, a: f.at[k], b: f.at[k + q.length - 1] + 1}; r.hits.push(h); (r.pages[i].hits = r.pages[i].hits || []).push(h);
+    }
+    if (r.pages[i].hits && r.pages[i].hl) rdMarks(r.pages[i]);
+    if (!went && i >= start && r.pages[i].hits) { went = true; rdHit(r.hits.indexOf(r.pages[i].hits[0])); }
+    if (i % 25 === 24) { $('rdQn').textContent = r.hits.length ? `${r.hit + 1} of ${r.hits.length}…` : `page ${i + 1}…`; await new Promise(s => setTimeout(s)); }
+  }
+  if (!went && r.hits.length) rdHit(0);
+  if (!r.hits.length) { $('rdQn').textContent = 'Not found'; if (!any) rdNoText('find'); } else rdHitN();
+}
+const rdHitN = () => { $('rdQn').textContent = R.hits.length ? `${R.hit + 1} of ${R.hits.length}` : ''; };
+function rdNoText(what) { rdSay(`This PDF is a scan, so it has no words to ${what}.`, R.locked ? '' : 'Make it searchable', () => { ocr = 'on'; keep('shrink.ocr', ocr); drawOpt('seg4', 'ohint', OCR, ocr); rdShrink(); }); }
+async function rdHit(n) {
+  const r = R; if (!r || !r.hits.length) return; n = (n + r.hits.length) % r.hits.length;
+  const old = r.hits[r.hit], h = r.hits[n]; r.hit = n; rdHitN(); const p = r.pages[h.i];
+  if (old && r.pages[old.i].hl) rdMarks(r.pages[old.i]);
+  if (p.el.offsetTop > rdBox.scrollTop + rdBox.clientHeight || p.el.offsetTop + p.el.offsetHeight < rdBox.scrollTop) { r.want = h.i; rdGo(h.i); }
+  await rdLayer(r, p); if (R !== r || r.hits[r.hit] !== h) return; rdMarks(p); rdSee(p, 'on'); rdDraw();
+}
+function rdSee(p, cls) { // scroll only if the marked words aren't comfortably on screen
+  const e = p.hl && p.hl.querySelector('.' + cls); if (!e) return; const a = e.getBoundingClientRect(), b = rdBox.getBoundingClientRect();
+  if (a.top < b.top + 60 || a.bottom > b.bottom - 60) rdBox.scrollTop += a.top - b.top - b.height * .35;
+  if (a.left < b.left || a.right > b.right) rdBox.scrollLeft += a.left - b.left - b.width * .3;
+}
+function rdRects(p, t, a, b) { // where the letters a…b of a page's text are, as shares of the page
+  const parts = []; for (let k = a; k < b; k++) { const m = t.m[k]; if (!m) continue; const l = parts[parts.length - 1]; if (l && l[0] === m[0]) l[2] = m[1] + 1; else parts.push([m[0], m[1], m[1] + 1]); }
+  const box = p.el.getBoundingClientRect(), out = [];
+  for (const [k, x, y] of parts) { const n = p.divs[k] && p.divs[k].firstChild; if (!n || !p.divs[k].isConnected) continue;
+    const g = document.createRange(); g.setStart(n, x); g.setEnd(n, y); for (const c of g.getClientRects()) if (c.width > .5) out.push([(c.left - box.left) / box.width, (c.top - box.top) / box.height, c.width / box.width, c.height / box.height]); }
+  return out;
+}
+async function rdMarks(p) { // draws the found words and the sentence being read aloud on one page
+  const r = R, hl = p.hl; if (!hl || !r) return; const t = await rdText(r, p.i); if (R !== r || p.hl !== hl || !p.divs) return;
+  const cur = r.hits[r.hit], all = (p.hits || []).map(h => [h, h === cur ? 'on' : '']); if (r.say && r.say.i === p.i) all.push([r.say, 'say']);
+  hl.innerHTML = all.map(([h, c]) => rdRects(p, t, h.a, h.b).map(([x, y, w, k]) => `<i class="${c}" style="left:${x * 100}%;top:${y * 100}%;width:${w * 100}%;height:${k * 100}%"></i>`).join('')).join('');
+}
+function rdFindOpen() { if (!R) return; $('rdQ').hidden = false; const s = String(getSelection()).trim(); if (s && s.length < 80 && !/\n/.test(s)) $('rdQi').value = s; $('rdQi').focus(); $('rdQi').select(); if ($('rdQi').value) rdFind(); }
+function rdFindClose() { $('rdQ').hidden = true; rdQrun++; if (R) { R.hits = []; R.hit = -1; R.pages.forEach(p => { p.hits = null; if (p.hl) rdMarks(p); }); rdBox.focus({preventScroll: true}); } }
+$('rdF').onclick = () => $('rdQ').hidden ? rdFindOpen() : rdFindClose();
+$('rdQi').oninput = () => { clearTimeout(rdQT); rdQT = setTimeout(() => { rdQT = 0; rdFind(); }, 200); };
+const rdNextHit = d => { if (rdQT) { clearTimeout(rdQT); rdQT = 0; rdFind(); } else if (R && R.hits.length) rdHit(R.hit + d); };
+$('rdQ').onsubmit = e => { e.preventDefault(); rdNextHit(1); };
+$('rdQi').onkeydown = e => { if (e.key === 'Enter' && e.shiftKey) { e.preventDefault(); rdNextHit(-1); } };
+$('rdQp').onclick = () => rdNextHit(-1); $('rdQx').onclick = rdFindClose;
+for (const id of ['rdQc', 'rdQw']) $(id).onclick = () => { $(id).setAttribute('aria-pressed', $(id).getAttribute('aria-pressed') !== 'true'); rdFind(); };
+
+// ---- read aloud: the computer's own voices, a sentence at a time, from the page on screen ----
+let rdRate = 1, rdVoice = '';
+try { rdRate = +localStorage.getItem('shrink.rdrate') || 1; rdVoice = localStorage.getItem('shrink.rdvoice') || ''; } catch (e) {}
+const TTS = window.speechSynthesis; if (TTS) TTS.getVoices(); // asking once makes the list load
+const rdVoices = () => TTS.getVoices().filter(v => v.localService); // only voices on this computer: the words never go to a server
+function rdHush() { if (TTS) TTS.cancel(); $('rdA').hidden = true; if (R) { const p = R.say && R.pages[R.say.i]; R.say = null; R.talk = null; if (p) rdMarks(p); } $('rdSp').setAttribute('aria-pressed', false); }
+async function rdAloud(from) {
+  const r = R; if (!r || !r.pages.length) return; if (!TTS || !rdVoices().length) return rdSay('This browser has no voice on this computer to read with.');
+  rdHush(); const me = r.talk = {}; $('rdA').hidden = false; $('rdAp').textContent = 'Pause'; $('rdSp').setAttribute('aria-pressed', true); $('rdAs').textContent = rdRate + '×';
+  const live = () => R === r && r.talk === me; let any = false, i = from ? from.i : r.at, skip = from ? from.a : 0;
+  for (; i < r.pages.length; i++, skip = 0) {
+    const t = await rdText(r, i); if (!live()) return; const flat = t.s.replace(/\n/g, ' ');
+    const parts = window.Intl && Intl.Segmenter ? [...new Intl.Segmenter(undefined, {granularity: 'sentence'}).segment(flat)].map(x => [x.index, x.segment]) : [...flat.matchAll(/[^.!?]+[.!?]*\s*/g)].map(x => [x.index, x[0]]);
+    for (const [a, s] of parts) {
+      if (a < skip || !/[\p{L}\p{N}]/u.test(s)) continue; any = true;
+      const was = r.say && r.pages[r.say.i]; r.say = {i, a, b: a + s.trimEnd().length}; if (was && was.i !== i) rdMarks(was);
+      const p = r.pages[i]; if (!p.tl) { r.want = i; rdGo(i); await rdLayer(r, p); if (!live()) return; } await rdMarks(p); rdSee(p, 'say');
+      await new Promise(done => { const u = new SpeechSynthesisUtterance(s.replace(/\s+/g, ' ')), vs = rdVoices(), v = vs.find(x => x.name === rdVoice) || vs.find(x => x.default) || vs.find(x => x.lang.slice(0, 2) === navigator.language.slice(0, 2)) || vs[0];
+        u.voice = v; u.lang = v.lang; u.rate = rdRate; u.onend = u.onerror = done; me.u = u; TTS.speak(u); });
+      if (!live()) return;
+    }
+  }
+  rdHush(); if (!any && !from) rdNoText('read');
+}
+const rdResay = () => { if (R && R.say) rdAloud(R.say); };
+$('rdSp').onclick = () => R && R.talk ? rdHush() : rdAloud();
+$('rdAx').onclick = rdHush;
+$('rdAp').onclick = () => { const p = $('rdAp').textContent === 'Pause'; if (p) TTS.pause(); else TTS.resume(); $('rdAp').textContent = p ? 'Go on' : 'Pause'; };
+$('rdAs').onclick = e => rdMenuAt(e.currentTarget, [.75, 1, 1.25, 1.5, 2].map(v => [v + '×', () => { rdRate = v; keep('shrink.rdrate', v); rdResay(); }, v === rdRate ? 'tick' : '']));
+$('rdAv').onclick = e => rdMenuAt(e.currentTarget, rdVoices().filter((v, i, a) => v.lang.slice(0, 2) === navigator.language.slice(0, 2) || a.length < 12).slice(0, 40).map(v => [v.name, () => { rdVoice = v.name; keep('shrink.rdvoice', v.name); rdResay(); }, v.name === rdVoice ? 'tick' : '']));
+
+// ---- print: the pages as pictures in a hidden part of this page that only the printer sees ----
+async function rdPrint() {
+  const r = R; if (!r || !r.pages.length || r.printing) return; r.printing = true; const urls = [], box = $('rdPr');
+  try {
+    const first = r.pages[0], css = rdEl('style', {textContent: `@page{margin:0;size:${(first.w / 72).toFixed(3)}in ${(first.h / 72).toFixed(3)}in}`}), els = [css];
+    for (let i = 0; i < r.pages.length; i++) {
+      rdSay(`Getting ready to print: page ${i + 1} of ${r.pages.length}`, '', null, true);
+      const pg = await r.doc.getPage(i + 1), v1 = pg.getViewport({scale: 1}), turn = v1.width > v1.height !== first.w > first.h ? 90 : 0; // a sideways page is turned to fit the sheet
+      const v = pg.getViewport({scale: Math.min((r.pages.length > 60 ? 150 : 200) / 72, 4000 / Math.max(v1.width, v1.height)), rotation: (pg.rotate + turn) % 360}), cv = rdEl('canvas', {width: Math.round(v.width), height: Math.round(v.height)});
+      await pg.render({canvasContext: cv.getContext('2d', {alpha: false}), viewport: v, intent: 'print'}).promise; const u = URL.createObjectURL(await toBlob(cv, .92)); cv.width = cv.height = 0; urls.push(u); if (R !== r) return;
+      const im = rdEl('img', {src: u, alt: ''}); await im.decode().catch(() => {}); els.push(im);
+    }
+    if (R !== r) return; rdSay(''); box.replaceChildren(...els); document.body.classList.add('printing');
+    let shown = false; const saw = () => { shown = true; }; addEventListener('beforeprint', saw);
+    await new Promise(s => setTimeout(s, 60)); window.print(); removeEventListener('beforeprint', saw);
+    if (!shown) rdSay('Printing isn’t available in this window. Save the PDF, then print it from Preview.');
+  } catch (e) { console.error(e); if (R === r) rdSay('Couldn’t get the pages ready to print.'); }
+  finally { r.printing = false; const tidy = () => { document.body.classList.remove('printing'); box.replaceChildren(); urls.forEach(u => URL.revokeObjectURL(u)); };
+    if (/^((?!chrome).)*safari/i.test(navigator.userAgent)) setTimeout(tidy, 60000); else tidy(); } // Safari goes on while its print window is open
+}
+
+// ---- the menus ----
+function rdMenuAt(b, acts) { const q = b.getBoundingClientRect(); showMenu(q.left, q.bottom + 6, acts); }
+$('rdZ').onclick = e => R && rdMenuAt(e.currentTarget, [['Fit width', () => rdZoom('width'), R.fit === 'width' ? 'tick' : ''], ['Whole page', () => rdZoom('page'), R.fit === 'page' ? 'tick' : ''], ['Zoom'], ...[.5, .75, 1, 1.25, 1.5, 2, 4].map(z => [z * 100 + '%', () => rdZoom(z), !R.fit && Math.abs(R.z - z) < .005 ? 'tick' : ''])]);
+$('rdM').onclick = e => { if (!R) return; const ok = R.pages.length > 0, it = R.it; rdMenuAt(e.currentTarget, [
+  ['View'], ['Two pages side by side', () => { rdTwo = !rdTwo; keep('shrink.rdtwo', rdTwo ? '1' : '0'); const at = R.at; rdPages.classList.toggle('two', rdTwo); rdFit(); rdTo(at); }, rdTwo ? 'tick' : ''],
+  ['Dark pages', () => { rdNight = !rdNight; keep('shrink.rdnight', rdNight ? '1' : '0'); $('rd').classList.toggle('night', rdNight); }, rdNight ? 'tick' : ''],
+  ['Turn right', () => rdTurn(90)], ['Turn left', () => rdTurn(270)],
+  ...(document.fullscreenEnabled ? [[document.fullscreenElement ? 'Leave full screen' : 'Full screen', rdFull]] : []),
+  ['This PDF'], ...(ok ? [['Read aloud', () => rdAloud()], ['Print…', rdPrint]] : []),
+  ...(it && canReveal() ? [it.saved ? ['Show in Finder', async () => { const m = await revealIt(it); rdSay(m || 'Shown in Finder'); }] : ['Show in Finder', 'Save first', 'off']] : []),
+  ...(it && !it.recent ? [] : [['Shrink it', rdShrink]]), ['Combine & edit its pages', () => { const f = rdFile(); closeReader(); setPtool('edit'); addToBoard([f]); }],
+  ['Open in a new tab', () => { const u = URL.createObjectURL(R.blob); window.open(u, '_blank'); setTimeout(() => URL.revokeObjectURL(u), 60000); }],
+  ...(ok ? [['About this PDF', rdInfo]] : [])]); };
+const rdFile = () => new File([R.blob], R.name, {type: 'application/pdf'});
+function setPtool(k) { ptool = k; keep('shrink.ptool', k); if (tab !== 'pdf') setTab('pdf'); drawPdfImg(); }
+function rdShrink() { const f = rdFile(); closeReader(); setPtool('shrink'); addFiles([f]); }
+function rdTurn(d) { const at = R.at; R.rot = (R.rot + d) % 360; R.pages.forEach(p => { rdFree(p); rdSize(p); }); rdFit(); rdTo(at); }
+function rdFull() { if (document.fullscreenElement) document.exitFullscreen(); else { R.full = true; document.documentElement.requestFullscreen().catch(() => rdSay('Full screen isn’t available here.')); } }
+async function rdInfo() {
+  const r = R, m = await r.doc.getMetadata().catch(() => ({info: {}})), i = m.info || {}, p = r.pages[r.at]; if (R !== r) return;
+  const day = s => { const x = /^D:(\d{4})(\d\d)?(\d\d)?/.exec(s || ''); return x ? new Date(+x[1], (x[2] || 1) - 1, +x[3] || 1).toLocaleDateString() : ''; }, inch = n => (n / 72).toFixed(2).replace(/\.?0+$/, '');
+  $('rdI').innerHTML = [['File', r.name], ['Title', i.Title], ['Author', i.Author], ['Subject', i.Subject], ['Keywords', i.Keywords], ['Size', fmt(r.blob.size)], ['Pages', r.pages.length], ['Page size', `${inch(p.w)} × ${inch(p.h)} in (${Math.round(p.w / 72 * 25.4)} × ${Math.round(p.h / 72 * 25.4)} mm)`], ['Made', day(i.CreationDate)], ['Changed', day(i.ModDate)], ['Made with', [i.Creator, i.Producer].filter(Boolean).join(', ')], ['PDF version', i.PDFFormatVersion], ['Password', r.locked ? 'Yes' : '']]
+    .filter(x => x[1]).map(([k, v]) => `<b>${k}</b><span>${esc(v)}</span>`).join('');
+  $('rdIS').classList.add('on'); $('rdIX').focus();
+}
+const rdInfoX = () => { $('rdIS').classList.remove('on'); rdBox.focus({preventScroll: true}); };
+$('rdIX').onclick = rdInfoX; $('rdIS').onclick = e => { if (e.target === $('rdIS')) rdInfoX(); };
+$('rdPt').onclick = rdPrint; $('rdX').onclick = () => closeReader();
+$('rdZi').onclick = () => rdStep(1); $('rdZo').onclick = () => rdStep(-1);
+$('rdPv').onclick = () => rdTo(R.at - (rdTwo ? 2 : 1)); $('rdNx').onclick = () => rdTo(R.at + (rdTwo ? 2 : 1));
+$('rdPg').onchange = () => { const n = parseInt($('rdPg').value, 10); if (n) rdTo(n - 1); rdBox.focus({preventScroll: true}); if (R) $('rdPg').value = R.at + 1; };
+$('rdPg').onfocus = () => $('rdPg').select();
+$('rdSv').onclick = async () => { const it = R && R.it; if (!it) return; const ok = await save(it); if (R && R.it === it) { $('rdSv').textContent = ok ? 'Saved ✓' : 'Save'; if (!ok) rdSay('Couldn’t save it.'); } };
+let rdTick = 0;
+rdBox.addEventListener('scroll', () => { if (rdTick) return; rdTick = requestAnimationFrame(() => { rdTick = 0; if (!R) return; rdNow(); rdDraw(); }); }, {passive: true});
+rdBox.addEventListener('wheel', e => { if (!e.ctrlKey && !e.metaKey || !R) return; e.preventDefault(); rdZoom(R.z * Math.exp(-Math.max(-40, Math.min(40, e.deltaY)) / 100), e.clientX, e.clientY); }, {passive: false}); // a pinch on the trackpad
+let rdG = 1; rdBox.addEventListener('gesturestart', e => { e.preventDefault(); rdG = R ? R.z : 1; }); rdBox.addEventListener('gesturechange', e => { e.preventDefault(); rdZoom(rdG * e.scale, e.clientX, e.clientY); }); // the same in Safari
+new ResizeObserver(() => { if (R && R.pages.length) { if (R.fit) rdHold(null, null, rdFit); rdSoon(80); } }).observe(rdBox);
+document.addEventListener('keydown', e => {
+  if (e.key === 'Escape' && $('rdIS').classList.contains('on')) return rdInfoX();
+  if (!R || document.querySelector('.scrim.on')) return; const cmd = e.metaKey || e.ctrlKey, typing = e.target.closest && e.target.closest('input, textarea, select, [contenteditable=true]');
+  const did = fn => { e.preventDefault(); fn(); };
+  if (e.key === 'Escape') { if (!$('rdQ').hidden) return did(rdFindClose); if (R.talk) return did(rdHush); return did(() => closeReader()); }
+  if (!R.pages.length) return;
+  if (cmd && !e.altKey) { const k = e.key.toLowerCase();
+    if (k === 'f') return did(rdFindOpen); if (k === 'g') return did(() => rdNextHit(e.shiftKey ? -1 : 1)); if (k === 'p') return did(rdPrint);
+    if (k === '=' || k === '+') return did(() => rdStep(1)); if (k === '-') return did(() => rdStep(-1)); if (k === '0') return did(() => rdZoom('width')); return; }
+  if (typing || e.altKey) return;
+  const wide = R.pages[R.at].el.offsetWidth > rdBox.clientWidth + 2; // a page wider than the window: the arrows move across it
+  if (e.key === 'ArrowRight' && !wide) return did(() => rdTo(R.at + (rdTwo ? 2 : 1))); if (e.key === 'ArrowLeft' && !wide) return did(() => rdTo(R.at - (rdTwo ? 2 : 1)));
+  if (e.key === 'Home') return did(() => rdTo(0)); if (e.key === 'End') return did(() => { rdBox.scrollTop = rdBox.scrollHeight; });
+  if (!rdBox.contains(document.activeElement) && /^(Page|Arrow(Up|Down))| /.test(e.key) && !(e.target.closest && e.target.closest('button'))) rdBox.focus({preventScroll: true});
+});
+
+// ---- the shelf: the last PDFs opened to read, kept in this browser with the page you were on ----
+const SHELF = 'shrink.read', shelfMem = new Map(), SHELF_N = 12, SHELF_ONE = 3e8;
+const shelfLoad = () => { try { return JSON.parse(localStorage.getItem(SHELF)) || []; } catch (e) { return []; } };
+const shelfSet = l => { try { localStorage.setItem(SHELF, JSON.stringify(l)); } catch (e) { try { localStorage.setItem(SHELF, JSON.stringify(l.map(x => ({...x, c: ''})))); } catch (x) {} } }; // full: do without the covers
+const shelfDrop = ks => { ks.forEach(k => shelfMem.delete(k)); if (window.indexedDB && ks.length) idb('readwrite', st => ks.forEach(k => st.delete('read|' + k))).catch(() => {}); };
+async function shelfAdd(f) { // the file itself is copied, so it opens again even if it moves
+  const k = [f.name, f.size, f.lastModified || 0].join('|'), l = shelfLoad(), had = l.find(x => x.k === k);
+  const next = [had ? {...had, t: Date.now()} : {k, n: f.name, b: f.size, t: Date.now(), p: 1}, ...l.filter(x => x.k !== k)];
+  shelfDrop(next.slice(SHELF_N).map(x => x.k)); shelfSet(next.slice(0, SHELF_N)); shelfMem.set(k, f); drawShelf();
+  if (f.size <= SHELF_ONE && window.indexedDB) try { await idb('readwrite', st => st.put(new Blob([f], {type: 'application/pdf'}), 'read|' + k)); if (!shelfLoad().some(x => x.k === k)) shelfDrop([k]); } catch (e) { console.warn(e); }
+  return k;
+}
+async function readFiles(fs) { let k0 = null; for (const f of [...fs].reverse()) { const add = shelfAdd(f); if (f === fs[0]) k0 = [f.name, f.size, f.lastModified || 0].join('|'); else add.catch(() => {}); } // the first opens, the rest wait on the shelf
+  const x = shelfLoad().find(y => y.k === k0) || {}; openReader(fs[0], fs[0].name, {key: k0, page: x.p, fit: x.f, zoom: x.z}); if (fs.length > 1) rdSay(`${fs.length - 1} more ${fs.length > 2 ? 'are' : 'is'} in the list on the Read page.`); }
+async function shelfOpen(k) {
+  const x = shelfLoad().find(y => y.k === k); if (!x) return;
+  const b = shelfMem.get(k) || await idb('readonly', st => st.get('read|' + k)).catch(() => null);
+  if (!b) { shelfSet(shelfLoad().filter(y => y.k !== k)); drawShelf(); return notice('Couldn’t find ' + x.n, 'This browser no longer has a copy of it. Drop it here again to read it.', [], 'OK', hideNotice, false); }
+  shelfSet([{...x, t: Date.now()}, ...shelfLoad().filter(y => y.k !== k)]); openReader(b, x.n, {key: k, page: x.p, fit: x.f, zoom: x.z});
+}
+async function shelfNote(r, pg) { // the cover and the number of pages
+  let c = ''; if (!r.locked) try { const v1 = pg.getViewport({scale: 1}), v = pg.getViewport({scale: 72 / v1.width}), cv = rdEl('canvas', {width: 72, height: Math.min(120, Math.round(v.height))}); await pg.render({canvasContext: cv.getContext('2d', {alpha: false}), viewport: v}).promise; c = cv.toDataURL('image/jpeg', .6); } catch (e) {}
+  const l = shelfLoad(), x = l.find(y => y.k === r.key); if (x) { x.g = r.pages.length; x.c = c; shelfSet(l); drawShelf(); }
+}
+let spotT = 0;
+function shelfSpot(now) { // remembers the page, a moment after the scrolling stops
+  clearTimeout(spotT); const put = () => { const r = R; if (!r || !r.key || !r.pages.length) return; const l = shelfLoad(), x = l.find(y => y.k === r.key); if (x) { x.p = r.at + 1; x.f = r.fit; x.z = r.z; shelfSet(l); } };
+  if (now) put(); else spotT = setTimeout(put, 600);
+}
+addEventListener('pagehide', () => shelfSpot(true));
+function drawShelf() {
+  const l = shelfLoad(); $('shelf').hidden = !reading(); $('shelfX').hidden = !l.length; $('shelfE').hidden = !!l.length;
+  $('shelfL').innerHTML = l.map(x => `<div class="sr" data-k="${esc(x.k)}" tabindex="0" role="button" title="Open where you left off"><span class="cv"${x.c ? ` style="background-image:url(${esc(x.c)})"` : ''}></span><div><div class="nm">${esc(x.n)}</div><small>${x.g ? `Page ${Math.min(x.p || 1, x.g)} of ${x.g} · ` : ''}${fmt(x.b)}</small></div><small>${when(x.t)}</small><button type="button" class="ib sq bare" data-x title="Take off the list. The file stays." aria-label="Remove ${esc(x.n)}">✕</button></div>`).join('');
+  if (reading()) document.body.classList.toggle('has', l.length > 0);
+}
+const shelfOff = k => { shelfSet(shelfLoad().filter(x => x.k !== k)); shelfDrop([k]); drawShelf(); };
+$('shelfL').onclick = e => { const s = e.target.closest('.sr'); if (s) { if (e.target.closest('[data-x]')) shelfOff(s.dataset.k); else shelfOpen(s.dataset.k); } };
+$('shelfL').onkeydown = e => { if ((e.key === 'Enter' || e.key === ' ') && e.target.classList.contains('sr')) { e.preventDefault(); shelfOpen(e.target.dataset.k); } };
+$('shelfL').oncontextmenu = e => { const s = e.target.closest('.sr'); if (!s) return; e.preventDefault(); const k = s.dataset.k; showMenu(e.clientX, e.clientY, [['Read', () => shelfOpen(k)], ['Remove from list', () => shelfOff(k), 'red']], s); };
+$('shelfX').onclick = () => { const ks = shelfLoad().map(x => x.k); shelfSet([]); shelfDrop(ks); drawShelf(); };
+
 // Show in Finder: the helper on this Mac points Finder at the saved file (in the chosen folder, or Downloads)
 const canReveal = () => LOCAL && destKind !== 'fs';
 async function revealIt(it) {
@@ -3035,9 +3641,10 @@ function drawHist() {
   $('histL').innerHTML = h.map(r => { const on = hSel.has(hKey(r));
     return `<div class="hrow${on ? ' on' : ''}" data-k="${esc(hKey(r))}"><input type="checkbox" class="hc"${on ? ' checked' : ''} aria-label="Select ${esc(r.n)}">` +
       `<div class="nm" title="${esc(r.n)}"><span class="tag">${esc(r.k)}</span>${esc(r.n)}</div>` +
-      (outKeys.has(hKey(r)) ? `<span class="hb"><button type="button" class="ib hp" data-a="view" title="${hAv(r) ? 'Play it' : 'Look at it'} here">${hAv(r) ? 'Play' : 'Show'}</button><button type="button" class="ib hp" data-a="save" title="${r.s ? 'Saved as ' + esc(r.s) + '. Save another copy' : 'Save this file'}">${r.s ? 'Save again' : 'Save'}</button></span>` :
-       LOCAL && r.s ? `<button type="button" class="ib hp" title="${hAv(r) ? 'Play' : 'Show'} the saved file">${hAv(r) ? 'Play' : 'Show'}</button>` : '') + `<small>${r.a ? fmt(r.a) + ' → ' : ''}${fmt(r.b)}<br>${when(r.t)}</small></div>`; }).join('');
+      (outKeys.has(hKey(r)) ? `<span class="hb"><button type="button" class="ib hp" data-a="view" title="${hAv(r) ? 'Play it' : 'Look at it'} here">${hVerb(r)}</button><button type="button" class="ib hp" data-a="save" title="${r.s ? 'Saved as ' + esc(r.s) + '. Save another copy' : 'Save this file'}">${r.s ? 'Save again' : 'Save'}</button></span>` :
+       LOCAL && r.s ? `<button type="button" class="ib hp" title="${hVerb(r)} the saved file">${hVerb(r)}</button>` : '') + `<small>${r.a ? fmt(r.a) + ' → ' : ''}${fmt(r.b)}<br>${when(r.t)}</small></div>`; }).join('');
 }
+const hVerb = r => hAv(r) ? 'Play' : /\.pdf$/i.test(r.s || r.n) ? 'Read' : 'Show';
 const hAv = r => /\.(mp3|m4a|mp4|mov|m4v|wav)$/i.test(r.s || r.n);
 // a Recent item that was saved: the helper hands the file back, and it plays or shows like a fresh one
 async function openSaved(r) {
@@ -3091,8 +3698,8 @@ window.addEventListener('scroll', closeMenu, {passive: true}); window.addEventLi
 $('histL').addEventListener('contextmenu', e => {
   const row = e.target.closest('.hrow'); if (!row) return; e.preventDefault();
   const k = row.dataset.k, many = hSel.has(k) && hSel.size > 1;
-  const r = hMine().find(x => hKey(x) === k), kept = r && !many && outKeys.has(k) ? [[hAv(r) ? 'Play' : 'Show', () => openKept(r)], [r.s ? 'Save again' : 'Save', () => openKept(r, true).then(drawHist)]] : [];
-  const open = LOCAL && r && r.s && !many ? [[hAv(r) ? 'Play' : 'Show', () => openSaved(r)], ['Show in Finder', async () => { const a = await ask('reveal', {name: r.s}).catch(() => ({})); if (!a.ok) notice('Couldn’t find ' + r.s, 'It may have been moved, renamed or deleted since Shrink saved it.', [], 'OK', hideNotice, false); }]] : [];
+  const r = hMine().find(x => hKey(x) === k), kept = r && !many && outKeys.has(k) ? [[hVerb(r), () => openKept(r)], [r.s ? 'Save again' : 'Save', () => openKept(r, true).then(drawHist)]] : [];
+  const open = LOCAL && r && r.s && !many ? [[hVerb(r), () => openSaved(r)], ['Show in Finder', async () => { const a = await ask('reveal', {name: r.s}).catch(() => ({})); if (!a.ok) notice('Couldn’t find ' + r.s, 'It may have been moved, renamed or deleted since Shrink saved it.', [], 'OK', hideNotice, false); }]] : [];
   if (kept.length) kept.push(['Process again', async () => { const o = await outGet(k); if (o) again(o.b, r.n); else openKept(r); }]);
   showMenu(e.clientX, e.clientY, [...(kept.length ? kept.concat(open.slice(1)) : open),
     many ? [`Delete ${hSel.size} selected`, () => hDelete(new Set(hSel)), true] : ['Delete', () => hDelete(new Set([k])), true],
@@ -3122,9 +3729,10 @@ function setOwn(it, k, v) { // v null: back to the tab's setting
 list.addEventListener('contextmenu', e => {
   const row = e.target.closest('.row'), it = row && items.find(i => i.row === row); if (!it) return; e.preventDefault();
   const acts = [];
-  if (it.out) acts.push([/^(audio|video)/.test(viewKind(it)) ? 'Play' : 'Show', () => openView(it)]);
+  if (it.out) acts.push([/^(audio|video)/.test(viewKind(it)) ? 'Play' : viewKind(it) === 'pdf' ? 'Read' : 'Show', () => openView(it)]);
+  if (isPdf(it.file) && !it.made) acts.push([it.out ? 'Read the original' : 'Read', () => openReader(it.file, it.file.name)]);
   if (it.out && canReveal() && !it.saved) acts.push(['Show in Finder', 'Save first', 'off']);
-  else if (it.out && canReveal()) acts.push(['Show in Finder', async () => { const msg = await revealIt(it); if (msg) { it.btn.title = msg; openView(it); $('pvM').textContent = msg; $('pvM').className = 'hint err'; } }]);
+  else if (it.out && canReveal()) acts.push(['Show in Finder', async () => { const msg = await revealIt(it); if (msg) { it.btn.title = msg; openView(it); if (R) rdSay(msg); else { $('pvM').textContent = msg; $('pvM').className = 'hint err'; } } }]);
   for (const [title, k, opts, all] of ownChoices(it)) {
     acts.push([title + ' for this file']);
     for (const [v, o] of Object.entries(opts)) acts.push([o.label + (k === 'preset' && title === 'MP3 quality' ? ` (${o.mp3} kbps)` : ''), () => setOwn(it, k, v), own(it, k, all) === v ? 'tick' : '']);
@@ -3234,7 +3842,7 @@ $('goB').onclick = go;
 // Return starts the waiting files when nothing else has the keyboard
 window.addEventListener('keydown', e => { if (e.key !== 'Enter' || e.metaKey || e.ctrlKey || e.altKey || e.isComposing || $('goB').hidden || $('tools').style.display === 'none') return;
   const a = document.activeElement; if (a && a !== document.body) return;
-  if (document.querySelector('.scrim.on, #menu:not([hidden])')) return;
+  if (document.querySelector('.scrim.on, #menu:not([hidden]), #rd:not([hidden])')) return;
   e.preventDefault(); go(); });
 function drawGoNow() { $('goNowS').checked = goNow; $('goNowH').textContent = goNow ? 'Files start the moment they land.' : 'Dropped files wait for Go, so you can change the options first.'; }
 $('goNowS').onchange = e => { goNow = e.target.checked; keep('shrink.gonow', goNow ? '1' : '0'); drawGoNow(); setTab(tab); if (goNow) go(); };
@@ -3360,7 +3968,7 @@ $('updNow').onclick = goLatest;
 $('resetB').onclick = async () => {
   if (!await askUser('Reset all settings?', 'Theme, window, save folder, name ending and every tab’s options go back to how Shrink started. Processed Files stay.' + (items.length ? ' The list on screen is cleared.' : ''), 'Reset', 'Cancel')) return;
   await resetDest();
-  try { for (const k of Object.keys(localStorage)) if (k.startsWith('shrink.') && k !== HKEY && k !== 'shrink.seen' && k !== 'shrink.presets') localStorage.removeItem(k); } catch (e) {}
+  try { for (const k of Object.keys(localStorage)) if (k.startsWith('shrink.') && k !== HKEY && k !== 'shrink.seen' && k !== 'shrink.presets' && k !== SHELF) localStorage.removeItem(k); } catch (e) {}
   location.reload();
 };
 
@@ -3666,7 +4274,7 @@ function vpnNote(it, t) {
 }
 helperState(); pxWhere();
 if (LOCAL && new URLSearchParams(location.search).get('test')) { setTab('yt'); openYt(); }
-window.shrinkReady = true; hTidy(); drawDock(); loadOuts();
+window.shrinkReady = true; drawShelf(); hTidy(); drawDock(); loadOuts();
 
 }
 </script>
