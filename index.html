@@ -723,6 +723,52 @@ body.rdt1 :is(#opts,#dest,#tools,#tray){display:none!important}
 .cw body.rdt1 .drop{grid-row:2/4}
 .cw .rdt{height:44px}
 @media(max-width:900px){.rdt h2{flex-basis:60px}}
+/* ---- v2.50: the reader wears Shrink's look: the tab's colour, a soft wash at the top, raised pills for the tool in hand ---- */
+.rd{background:var(--bg) radial-gradient(1000px 360px at 50% -90px,light-dark(color-mix(in srgb,var(--hue) 14%,transparent),color-mix(in srgb,var(--hue) 22%,transparent)),transparent 72%) no-repeat}
+.rdt{background:color-mix(in srgb,var(--card) 70%,transparent)}
+.rdi{flex:none;width:28px;height:28px;border-radius:8px;display:grid;place-items:center;background:var(--tab-bg);color:var(--tab-ink);margin-left:2px}
+.rdt h2{padding-left:2px}
+.rdmode{position:relative;flex:none;display:inline-flex;align-items:center;gap:7px;height:52px;padding:0 10px;border:0;background:none;color:var(--mut);font-size:13.5px;font-weight:500;white-space:nowrap;transition:color .12s}
+.rdmode svg{color:var(--tab-ink)}
+.rdmode::after{content:"";position:absolute;left:8px;right:8px;bottom:0;height:3px;border-radius:3px 3px 0 0;background:transparent;transition:background .12s}
+.rdmode:hover{color:var(--ink)}.rdmode[aria-pressed=true]{color:var(--tab-ink);font-weight:600}.rdmode[aria-pressed=true]::after{background:var(--tab)}
+.rdmode:focus-visible{outline-offset:-6px;border-radius:10px}
+.rdk{background:var(--card);gap:8px;min-height:48px;padding:6px 10px}
+.rdk .seg{flex:none}
+.rdk .seg button{display:inline-flex;align-items:center;gap:6px;height:32px;padding:0 10px}
+.rdk .seg button[aria-pressed=true] svg{color:var(--tab)}
+.rdk .end{gap:6px;position:sticky;right:-10px;margin-right:-10px;padding:0 10px 0 14px;align-self:stretch;background:linear-gradient(90deg,transparent,var(--card) 12px)}
+.rdk .chip{flex:none;height:30px;font-variant-numeric:tabular-nums}.rdk .chip.red{color:var(--bad)}.rdk .chip.red:hover{border-color:var(--bad);background:var(--bad-bg)}
+.rdk .dots{display:flex;align-items:center;flex:none;height:32px;padding:0 4px;border-radius:99px;background:var(--panel)}
+.rdk .dot{height:32px}
+.rds{background:linear-gradient(180deg,var(--tab-bg),var(--card) 55%)}
+.rdn{background:var(--bg)}
+.rdth .t[aria-current=true] i{box-shadow:0 0 0 2px var(--tab),0 4px 14px var(--tab-glow)}
+.pp{border-radius:2px;box-shadow:0 0 0 .5px rgba(0,0,0,.12),0 2px 10px rgba(0,0,0,.14)}
+.lk a:hover{background:color-mix(in srgb,var(--hue) 14%,transparent)}
+.ov .ring,.ov .grip{stroke:var(--hue)}
+.ed{outline-color:var(--hue);border-radius:2px;box-shadow:0 0 0 6px var(--tab-glow)}
+/* form boxes sit on white paper whatever the theme, so their tints are mixed from the hue itself */
+.fm>*{background:color-mix(in srgb,var(--hue) 8%,transparent);box-shadow:inset 0 0 0 1px color-mix(in srgb,var(--hue) 34%,transparent);border-radius:calc(var(--z)*3px);transition:background .12s,box-shadow .12s}
+.fm>:hover{background:color-mix(in srgb,var(--hue) 14%,transparent);box-shadow:inset 0 0 0 1px color-mix(in srgb,var(--hue) 60%,transparent)}
+.fm>:focus,.fm>:focus-visible{outline:0;background:#fff;box-shadow:inset 0 0 0 1.5px var(--hue),0 0 0 3px var(--tab-glow)}
+.fm>:disabled{background:none;box-shadow:none}
+.fm select{accent-color:var(--hue)}
+.fm .sg{color:color-mix(in srgb,var(--hue) 88%,#000);box-shadow:none;border:1.5px dashed color-mix(in srgb,var(--hue) 55%,#fff);background:linear-gradient(180deg,color-mix(in srgb,var(--hue) 9%,#fff),#fff 90%)}
+.fm .sg:hover{box-shadow:none;border-color:var(--hue)}.fm .sg:empty{border-color:transparent;background:none}
+.nt{border-radius:var(--r2);padding:12px}
+.nt textarea:focus-visible{outline:0;border-color:var(--tab);box-shadow:0 0 0 3px var(--tab-glow)}
+.nt .save{--h:28px;font-size:12px;padding:0 12px}.nt .ib.bare{color:var(--bad)}
+.rdc{grid-template-columns:8px 1fr;gap:0 10px;padding:9px 8px;border-radius:0;border-top:1px solid var(--line)}.rdc:first-child{border-top:0}
+.rdc i{width:8px;height:8px;margin-top:6px;border-radius:50%}
+.rdc span{font-weight:500}.rdc small{font-weight:400}
+.sigp{border:1.5px dashed var(--tab-line)}
+.sigp .save{position:absolute;left:50%;top:50%;transform:translate(-50%,-50%)}
+.sigt button{border-radius:var(--r1);transition:border-color .12s,box-shadow .12s}.sigt button:hover{border-color:var(--tab-line)}
+.sigt button[aria-pressed=true]{border-color:var(--tab);box-shadow:0 0 0 1px var(--tab),0 4px 14px var(--tab-glow)}
+@media(max-width:900px){.rdmode .tx{display:none}.rdmode{padding:0 9px}}
+@media(max-width:700px){.rdt h2,.rdi{display:none}.rdt .rdg:first-of-type{margin-right:auto}.rdmode{padding:0 7px}.rdt .save{padding:0 11px}}
+@media(max-width:760px){.rdk .seg button:has(.tx){padding:0;width:34px;justify-content:center}}
 @media(max-width:760px){.rdt .w1{display:none}.rds{position:absolute;z-index:4;top:0;bottom:0;left:0;box-shadow:var(--sh2)}}
 @media(max-width:560px){.rdt{gap:2px;padding:0 6px}.rdt .w2,.rdt h2{display:none}.rdt .rdg:first-of-type{margin-right:auto}.rdb{right:16px;left:16px;flex-wrap:wrap}#rdA{left:16px;right:16px;transform:none;justify-content:center}.rdb .in{flex:1 1 100px}#rdQc,#rdQw{display:none}}
 @media print{
@@ -954,6 +1000,7 @@ body.rdt1 :is(#opts,#dest,#tools,#tray){display:none!important}
 <section class="rd" id="rd" role="dialog" aria-modal="true" aria-labelledby="rdN" hidden>
   <div class="rdt">
     <button class="ib sq bare" id="rdSB" title="Pages, contents and comments" aria-label="Pages, contents and comments"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="4" width="18" height="16" rx="2.5"/><path d="M9.5 4v16"/></svg></button>
+    <i class="rdi w2" aria-hidden="true"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M14 3H7a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2V8zM14 3v5h5M9 13h6M9 17h4"/></svg></i>
     <h2 id="rdN"></h2>
     <div class="rdg">
       <button class="ib sq bare w2" id="rdPv" title="Page before" aria-label="Page before">‹</button>
@@ -967,8 +1014,8 @@ body.rdt1 :is(#opts,#dest,#tools,#tray){display:none!important}
       <button class="ib sq bare w2" id="rdZi" title="Bigger (⌘+)" aria-label="Zoom in">+</button>
     </div>
     <i class="rdsep w1"></i>
-    <button class="ib sq bare" id="rdFs" title="Fill and sign" aria-label="Fill and sign" aria-pressed="false"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 20.5h16M5 16l1-4L16 2.5l3 3L9.5 15.5z"/></svg></button>
-    <button class="ib sq bare" id="rdCm" title="Highlight and comment" aria-label="Highlight and comment" aria-pressed="false"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 5h16v11H11l-4 4v-4H4zM8 9h8M8 12h5"/></svg></button>
+    <button class="rdmode" id="rdFs" title="Fill in and sign" aria-label="Fill and sign" aria-pressed="false"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 20.5h16M5 16l1-4L16 2.5l3 3L9.5 15.5z"/></svg><span class="tx">Fill &amp; sign</span></button>
+    <button class="rdmode" id="rdCm" title="Highlight and comment" aria-label="Highlight and comment" aria-pressed="false"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 5h16v11H11l-4 4v-4H4zM8 9h8M8 12h5"/></svg><span class="tx">Comment</span></button>
     <button class="ib sq bare" id="rdF" title="Find (⌘F)" aria-label="Find"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" aria-hidden="true"><circle cx="11" cy="11" r="6.5"/><path d="m16 16 4.5 4.5"/></svg></button>
     <button class="ib sq bare w1" id="rdSp" title="Read aloud" aria-label="Read aloud"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 9.5v5h3.5L12 18.5v-13L7.5 9.5zM15.5 9a4 4 0 0 1 0 6M18 6.5a8 8 0 0 1 0 11"/></svg></button>
     <button class="ib sq bare w1" id="rdPt" title="Print (⌘P)" aria-label="Print"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M7 8V4h10v4M7 17H4.5A1.5 1.5 0 0 1 3 15.500V9.500A1.5 1.5 0 0 1 4.5 8h15A1.5 1.5 0 0 1 21 9.500v6a1.5 1.5 0 0 1-1.5 1.500H17M7 14h10v6H7z"/></svg></button>
@@ -1314,12 +1361,12 @@ body.rdt1 :is(#opts,#dest,#tools,#tray){display:none!important}
 <script src="https://cdnjs.cloudflare.com/ajax/libs/pdf-lib/1.17.1/pdf-lib.min.js"></script>
 <script>
 {
-const VERSION = '2.49';
+const VERSION = '2.50';
 // v2.21: false = dropped files wait for Go (Settings › General › Start right away)
 let goNow = false;
 try { goNow = localStorage.getItem('shrink.gonow') === '1'; } catch (e) {}
 // what changed in this version, in plain words: shown after an update and in Settings (version.json carries the same list for the "ready" notice)
-const NOTES = ['PDFs open full size: the window fills the screen and shows the whole page. Closing the PDF puts the window back'];
+const NOTES = ['Fill, sign and comment now look like the rest of Shrink Studio', 'Fill & sign and Comment have their names at the top of an open PDF', 'Form boxes are shaded in the PDF colour, not blue'];
 // earlier versions, one line each: shown in Settings › Updates
 const OLDER = [['2.48', 'Half size unlocks while a PDF is open'], ['2.47', 'Fill, sign and comment on PDFs'], ['2.46', 'PDF reader'], ['2.45', 'Status dot by VPN in Settings'], ['2.44', 'Header fits six tabs'], ['2.43', 'Version at the top; open files from Finder'], ['2.42', 'VPN switches city when one fails'], ['2.40', 'VPN label: city and country code'], ['2.38', 'Audio tab'], ['2.37', 'Proxy renamed VPN; places checked with your login'], ['2.36', 'Presets on PDF, Images and Video'], ['2.35', 'Nord list shows only places that answer'], ['2.34', 'Proxy page; Downloading through VPN in …'], ['2.33', 'Nord proxy places in a list'], ['2.32', 'Proxy address filled in for you'], ['2.31', 'Right-click Process again'], ['2.30', 'Half size: YouTube and Social video line up'], ['2.29', 'Download through a VPN proxy'], ['2.28', 'Right-click Delete on a finished file'], ['2.27', 'Processed Files can always be saved'], ['2.26', 'Settings fit without scrolling; cleaner Processed Files'], ['2.25', 'Never hands back a bigger file'], ['2.24', 'Processed Files stay savable after reopening'], ['2.23', 'Half size shows the whole tab on one screen'], ['2.22', 'Stop button on a file part way through'], ['2.21', 'Go button: change options before files start'], ['2.20', 'Choose folder in Settings › Saving works again'], ['2.19', 'Never makes a video bigger'], ['2.18', 'Fast video on a Mac'], ['2.17', 'iPhone and iPad through a Mac'], ['2.16', 'Social video from any website'], ['2.15', 'Social video tab'], ['2.14', 'Show in Finder waits until a file is saved'], ['2.13', 'Help topics listed on the left in Settings'], ['2.12', 'Settings rebuilt in five sections'], ['2.11', 'Renamed Shrink Studio'], ['2.10', 'Half size works again'], ['2.9', 'Colour: each tab has its own'], ['2.8', 'Half size only touches Shrink’s own window'], ['2.7', 'Short hover tips under the pointer'], ['2.6', 'Right-click a file to change its size'],
   ['2.5', 'Half size window'], ['2.4', 'Much faster reading of scanned PDFs on a Mac'], ['2.3', 'Show in Finder'], ['2.2', 'New look, in light and dark'], ['2.1', 'YouTube video and playlists'], ['2.0', 'Combine and edit PDF pages; photo formats']];
@@ -3185,7 +3232,7 @@ async function openReader(blob, name, opt = {}) {
     if (r.key) shelfNote(r, first);
     rdContents(r); rdMeasure(r); rdSaveB();
     if (kept) rdSay('Your unsaved changes are back.', 'Discard them', () => { r.dirty = false; draftDrop(r); openReader(blob, name, {...opt, back: true}); });
-    else if (r.fields && Object.keys(r.fields).length && !st && !(opt.page > 1)) rdSay('This PDF is a form. Click a blue box to fill it in.');
+    else if (r.fields && Object.keys(r.fields).length && !st && !(opt.page > 1)) rdSay('This PDF is a form. Click a shaded box to fill it in.');
     else if (doc.isPureXfa) rdSay('This is an older kind of Adobe form that only Acrobat can fill in.');
   } catch (e) {
     if (R !== r) return; console.error(e);
@@ -3720,10 +3767,10 @@ function rdToolSet(t) {
 function rdBar() {
   const r = R, b = $('rdK'); b.hidden = !r || !r.bar; if (b.hidden) return; const o = rdSel(), k = o ? o.k : r.tool;
   const cols = k === 'hi' ? HIS : k === 'note' || k === 'sig' || k === 'sel' || !k ? [] : PENS, cur = o ? o.c : rdInk[inkKind(k)], sized = k === 'text' || k === 'date' ? 's' : SHAPED[k] || k === 'ink' ? 'b' : '';
-  b.innerHTML = BARS[r.bar].map(t => `<button type="button" class="ib bare" data-t="${t}" aria-pressed="${t === r.tool}" title="${TOOLS[t][2]}">${ico(TOOLS[t][1])}<span class="tx">${r.bar === 'sign' || innerWidth > 1180 ? TOOLS[t][0] : ''}</span></button>`).join('') +
-    `<div class="end">${cols.map(c => `<button type="button" class="dot" data-c="${c}" style="--dc:${c}" aria-label="Colour" aria-pressed="${c === cur}"><i></i></button>`).join('')}` +
-    (sized ? `<button type="button" class="ib bare" data-a="size" title="${sized === 's' ? 'Letter size' : 'Line thickness'}">${sized === 's' ? (o ? Math.round(o.s) : rdInk.ts) + ' pt' : (o ? o.b : rdInk.w) + ' pt'}</button>` : '') +
-    (o ? `${o.k === 'text' ? '' : `<button type="button" class="ib bare" data-a="note">${o.n ? 'Note' : 'Add note'}</button>`}<button type="button" class="ib bare" data-a="del" title="Delete (⌫)" style="color:var(--bad)">Delete</button>` : '') +
+  b.innerHTML = '<div class="seg">' + BARS[r.bar].map(t => `<button type="button" data-t="${t}" aria-pressed="${t === r.tool}" title="${TOOLS[t][2]}">${ico(TOOLS[t][1])}<span class="tx">${r.bar === 'sign' || innerWidth > 1180 ? TOOLS[t][0] : ''}</span></button>`).join('') +
+    `</div><div class="end">${cols.length ? '<div class="dots">' : ''}${cols.map(c => `<button type="button" class="dot" data-c="${c}" style="--dc:${c}" aria-label="Colour" aria-pressed="${c === cur}"><i></i></button>`).join('')}${cols.length ? '</div>' : ''}` +
+    (sized ? `<button type="button" class="chip" data-a="size" title="${sized === 's' ? 'Letter size' : 'Line thickness'}">${sized === 's' ? (o ? Math.round(o.s) : rdInk.ts) + ' pt' : (o ? o.b : rdInk.w) + ' pt'}</button>` : '') +
+    (o ? `${o.k === 'text' ? '' : `<button type="button" class="chip" data-a="note">${o.n ? 'Note' : 'Add note'}</button>`}<button type="button" class="chip red" data-a="del" title="Delete (⌫)">Delete</button>` : '') +
     `<button type="button" class="ib sq bare" data-a="undo" title="Undo (⌘Z)" aria-label="Undo"${r.undo.length ? '' : ' disabled'}>${ico('<path d="M9 7 4 12l5 5M4 12h10a5 5 0 0 1 0 10h-2"/>')}</button></div>`;
   for (const x of b.querySelectorAll('[data-t]')) x.setAttribute('aria-label', TOOLS[x.dataset.t][0]);
 }
@@ -3812,7 +3859,7 @@ async function rdSnap(p, o) { // Copy part as a picture
 function rdNoteX() { const c = $('rdNt'); if (c) c.remove(); }
 function rdCard(i, x, y, ...kids) { rdNoteX(); const c = rdEl('div', {id: 'rdNt', className: 'nt'}, ...kids), p = R.pages[i], z = R.z * PT, e = p.el; rdPages.append(c);
   const most = rdBox.scrollLeft + rdBox.clientWidth - 276; c.style.left = Math.max(8, Math.min(most, e.offsetLeft + x * z + 14)) + 'px'; c.style.top = e.offsetTop + y * z + 'px'; return c; }
-const rdFoot = (t, del) => rdEl('div', {className: 'nf'}, rdEl('span', {textContent: t}), rdEl('button', {type: 'button', className: 'ib', textContent: 'Delete', onclick: del}), rdEl('button', {type: 'button', className: 'ib', textContent: 'Done', onclick: rdNoteX}));
+const rdFoot = (t, del) => rdEl('div', {className: 'nf'}, rdEl('span', {textContent: t}), rdEl('button', {type: 'button', className: 'ib bare', textContent: 'Delete', onclick: del}), rdEl('button', {type: 'button', className: 'save', textContent: 'Done', onclick: rdNoteX}));
 function rdNoteOpen(o) {
   const b = rdBounds(o), a = rdEl('textarea', {value: o.n || '', placeholder: 'Write a note'}); a.setAttribute('aria-label', 'Note'); let first = true;
   a.oninput = () => { if (first) { rdMark(); first = false; } o.n = a.value; rdChanged(); }; a.onkeydown = e => { if (e.key === 'Escape') { e.stopPropagation(); rdNoteX(); rdBox.focus({preventScroll: true}); } };
@@ -3857,7 +3904,7 @@ function rdSigNew(go) {
   const draw = () => { seg.innerHTML = [['draw', 'Draw'], ['type', 'Type'], ['pic', 'Picture']].map(([k, t]) => `<button type="button" data-k="${k}" aria-pressed="${k === how}">${t}</button>`).join(''); name.hidden = how !== 'type'; clear.hidden = how === 'type';
     if (how === 'draw') pad.replaceChildren(rdEl('div', {className: 'ln'}), cv);
     else if (how === 'type') { const g = rdEl('div', {className: 'sigt'}, ...FONTS.map((f, i) => { const b = rdEl('button', {type: 'button', textContent: name.value || 'Your name', onclick: () => { font = i; draw(); }}); b.style.fontFamily = f; b.setAttribute('aria-pressed', i === font); return b; })); pad.replaceChildren(g); }
-    else { const b = pic ? rdEl('img', {src: pic.toDataURL(), alt: '', style: 'width:100%;height:100%;object-fit:contain;padding:10px'}) : rdEl('button', {type: 'button', className: 'ib', textContent: 'Choose a picture…', onclick: () => file.click(), style: 'position:absolute;left:50%;top:50%;transform:translate(-50%,-50%);background:#fff;color:#111;border-color:#cfd1d4'}); pad.replaceChildren(b); } };
+    else { const b = pic ? rdEl('img', {src: pic.toDataURL(), alt: '', style: 'width:100%;height:100%;object-fit:contain;padding:10px'}) : rdEl('button', {type: 'button', className: 'save', textContent: 'Choose a picture…', onclick: () => file.click()}); pad.replaceChildren(b); } };
   seg.onclick = e => { const b = e.target.closest('button'); if (b) { how = b.dataset.k; draw(); if (how === 'type') name.focus(); } }; name.oninput = draw;
   file.onchange = async () => { const f = file.files[0]; if (!f) return; try { const m = await createImageBitmap(f), s = Math.min(1, 1200 / Math.max(m.width, m.height)); pic = rdEl('canvas', {width: Math.round(m.width * s), height: Math.round(m.height * s)}); const c = pic.getContext('2d'); c.drawImage(m, 0, 0, pic.width, pic.height);
     const d = c.getImageData(0, 0, pic.width, pic.height), a = d.data; for (let i = 0; i < a.length; i += 4) { const l = Math.min(a[i], a[i + 1], a[i + 2]); if (l > 200) a[i + 3] = 0; else if (l > 140) a[i + 3] *= (200 - l) / 60; } c.putImageData(d, 0, 0); draw(); } catch (e) { rdSay('That picture couldn’t be opened.'); } }; // white paper becomes see-through
