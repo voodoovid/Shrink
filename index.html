@@ -629,8 +629,8 @@ section>[data-v][hidden]{display:none!important}
 #rdZ{min-width:62px;font-variant-numeric:tabular-nums}
 .rdsep{width:1px;height:20px;background:var(--line);margin:0 4px;flex:none}
 .rdm{flex:1;display:flex;min-height:0;position:relative}
-.rds{flex:none;width:196px;display:flex;flex-direction:column;background:var(--card);border-right:1px solid var(--line)}
-.rds .seg{margin:10px 10px 6px;display:flex}.rds .seg button{flex:1;padding:0 6px;height:28px}
+.rds{flex:none;width:214px;display:flex;flex-direction:column;background:var(--card);border-right:1px solid var(--line)}
+.rds .seg{margin:10px 10px 6px;display:flex}.rds .seg button{flex:1 1 auto;padding:0 5px;height:28px;font-size:12px}
 .rdth{flex:1;overflow:auto;overscroll-behavior:contain;padding:6px 10px 14px}
 .rdth .t{display:grid;justify-items:center;gap:4px;width:100%;padding:8px 0 4px;border:0;background:none;border-radius:var(--r1);font-size:12px;color:var(--mut);font-variant-numeric:tabular-nums}
 .rdth .t i{display:block;width:112px;background:#fff;border-radius:3px;box-shadow:0 0 0 1px var(--line2);overflow:hidden}
@@ -649,7 +649,7 @@ section>[data-v][hidden]{display:none!important}
 .pp>canvas{position:absolute;inset:0;width:100%;height:100%;display:block}
 .rd.night .pp{background:#1a1a1a}.rd.night .pp>canvas,.rd.night .rdth canvas{filter:invert(.9) hue-rotate(180deg)}
 .tl{position:absolute;left:0;top:0;overflow:clip;line-height:1;text-size-adjust:none;-webkit-text-size-adjust:none;transform-origin:0 0;--scale-factor:var(--z);z-index:2;forced-color-adjust:none}
-.tl[data-main-rotation="90"]{transform:rotate(90deg) translateY(-100%)}.tl[data-main-rotation="180"]{transform:rotate(180deg) translate(-100%,-100%)}.tl[data-main-rotation="270"]{transform:rotate(270deg) translateX(-100%)}
+:is(.tl,.fm)[data-main-rotation="90"]{transform:rotate(90deg) translateY(-100%)}:is(.tl,.fm)[data-main-rotation="180"]{transform:rotate(180deg) translate(-100%,-100%)}:is(.tl,.fm)[data-main-rotation="270"]{transform:rotate(270deg) translateX(-100%)}
 .tl :is(span,br){position:absolute;white-space:pre;color:transparent;cursor:text;transform-origin:0 0}
 .tl ::selection{background:color-mix(in srgb,#2f7cf6 35%,transparent)}.tl br::selection{background:transparent}
 .tl .eoc{position:absolute;inset:100% 0 0;z-index:-1;cursor:default;user-select:none;-webkit-user-select:none}.tl .eoc.on{top:0}
@@ -668,6 +668,46 @@ section>[data-v][hidden]{display:none!important}
 .rdmsg{position:absolute;left:50%;bottom:20px;transform:translateX(-50%);z-index:6;display:flex;align-items:center;gap:10px;max-width:calc(100% - 32px);padding:9px 14px;border-radius:10px;background:var(--ink);color:var(--card);font-size:13px;box-shadow:var(--sh2)}
 .rdmsg button{border:0;background:none;color:inherit;font-weight:600;text-decoration:underline;text-underline-offset:3px;white-space:nowrap}
 #rdPr{display:none}
+/* ---- fill, sign and comment (v2.47): a second bar, and a drawing layer over each page ---- */
+.rdk{flex:none;display:flex;align-items:center;gap:2px;min-height:44px;padding:4px 10px;background:var(--card);border-bottom:1px solid var(--line);overflow-x:auto;scrollbar-width:none}
+.rdk .ib{--h:34px;font-size:13px;padding:0 9px;flex:none;gap:6px}.rdk .ib.sq{padding:0}
+.rdk .ib[aria-pressed=true]{background:var(--tab-bg);color:var(--tab-ink)}
+.rdk .end{margin-left:auto;display:flex;align-items:center;gap:2px;flex:none;padding-left:8px}
+.rdk .dot{width:26px;height:34px;padding:0;border:0;background:none;display:grid;place-items:center;flex:none}
+.rdk .dot i{width:18px;height:18px;border-radius:50%;background:var(--dc);box-shadow:inset 0 0 0 1px rgba(0,0,0,.18)}
+.rdk .dot[aria-pressed=true] i{box-shadow:0 0 0 2px var(--card),0 0 0 4px var(--tab)}
+.ov{position:absolute;inset:0;width:100%;height:100%;z-index:4;pointer-events:none;overflow:hidden;touch-action:auto}
+.ov.mul{mix-blend-mode:multiply}.rd.night .ov.mul{mix-blend-mode:screen;opacity:.5}
+.ov [data-o]{pointer-events:none}.ov .hot,.sel .ov [data-o]{pointer-events:all;cursor:pointer}
+.sel .ov [data-o].me{cursor:move}
+.aim .ov:not(.mul){pointer-events:all;cursor:crosshair;touch-action:none}
+.ov .ring{fill:none;stroke:#2f7cf6;stroke-dasharray:4 3;vector-effect:non-scaling-stroke;pointer-events:none}
+.ov .grip{fill:#fff;stroke:#2f7cf6;stroke-width:1.5;vector-effect:non-scaling-stroke;pointer-events:all;cursor:nwse-resize}
+.ed{position:absolute;z-index:6;margin:0;padding:0;border:0;outline:1.5px dashed #2f7cf6;outline-offset:3px;background:rgba(255,255,255,.7);resize:none;overflow:hidden;white-space:pre;line-height:1.2;font-family:Helvetica,Arial,sans-serif;font-feature-settings:normal;min-width:1em}
+.fm{position:absolute;left:0;top:0;transform-origin:0 0;z-index:5;pointer-events:none}
+.fm>*{position:absolute;pointer-events:auto;margin:0;border:0;border-radius:1px;background:rgba(47,124,246,.13);color:#000;font-family:Helvetica,Arial,sans-serif;font-feature-settings:normal;line-height:1.15;padding:0 calc(var(--z)*2px);color-scheme:light}
+.fm>:hover{background:rgba(47,124,246,.2)}.fm>:focus{outline:2px solid #2f7cf6;outline-offset:0;background:#fff}
+.fm>:disabled{background:none;opacity:1}
+.fm textarea{resize:none;white-space:pre-wrap;padding:calc(var(--z)*2px)}
+.fm .bx{padding:0;display:grid;place-items:center;font-weight:700;cursor:pointer;line-height:1}
+.fm .bx.r{border-radius:50%}
+.fm .sg{cursor:pointer;color:#1d4ed8;font-weight:600;overflow:hidden;white-space:nowrap}
+.nt{position:absolute;z-index:8;width:260px;padding:10px;border-radius:12px;border:1px solid var(--line);background:var(--card);box-shadow:var(--sh2);display:grid;gap:8px}
+.nt textarea{width:100%;min-height:84px;padding:8px 10px;border:1px solid var(--line2);border-radius:var(--r1);background:var(--card);color:var(--ink);font:inherit;font-size:13px;resize:vertical}
+.nt p{font-size:13px;white-space:pre-wrap;overflow-wrap:anywhere;max-height:200px;overflow:auto}
+.nt .nf{display:flex;align-items:center;gap:8px;font-size:12px;color:var(--mut)}.nt .nf span{flex:1}
+.nt .ib{--h:28px;font-size:12px;padding:0 10px}
+.rdc{display:grid;grid-template-columns:10px 1fr;gap:0 8px;width:100%;padding:8px 6px;border:0;border-radius:7px;background:none;text-align:left;font-size:13px;line-height:1.35}
+.rdc:hover{background:var(--hover)}.rdc i{width:10px;height:10px;margin-top:4px;border-radius:3px;background:var(--dc);box-shadow:inset 0 0 0 1px rgba(0,0,0,.15)}
+.rdc small{display:block;color:var(--mut);font-size:12px}.rdc span{overflow-wrap:anywhere}
+.sigp{position:relative;border:1px solid var(--line2);border-radius:var(--r2);background:#fff;height:180px;overflow:hidden;color:#111}
+.sigp canvas{display:block;width:100%;height:100%;touch-action:none;cursor:crosshair}
+.sigp .ln{position:absolute;left:24px;right:24px;bottom:44px;border-top:1px solid #d5d7da;pointer-events:none}
+.sigt{display:grid;grid-template-columns:1fr 1fr;gap:8px;height:100%;padding:10px}
+.sigt button{border:1px solid #d5d7da;border-radius:8px;background:#fff;color:#111;font-size:28px;overflow:hidden;white-space:nowrap;padding:0 8px}
+.sigt button[aria-pressed=true]{border-color:var(--tab);box-shadow:0 0 0 1px var(--tab)}
+.menu button img{display:block;height:30px;max-width:180px;object-fit:contain;background:#fff;border-radius:4px;padding:2px 6px}.menu button.pic{height:42px}
+@media(max-width:760px){.rdk .tx{display:none}.rdk .ib:has(.tx){padding:0;width:34px}}
 /* the shelf: PDFs opened lately, on the PDF tab's Read tool */
 .shelf{margin:12px 0 0;overflow:hidden}
 .shelf .sh{display:flex;align-items:center;justify-content:space-between;padding:10px 16px;min-height:44px}
@@ -913,7 +953,7 @@ body.rdt1 :is(#opts,#dest,#tools,#tray){display:none!important}
 
 <section class="rd" id="rd" role="dialog" aria-modal="true" aria-labelledby="rdN" hidden>
   <div class="rdt">
-    <button class="ib sq bare" id="rdSB" title="Pages and contents" aria-label="Pages and contents"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="4" width="18" height="16" rx="2.5"/><path d="M9.5 4v16"/></svg></button>
+    <button class="ib sq bare" id="rdSB" title="Pages, contents and comments" aria-label="Pages, contents and comments"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="4" width="18" height="16" rx="2.5"/><path d="M9.5 4v16"/></svg></button>
     <h2 id="rdN"></h2>
     <div class="rdg">
       <button class="ib sq bare w2" id="rdPv" title="Page before" aria-label="Page before">‹</button>
@@ -927,6 +967,8 @@ body.rdt1 :is(#opts,#dest,#tools,#tray){display:none!important}
       <button class="ib sq bare w2" id="rdZi" title="Bigger (⌘+)" aria-label="Zoom in">+</button>
     </div>
     <i class="rdsep w1"></i>
+    <button class="ib sq bare" id="rdFs" title="Fill and sign" aria-label="Fill and sign" aria-pressed="false"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 20.5h16M5 16l1-4L16 2.5l3 3L9.5 15.5z"/></svg></button>
+    <button class="ib sq bare" id="rdCm" title="Highlight and comment" aria-label="Highlight and comment" aria-pressed="false"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 5h16v11H11l-4 4v-4H4zM8 9h8M8 12h5"/></svg></button>
     <button class="ib sq bare" id="rdF" title="Find (⌘F)" aria-label="Find"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" aria-hidden="true"><circle cx="11" cy="11" r="6.5"/><path d="m16 16 4.5 4.5"/></svg></button>
     <button class="ib sq bare w1" id="rdSp" title="Read aloud" aria-label="Read aloud"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 9.5v5h3.5L12 18.5v-13L7.5 9.5zM15.5 9a4 4 0 0 1 0 6M18 6.5a8 8 0 0 1 0 11"/></svg></button>
     <button class="ib sq bare w1" id="rdPt" title="Print (⌘P)" aria-label="Print"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M7 8V4h10v4M7 17H4.5A1.5 1.5 0 0 1 3 15.500V9.500A1.5 1.5 0 0 1 4.5 8h15A1.5 1.5 0 0 1 21 9.500v6a1.5 1.5 0 0 1-1.5 1.500H17M7 14h10v6H7z"/></svg></button>
@@ -934,11 +976,13 @@ body.rdt1 :is(#opts,#dest,#tools,#tray){display:none!important}
     <button class="save" id="rdSv" title="Save the new copy" hidden>Save</button>
     <button class="ib sq" id="rdX" title="Close (Esc)" aria-label="Close">✕</button>
   </div>
+  <div class="rdk" id="rdK" role="toolbar" aria-label="Tools" hidden></div>
   <div class="rdm">
     <aside class="rds" id="rdS" hidden>
       <div class="seg" id="rdSs" role="group" aria-label="What to show here"></div>
       <div class="rdth" id="rdT"></div>
       <div class="rdth" id="rdO" hidden></div>
+      <div class="rdth" id="rdC" hidden></div>
     </aside>
     <div class="rdv" id="rdV" tabindex="0" aria-label="Pages"><div class="rdp" id="rdP"></div></div>
     <form class="rdb" id="rdQ" role="search" hidden>
@@ -961,6 +1005,13 @@ body.rdt1 :is(#opts,#dest,#tools,#tray){display:none!important}
   </div>
 </section>
 <div id="rdPr" aria-hidden="true"></div>
+
+<div class="scrim" id="rdDS">
+  <div class="dlg" role="dialog" aria-modal="true" aria-labelledby="rdDT" style="width:min(480px,100%)">
+    <div class="dh"><h2 id="rdDT"></h2><button class="ib sq" id="rdDX" title="Close" aria-label="Close">✕</button></div>
+    <div class="db" id="rdDB"></div>
+  </div>
+</div>
 
 <div class="scrim" id="rdIS">
   <div class="dlg" role="dialog" aria-modal="true" aria-labelledby="rdIT">
@@ -1144,7 +1195,9 @@ body.rdt1 :is(#opts,#dest,#tools,#tray){display:none!important}
             <b>Flatten</b><span>Pages become pictures. Smallest for scans.</span>
             <b>Searchable</b><span>Adds text to scans so you can search them. Faster with the Mac helper.</span>
             <b>Target size</b><span>Fits the PDF to the size you type.</span>
-            <b>Read</b><span>Opens a PDF here: find, contents, print, read aloud. ⋯ has more.</span>
+            <b>Read</b><span>Opens a PDF here: find, print, read aloud. ⋯ has more.</span>
+            <b>Sign</b><span>In Read, the pen: fill in forms, add text and your signature.</span>
+            <b>Comment</b><span>In Read, the bubble: highlight, notes, drawing, stamps.</span>
             <b>Edit</b><span>Merge, reorder, turn, remove or split pages.</span>
           </div>
         </details>
@@ -1261,14 +1314,14 @@ body.rdt1 :is(#opts,#dest,#tools,#tray){display:none!important}
 <script src="https://cdnjs.cloudflare.com/ajax/libs/pdf-lib/1.17.1/pdf-lib.min.js"></script>
 <script>
 {
-const VERSION = '2.46';
+const VERSION = '2.47';
 // v2.21: false = dropped files wait for Go (Settings › General › Start right away)
 let goNow = false;
 try { goNow = localStorage.getItem('shrink.gonow') === '1'; } catch (e) {}
 // what changed in this version, in plain words: shown after an update and in Settings (version.json carries the same list for the "ready" notice)
-const NOTES = ['New: read PDFs in Shrink. PDF tab › Read, or press Read on any PDF', 'Thumbnails, contents, find, zoom, two pages, dark pages, print and read aloud'];
+const NOTES = ['Fill in and sign PDFs: type into forms, add text and ticks, and your signature', 'Comment on PDFs: highlight, notes, drawing, shapes and stamps', 'Save makes a new copy that Preview and Acrobat can show'];
 // earlier versions, one line each: shown in Settings › Updates
-const OLDER = [['2.45', 'Status dot by VPN in Settings'], ['2.44', 'Header fits six tabs'], ['2.43', 'Version at the top; open files from Finder'], ['2.42', 'VPN switches city when one fails'], ['2.40', 'VPN label: city and country code'], ['2.38', 'Audio tab'], ['2.37', 'Proxy renamed VPN; places checked with your login'], ['2.36', 'Presets on PDF, Images and Video'], ['2.35', 'Nord list shows only places that answer'], ['2.34', 'Proxy page; Downloading through VPN in …'], ['2.33', 'Nord proxy places in a list'], ['2.32', 'Proxy address filled in for you'], ['2.31', 'Right-click Process again'], ['2.30', 'Half size: YouTube and Social video line up'], ['2.29', 'Download through a VPN proxy'], ['2.28', 'Right-click Delete on a finished file'], ['2.27', 'Processed Files can always be saved'], ['2.26', 'Settings fit without scrolling; cleaner Processed Files'], ['2.25', 'Never hands back a bigger file'], ['2.24', 'Processed Files stay savable after reopening'], ['2.23', 'Half size shows the whole tab on one screen'], ['2.22', 'Stop button on a file part way through'], ['2.21', 'Go button: change options before files start'], ['2.20', 'Choose folder in Settings › Saving works again'], ['2.19', 'Never makes a video bigger'], ['2.18', 'Fast video on a Mac'], ['2.17', 'iPhone and iPad through a Mac'], ['2.16', 'Social video from any website'], ['2.15', 'Social video tab'], ['2.14', 'Show in Finder waits until a file is saved'], ['2.13', 'Help topics listed on the left in Settings'], ['2.12', 'Settings rebuilt in five sections'], ['2.11', 'Renamed Shrink Studio'], ['2.10', 'Half size works again'], ['2.9', 'Colour: each tab has its own'], ['2.8', 'Half size only touches Shrink’s own window'], ['2.7', 'Short hover tips under the pointer'], ['2.6', 'Right-click a file to change its size'],
+const OLDER = [['2.46', 'PDF reader'], ['2.45', 'Status dot by VPN in Settings'], ['2.44', 'Header fits six tabs'], ['2.43', 'Version at the top; open files from Finder'], ['2.42', 'VPN switches city when one fails'], ['2.40', 'VPN label: city and country code'], ['2.38', 'Audio tab'], ['2.37', 'Proxy renamed VPN; places checked with your login'], ['2.36', 'Presets on PDF, Images and Video'], ['2.35', 'Nord list shows only places that answer'], ['2.34', 'Proxy page; Downloading through VPN in …'], ['2.33', 'Nord proxy places in a list'], ['2.32', 'Proxy address filled in for you'], ['2.31', 'Right-click Process again'], ['2.30', 'Half size: YouTube and Social video line up'], ['2.29', 'Download through a VPN proxy'], ['2.28', 'Right-click Delete on a finished file'], ['2.27', 'Processed Files can always be saved'], ['2.26', 'Settings fit without scrolling; cleaner Processed Files'], ['2.25', 'Never hands back a bigger file'], ['2.24', 'Processed Files stay savable after reopening'], ['2.23', 'Half size shows the whole tab on one screen'], ['2.22', 'Stop button on a file part way through'], ['2.21', 'Go button: change options before files start'], ['2.20', 'Choose folder in Settings › Saving works again'], ['2.19', 'Never makes a video bigger'], ['2.18', 'Fast video on a Mac'], ['2.17', 'iPhone and iPad through a Mac'], ['2.16', 'Social video from any website'], ['2.15', 'Social video tab'], ['2.14', 'Show in Finder waits until a file is saved'], ['2.13', 'Help topics listed on the left in Settings'], ['2.12', 'Settings rebuilt in five sections'], ['2.11', 'Renamed Shrink Studio'], ['2.10', 'Half size works again'], ['2.9', 'Colour: each tab has its own'], ['2.8', 'Half size only touches Shrink’s own window'], ['2.7', 'Short hover tips under the pointer'], ['2.6', 'Right-click a file to change its size'],
   ['2.5', 'Half size window'], ['2.4', 'Much faster reading of scanned PDFs on a Mac'], ['2.3', 'Show in Finder'], ['2.2', 'New look, in light and dark'], ['2.1', 'YouTube video and playlists'], ['2.0', 'Combine and edit PDF pages; photo formats']];
 const P = {
   small:    {label:'Smallest', dpi:96,  q:.55, edge:1600, pdfEdge:1200, mp3:128, hint:{pdf:'Smallest PDF. Fine for email and screens.', img:'Smallest photo, up to 1600 px.', vid:'Smallest MP3. Fine for speech.'}},
@@ -1277,6 +1330,7 @@ const P = {
   hd:       {label:'1080p',    dpi:144, q:.80, edge:1920, pdfEdge:1920, mp3:192, hint:{pdf:'Pictures in the PDF sized for a 1080p screen.', img:'Sized for a 1080p screen (1920 px).', vid:'Good for music.'}}
 };
 // v1.5: videos are always made 1080p (1920×1080 or smaller) H.264 MP4 — plays smoothly on tablets like the Fire
+// v2.47: fill, sign and comment in the reader (R.objs, rdShape, rdWrite); forms are filled by pdf.js (rdForm, saveDocument); unsaved changes kept in shrink.rddrafts
 // v2.46: the PDF reader (openReader, R): PDF tab › Read, and Read on every PDF; replaces the browser's own viewer in Show. The shelf keeps the last 12 PDFs (localStorage shrink.read, files in IndexedDB kv 'read|…')
 // v2.7: short hover tips in a larger font under the pointer; every setting's description is about its own tab
 // v2.31: right-click Process again on downloads, made PDFs and Processed Files: the finished file goes back in as a new file (waits for Go)
@@ -1352,7 +1406,7 @@ const SOUNDS = {
 };
 const PTOOLS = {
   shrink: {label:'Shrink', hint:'Makes PDFs smaller.'},
-  read:   {label:'Read', hint:'Opens a PDF to read, search or print.'},
+  read:   {label:'Read', hint:'Read, fill in, sign and comment on a PDF.'},
   edit:   {label:'Combine & edit<span class="lw"> pages</span>', hint:'Merge, reorder, turn, remove or split pages.'}
 };
 const PTARGET = {
@@ -1451,7 +1505,7 @@ function setTab(k, focus) {
   document.body.classList.toggle('rdt1', rd);
   $('board').hidden = !ed || !bpages.length;
   if (ed) { $('dropT').textContent = 'Drop PDFs to combine or edit'; $('dropS').textContent = 'Their pages appear below. Reorder, turn, remove, then make one PDF or split it.'; }
-  if (rd) { $('dropT').textContent = 'Drop a PDF to read'; $('dropS').textContent = 'It opens here. Your file isn’t changed.'; $('drop').title = 'Drop or click to choose'; }
+  if (rd) { $('dropT').textContent = 'Drop a PDF to read'; $('dropS').textContent = 'Fill it in, sign it or comment on it. Your file isn’t changed.'; $('drop').title = 'Drop or click to choose'; }
   if (window.shrinkReady) drawShelf();
 }
 const bpages = [], bsrcs = [];
@@ -3099,20 +3153,23 @@ const rdEl = (tag, props, ...kids) => { const e = Object.assign(document.createE
 
 async function openReader(blob, name, opt = {}) {
   closeReader(true);
-  const r = R = {blob, name, it: opt.it || null, key: opt.key || '', pages: [], rot: 0, z: 1, fit: 'width', at: 0, hits: [], hit: -1, texts: []};
+  const st = opt.state, r = R = {blob, blob0: blob, name, objs: [], pics: {}, undo: [], redo: [], form: new Map(), sel: null, bar: '', tool: '', it: opt.it || null, key: opt.key || '', pages: [], rot: 0, z: 1, fit: 'width', at: 0, hits: [], hit: -1, texts: []};
   if (!opt.back) rdLast = document.activeElement;
   $('rd').hidden = false; $('rd').classList.toggle('night', rdNight); $('rdP').classList.toggle('two', rdTwo);
   document.documentElement.style.overflow = 'hidden'; rdInert(true);
   $('rdN').textContent = name; $('rdN').title = name; $('rdPn').textContent = ''; $('rdPg').value = '';
-  $('rdSv').hidden = !r.it || !!r.it.recent; if (r.it) $('rdSv').textContent = r.it.saved ? 'Saved ✓' : 'Save';
+  r.draft = opt.draft || draftKey(r); rdSaveB(); rdBarSet('');
   $('rdS').hidden = true; rdPages.replaceChildren(); rdSay('');
   rdWall(rdEl('p', {className: 'hint', textContent: 'Opening…'})); rdBox.focus({preventScroll: true});
   try {
     if (!window.pdfjsLib) throw vErr('The PDF engine didn’t load. Check the internet connection, then open the PDF again.');
-    const data = new Uint8Array(await blob.arrayBuffer()); if (R !== r) return;
+    const old = st || await rdLift(blob); if (R !== r) return; if (old) { r.blob = old.blob; r.objs = old.objs; r.pics = old.pics; } // what Shrink added before can be changed again
+    const kept = !st && draftAll().find(d => d.k === r.draft); if (kept) { r.objs = kept.o; r.pics = {...r.pics, ...kept.p}; r.form = new Map(kept.f); r.dirty = true; r.filled = r.form.size > 0; } // changes that weren't saved last time
+    const data = new Uint8Array(await r.blob.arrayBuffer()); if (R !== r) return; r.signed = rdHas(data, '/ByteRange');
     r.task = pdfjsLib.getDocument({data, worker: pdfWorker || undefined, isEvalSupported: false, useSystemFonts: true, cMapUrl: CMAPS, cMapPacked: true});
     r.task.onPassword = (give, why) => { if (R === r) rdPassword(give, why === pdfjsLib.PasswordResponses.INCORRECT_PASSWORD); };
     const doc = r.doc = await r.task.promise; if (R !== r) return;
+    r.fields = await doc.getFieldObjects().catch(() => null); for (const [k, x] of r.form) doc.annotationStorage.setValue(k, {value: x});
     const first = await doc.getPage(1), v = first.getViewport({scale: 1}); if (R !== r) return;
     for (let i = 0; i < doc.numPages; i++) {
       const el = rdEl('div', {className: 'pp'}); el.dataset.i = i; el.setAttribute('role', 'group'); el.setAttribute('aria-label', 'Page ' + (i + 1));
@@ -3126,7 +3183,10 @@ async function openReader(blob, name, opt = {}) {
     if (opt.page > 1) rdTo(opt.page - 1); else rdBox.scrollTop = 0;
     rdNow(); rdDraw(); rdBox.focus({preventScroll: true});
     if (r.key) shelfNote(r, first);
-    rdContents(r); rdMeasure(r);
+    rdContents(r); rdMeasure(r); rdSaveB();
+    if (kept) rdSay('Your unsaved changes are back.', 'Discard them', () => { r.dirty = false; draftDrop(r); openReader(blob, name, {...opt, back: true}); });
+    else if (r.fields && Object.keys(r.fields).length && !st && !(opt.page > 1)) rdSay('This PDF is a form. Click a blue box to fill it in.');
+    else if (doc.isPureXfa) rdSay('This is an older kind of Adobe form that only Acrobat can fill in.');
   } catch (e) {
     if (R !== r) return; console.error(e);
     rdWall(rdEl('div', {}, rdEl('h2', {textContent: 'This PDF couldn’t be opened'}), rdEl('p', {className: 'hint', textContent: e && e.shrinkMsg || 'The file may be damaged, or isn’t really a PDF.'}), rdEl('button', {className: 'ib', textContent: 'Close', onclick: () => closeReader()})));
@@ -3142,11 +3202,11 @@ function rdPassword(give, wrong) {
 // while the reader is open the page behind it can't be reached with the keyboard (menus and notices still can)
 const rdInert = on => { for (const e of document.querySelectorAll('.top, main.wrap > :not(#menu, #tip, #upd)')) e.inert = on; };
 function closeReader(swap) {
-  if (!R) return; const r = R;
+  if (!R) return; const r = R; rdTypeEnd(); if (r.dirty) draftPut(r); clearTimeout(r.dt); rdNoteX();
   shelfSpot(true); rdHush(); R = null; clearTimeout(rdMsT);
   if (r.job) r.job.cancel(); if (r.eyes) r.eyes.disconnect();
   if (r.task) r.task.destroy().catch(() => {});
-  $('rdQ').hidden = true; $('rdQn').textContent = ''; rdPages.replaceChildren(); $('rdT').replaceChildren(); $('rdO').replaceChildren(); $('rdPr').replaceChildren(); rdWall(); rdSay('');
+  $('rdK').hidden = true; $('rdC').replaceChildren(); $('rdQ').hidden = true; $('rdQn').textContent = ''; rdPages.replaceChildren(); $('rdT').replaceChildren(); $('rdO').replaceChildren(); $('rdPr').replaceChildren(); rdWall(); rdSay('');
   if (swap) return;
   $('rd').hidden = true; document.documentElement.style.overflow = ''; rdInert(false);
   if (document.fullscreenElement && r.full) document.exitFullscreen().catch(() => {});
@@ -3171,13 +3231,13 @@ function rdFit() { // the zoom that Fit width or Whole page gives, for the page 
   if (!R || !R.pages.length) return;
   if (R.fit) {
     const at = rdTwo ? R.at - R.at % 2 : R.at, row = R.pages.slice(at, at + (rdTwo ? 2 : 1)), t = rdTurned();
-    const w = row.reduce((s, p) => s + (t ? p.h : p.w), 0), h = Math.max(...row.map(p => t ? p.w : p.h));
+    const wd = p => t ? p.h : p.w, w = R.fit === 'width' ? (rdTwo ? 2 : 1) * R.pages.reduce((m, p) => wd(p) <= 1.6 * wd(R.pages[0]) ? Math.max(m, wd(p)) : m, 0) : row.reduce((s, p) => s + wd(p), 0), h = Math.max(...row.map(p => t ? p.w : p.h));
     const zw = (rdBox.clientWidth - 34 - (rdTwo ? 4 : 0)) / w, zh = (rdBox.clientHeight - 32) / h;
     R.z = Math.max(.1, (R.fit === 'page' ? Math.min(zw, zh) : Math.min(zw, 2.2 * PT)) / PT);
   }
-  rdPages.style.setProperty('--z', R.z * PT); $('rdZ').textContent = Math.round(R.z * 100) + '%';
+  rdPages.style.setProperty('--z', R.z * PT); if (R.sel) rdOvers(); $('rdZ').textContent = Math.round(R.z * 100) + '%';
 }
-function rdZoom(z, x, y) { if (!R || !R.pages.length) return; rdHold(x, y, () => { if (typeof z === 'string') R.fit = z; else { R.fit = ''; R.z = Math.min(8, Math.max(.1, z)); } rdFit(); }); rdSoon(120); }
+function rdZoom(z, x, y) { if (!R || !R.pages.length) return; rdNoteX(); rdHold(x, y, () => { if (typeof z === 'string') R.fit = z; else { R.fit = ''; R.z = Math.min(8, Math.max(.1, z)); } rdFit(); }); rdSoon(120); }
 const rdStep = d => rdZoom(d > 0 ? ZOOMS.find(z => z > R.z * 1.01) || 8 : [...ZOOMS].reverse().find(z => z < R.z * .99) || .1);
 function rdGo(i, frac) { // to a page, or a height within it (0 = top)
   if (!R || !R.pages.length) return; i = Math.max(0, Math.min(R.pages.length - 1, i));
@@ -3199,7 +3259,7 @@ const rdShowIn = (box, e) => { const a = box.getBoundingClientRect(), b = e.getB
 const rdTo = i => { if (!R || !R.pages.length) return; R.want = Math.max(0, Math.min(R.pages.length - 1, i)); rdGo(R.want); rdDraw(); };
 async function rdMeasure(r) { // pages can differ in size: learn the real sizes without moving the page on screen
   let odd = [];
-  const put = () => { if (!odd.length) return; const o = odd; odd = []; rdHold(null, null, () => { for (const [p, w, h] of o) { p.w = w; p.h = h; rdSize(p); const t = $('rdT').children[p.i]; if (t) t.firstChild.style.aspectRatio = w + '/' + h; } if (o.some(x => x[0].i === R.at)) rdFit(); }); rdSoon(0); };
+  const put = () => { if (!odd.length) return; const o = odd; odd = []; rdHold(null, null, () => { for (const [p, w, h] of o) { p.w = w; p.h = h; rdSize(p); const t = $('rdT').children[p.i]; if (t) t.firstChild.style.aspectRatio = w + '/' + h; } rdFit(); }); rdSoon(0); };
   for (let i = 1; i < r.pages.length; i++) {
     let v; try { v = (await r.doc.getPage(i + 1)).getViewport({scale: 1}); } catch (e) { continue; }
     if (R !== r) return;
@@ -3230,7 +3290,7 @@ async function rdDraw() {
     }
   } finally { r.drawing = false; }
 }
-function rdFree(p) { if (p.cv) { p.cv.width = p.cv.height = 0; p.cv.remove(); p.cv = null; } p.key = ''; for (const k of ['tl', 'hl', 'lk']) if (p[k]) { p[k].remove(); p[k] = null; } p.divs = null; }
+function rdFree(p) { if (p.cv) { p.cv.width = p.cv.height = 0; p.cv.remove(); p.cv = null; } p.key = ''; for (const k of ['tl', 'hl', 'lk', 'oh', 'ov', 'fm']) if (p[k]) { p[k].remove(); p[k] = null; } p.divs = null; }
 const rdView = (pg, scale) => pg.getViewport({scale, rotation: (pg.rotate + R.rot) % 360});
 async function rdPaint(r, p) {
   const s = rdSharp(p), key = s + '|' + r.rot;
@@ -3238,7 +3298,7 @@ async function rdPaint(r, p) {
     const pg = await r.doc.getPage(p.i + 1); if (R !== r) return;
     if (p.key !== key) {
       const v = rdView(pg, s), cv = document.createElement('canvas'); cv.width = Math.max(1, Math.round(v.width)); cv.height = Math.max(1, Math.round(v.height));
-      const job = pg.render({canvasContext: cv.getContext('2d', {alpha: false}), viewport: v}); r.job = {i: p.i, cancel: () => job.cancel()};
+      const job = pg.render({canvasContext: cv.getContext('2d', {alpha: false}), viewport: v, annotationMode: pdfjsLib.AnnotationMode.ENABLE_FORMS}); r.job = {i: p.i, cancel: () => job.cancel()};
       try { await job.promise; } finally { r.job = null; }
       if (R !== r) return;
       if (p.cv) { p.cv.width = p.cv.height = 0; p.cv.remove(); }
@@ -3264,14 +3324,16 @@ async function rdLayer(r, p, pg) { // the invisible words over the picture (to s
     tl.onmousedown = () => { eoc.classList.add('on'); addEventListener('mouseup', () => eoc.classList.remove('on'), {once: true}); };
     const lk = rdEl('div', {className: 'lk'});
     for (const n of notes) {
-      if (n.subtype !== 'Link' || !(n.url || n.dest)) continue;
+      const talk = KIND[n.subtype] && says(n); if (!talk && (n.subtype !== 'Link' || !(n.url || n.dest))) continue;
       const [x1, y1, x2, y2] = pdfjsLib.Util.normalizeRect(v.convertToViewportRectangle(n.rect)), a = rdEl('a', {});
       a.style.cssText = `left:${x1 / v.width * 100}%;top:${y1 / v.height * 100}%;width:${(x2 - x1) / v.width * 100}%;height:${(y2 - y1) / v.height * 100}%`;
-      if (n.url) { a.href = n.url; a.target = '_blank'; a.rel = 'noopener noreferrer'; a.title = n.url; } else { a.href = '#'; a.setAttribute('aria-label', 'Go to its page'); a.onclick = e => { e.preventDefault(); rdDest(n.dest); }; }
+      if (talk) { a.href = '#'; a.title = talk.slice(0, 120); a.onclick = e => { e.preventDefault(); rdTheirs(p, v, n); }; }
+      else if (n.url) { a.href = n.url; a.target = '_blank'; a.rel = 'noopener noreferrer'; a.title = n.url; } else { a.href = '#'; a.setAttribute('aria-label', 'Go to its page'); a.onclick = e => { e.preventDefault(); rdDest(n.dest); }; }
       lk.append(a);
     }
-    for (const k of ['tl', 'hl', 'lk']) if (p[k]) p[k].remove();
-    p.hl = rdEl('div', {className: 'hl3'}); p.tl = tl; p.lk = lk; p.divs = divs; p.el.append(p.hl, tl, lk);
+    for (const k of ['tl', 'hl', 'lk', 'oh', 'ov', 'fm']) if (p[k]) p[k].remove();
+    p.hl = rdEl('div', {className: 'hl3'}); p.tl = tl; p.lk = lk; p.divs = divs; p.ov = document.createElementNS('http://www.w3.org/2000/svg', 'svg'); p.ov.setAttribute('class', 'ov'); p.oh = p.ov.cloneNode(); p.oh.setAttribute('class', 'ov mul'); p.fm = rdForm(r, p, pg.getViewport({scale: 1}), notes);
+    p.fm.dataset.mainRotation = rot; p.fm.style.cssText = `width:calc(var(--z)*${p.w}px);height:calc(var(--z)*${p.h}px)`; p.el.append(p.hl, tl, lk, p.oh, p.ov, p.fm); rdOver(p);
     rdMarks(p);
   })().finally(() => { p.making = null; });
 }
@@ -3315,10 +3377,10 @@ async function rdContents(r) {
   if (!$('rdS').hidden) rdSideShow(rdSide);
 }
 function rdSideShow(k) { // '' = closed, 'pages' or 'toc'
-  const more = R && (R.outline || R.files); $('rdS').hidden = !k; $('rdSB').setAttribute('aria-pressed', !!k);
-  const show = k === 'toc' && more ? 'toc' : 'pages';
-  $('rdSs').hidden = !more; $('rdSs').innerHTML = [['pages', 'Pages'], ['toc', 'Contents']].map(([v, t]) => `<button type="button" data-k="${v}" aria-pressed="${v === show}">${t}</button>`).join('');
-  $('rdT').hidden = show !== 'pages'; $('rdO').hidden = show !== 'toc';
+  const more = R && (R.outline || R.files); rdNoteX(); $('rdS').hidden = !k; $('rdSB').setAttribute('aria-pressed', !!k);
+  const show = k === 'toc' && more || k === 'notes' ? k : 'pages';
+  $('rdSs').innerHTML = [['pages', 'Pages'], ...(more ? [['toc', 'Contents']] : []), ['notes', 'Comments']].map(([v, t]) => `<button type="button" data-k="${v}" aria-pressed="${v === show}">${t}</button>`).join('');
+  $('rdT').hidden = show !== 'pages'; $('rdO').hidden = show !== 'toc'; $('rdC').hidden = show !== 'notes'; if (k && show === 'notes' && R && R.pages.length) rdNotes();
   if (R && R.pages.length) { if (R.fit) rdHold(null, null, rdFit); rdSoon(60); const c = $('rdT').children[R.at]; if (k && c) { c.setAttribute('aria-current', 'true'); rdShowIn($('rdT'), c); } }
 }
 const rdSideSet = k => { rdSide = k; keep('shrink.rdside', k); rdSideShow(k); };
@@ -3423,12 +3485,14 @@ $('rdAv').onclick = e => rdMenuAt(e.currentTarget, rdVoices().filter((v, i, a) =
 
 // ---- print: the pages as pictures in a hidden part of this page that only the printer sees ----
 async function rdPrint() {
-  const r = R; if (!r || !r.pages.length || r.printing) return; r.printing = true; const urls = [], box = $('rdPr');
+  const r = R; if (!r || !r.pages.length || r.printing) return; r.printing = true; const urls = [], box = $('rdPr'); let tmp = null;
   try {
+    rdTypeEnd(); rdSay('Getting ready to print…', '', null, true);
+    const doc = r.objs.length || r.filled ? tmp = await pdfjsLib.getDocument({data: new Uint8Array(await (await rdBytes(r)).arrayBuffer()), worker: pdfWorker || undefined, isEvalSupported: false, useSystemFonts: true, cMapUrl: CMAPS, cMapPacked: true}).promise : r.doc; if (R !== r) return; // with what was added
     const first = r.pages[0], css = rdEl('style', {textContent: `@page{margin:0;size:${(first.w / 72).toFixed(3)}in ${(first.h / 72).toFixed(3)}in}`}), els = [css];
     for (let i = 0; i < r.pages.length; i++) {
       rdSay(`Getting ready to print: page ${i + 1} of ${r.pages.length}`, '', null, true);
-      const pg = await r.doc.getPage(i + 1), v1 = pg.getViewport({scale: 1}), turn = v1.width > v1.height !== first.w > first.h ? 90 : 0; // a sideways page is turned to fit the sheet
+      const pg = await doc.getPage(i + 1), v1 = pg.getViewport({scale: 1}), turn = v1.width > v1.height !== first.w > first.h ? 90 : 0; // a sideways page is turned to fit the sheet
       const v = pg.getViewport({scale: Math.min((r.pages.length > 60 ? 150 : 200) / 72, 4000 / Math.max(v1.width, v1.height)), rotation: (pg.rotate + turn) % 360}), cv = rdEl('canvas', {width: Math.round(v.width), height: Math.round(v.height)});
       await pg.render({canvasContext: cv.getContext('2d', {alpha: false}), viewport: v, intent: 'print'}).promise; const u = URL.createObjectURL(await toBlob(cv, .92)); cv.width = cv.height = 0; urls.push(u); if (R !== r) return;
       const im = rdEl('img', {src: u, alt: ''}); await im.decode().catch(() => {}); els.push(im);
@@ -3437,8 +3501,8 @@ async function rdPrint() {
     let shown = false; const saw = () => { shown = true; }; addEventListener('beforeprint', saw);
     await new Promise(s => setTimeout(s, 60)); window.print(); removeEventListener('beforeprint', saw);
     if (!shown) rdSay('Printing isn’t available in this window. Save the PDF, then print it from Preview.');
-  } catch (e) { console.error(e); if (R === r) rdSay('Couldn’t get the pages ready to print.'); }
-  finally { r.printing = false; const tidy = () => { document.body.classList.remove('printing'); box.replaceChildren(); urls.forEach(u => URL.revokeObjectURL(u)); };
+  } catch (e) { console.error(e); if (R === r) rdSay(e.shrinkMsg || 'Couldn’t get the pages ready to print.'); }
+  finally { r.printing = false; if (tmp) tmp.destroy(); const tidy = () => { document.body.classList.remove('printing'); box.replaceChildren(); urls.forEach(u => URL.revokeObjectURL(u)); };
     if (/^((?!chrome).)*safari/i.test(navigator.userAgent)) setTimeout(tidy, 60000); else tidy(); } // Safari goes on while its print window is open
 }
 
@@ -3452,29 +3516,29 @@ $('rdM').onclick = e => { if (!R) return; const ok = R.pages.length > 0, it = R.
   ...(document.fullscreenEnabled ? [[document.fullscreenElement ? 'Leave full screen' : 'Full screen', rdFull]] : []),
   ['This PDF'], ...(ok ? [['Read aloud', () => rdAloud()], ['Print…', rdPrint]] : []),
   ...(it && canReveal() ? [it.saved ? ['Show in Finder', async () => { const m = await revealIt(it); rdSay(m || 'Shown in Finder'); }] : ['Show in Finder', 'Save first', 'off']] : []),
-  ...(it && !it.recent ? [] : [['Shrink it', rdShrink]]), ['Combine & edit its pages', () => { const f = rdFile(); closeReader(); setPtool('edit'); addToBoard([f]); }],
-  ['Open in a new tab', () => { const u = URL.createObjectURL(R.blob); window.open(u, '_blank'); setTimeout(() => URL.revokeObjectURL(u), 60000); }],
+  ...(it && !it.recent ? [] : [['Shrink it', rdShrink]]), ['Combine & edit its pages', async () => { const f = await rdFile(); if (!f) return; closeReader(); setPtool('edit'); addToBoard([f]); }],
+  ...(ok ? [['Copy part as a picture', () => { rdNoteX(); rdToolSet('snap'); rdSay('Drag over the part to copy.'); }]] : []),
+  ['Open in a new tab', () => { const u = URL.createObjectURL(R.blob0); window.open(u, '_blank'); setTimeout(() => URL.revokeObjectURL(u), 60000); }],
   ...(ok ? [['About this PDF', rdInfo]] : [])]); };
-const rdFile = () => new File([R.blob], R.name, {type: 'application/pdf'});
+const rdFile = async () => { const r = R; rdTypeEnd(); try { const b = r.dirty ? await rdBytes(r) : r.blob0; return R === r ? new File([b], r.name, {type: 'application/pdf'}) : null; } catch (e) { rdSay(e.shrinkMsg || 'Couldn’t add your changes.'); return null; } }; // with what was added
 function setPtool(k) { ptool = k; keep('shrink.ptool', k); if (tab !== 'pdf') setTab('pdf'); drawPdfImg(); }
-function rdShrink() { const f = rdFile(); closeReader(); setPtool('shrink'); addFiles([f]); }
+async function rdShrink() { const f = await rdFile(); if (!f) return; closeReader(); setPtool('shrink'); addFiles([f]); }
 function rdTurn(d) { const at = R.at; R.rot = (R.rot + d) % 360; R.pages.forEach(p => { rdFree(p); rdSize(p); }); rdFit(); rdTo(at); }
 function rdFull() { if (document.fullscreenElement) document.exitFullscreen(); else { R.full = true; document.documentElement.requestFullscreen().catch(() => rdSay('Full screen isn’t available here.')); } }
 async function rdInfo() {
   const r = R, m = await r.doc.getMetadata().catch(() => ({info: {}})), i = m.info || {}, p = r.pages[r.at]; if (R !== r) return;
   const day = s => { const x = /^D:(\d{4})(\d\d)?(\d\d)?/.exec(s || ''); return x ? new Date(+x[1], (x[2] || 1) - 1, +x[3] || 1).toLocaleDateString() : ''; }, inch = n => (n / 72).toFixed(2).replace(/\.?0+$/, '');
-  $('rdI').innerHTML = [['File', r.name], ['Title', i.Title], ['Author', i.Author], ['Subject', i.Subject], ['Keywords', i.Keywords], ['Size', fmt(r.blob.size)], ['Pages', r.pages.length], ['Page size', `${inch(p.w)} × ${inch(p.h)} in (${Math.round(p.w / 72 * 25.4)} × ${Math.round(p.h / 72 * 25.4)} mm)`], ['Made', day(i.CreationDate)], ['Changed', day(i.ModDate)], ['Made with', [i.Creator, i.Producer].filter(Boolean).join(', ')], ['PDF version', i.PDFFormatVersion], ['Password', r.locked ? 'Yes' : '']]
+  $('rdI').innerHTML = [['File', r.name], ['Title', i.Title], ['Author', i.Author], ['Subject', i.Subject], ['Keywords', i.Keywords], ['Size', fmt(r.blob0.size)], ['Pages', r.pages.length], ['Page size', `${inch(p.w)} × ${inch(p.h)} in (${Math.round(p.w / 72 * 25.4)} × ${Math.round(p.h / 72 * 25.4)} mm)`], ['Made', day(i.CreationDate)], ['Changed', day(i.ModDate)], ['Made with', [i.Creator, i.Producer].filter(Boolean).join(', ')], ['PDF version', i.PDFFormatVersion], ['Password', r.locked ? 'Yes' : ''], ['Digital signature', r.signed ? 'Yes. Shrink doesn’t check if it is valid.' : '']]
     .filter(x => x[1]).map(([k, v]) => `<b>${k}</b><span>${esc(v)}</span>`).join('');
   $('rdIS').classList.add('on'); $('rdIX').focus();
 }
 const rdInfoX = () => { $('rdIS').classList.remove('on'); rdBox.focus({preventScroll: true}); };
 $('rdIX').onclick = rdInfoX; $('rdIS').onclick = e => { if (e.target === $('rdIS')) rdInfoX(); };
-$('rdPt').onclick = rdPrint; $('rdX').onclick = () => closeReader();
+$('rdPt').onclick = rdPrint; $('rdX').onclick = rdLeave;
 $('rdZi').onclick = () => rdStep(1); $('rdZo').onclick = () => rdStep(-1);
 $('rdPv').onclick = () => rdTo(R.at - (rdTwo ? 2 : 1)); $('rdNx').onclick = () => rdTo(R.at + (rdTwo ? 2 : 1));
 $('rdPg').onchange = () => { const n = parseInt($('rdPg').value, 10); if (n) rdTo(n - 1); rdBox.focus({preventScroll: true}); if (R) $('rdPg').value = R.at + 1; };
 $('rdPg').onfocus = () => $('rdPg').select();
-$('rdSv').onclick = async () => { const it = R && R.it; if (!it) return; const ok = await save(it); if (R && R.it === it) { $('rdSv').textContent = ok ? 'Saved ✓' : 'Save'; if (!ok) rdSay('Couldn’t save it.'); } };
 let rdTick = 0;
 rdBox.addEventListener('scroll', () => { if (rdTick) return; rdTick = requestAnimationFrame(() => { rdTick = 0; if (!R) return; rdNow(); rdDraw(); }); }, {passive: true});
 rdBox.addEventListener('wheel', e => { if (!e.ctrlKey && !e.metaKey || !R) return; e.preventDefault(); rdZoom(R.z * Math.exp(-Math.max(-40, Math.min(40, e.deltaY)) / 100), e.clientX, e.clientY); }, {passive: false}); // a pinch on the trackpad
@@ -3482,16 +3546,22 @@ let rdG = 1; rdBox.addEventListener('gesturestart', e => { e.preventDefault(); r
 new ResizeObserver(() => { if (R && R.pages.length) { if (R.fit) rdHold(null, null, rdFit); rdSoon(80); } }).observe(rdBox);
 document.addEventListener('keydown', e => {
   if (e.key === 'Escape' && $('rdIS').classList.contains('on')) return rdInfoX();
+  if (e.key === 'Escape' && $('rdDS').classList.contains('on')) return rdDlgX();
   if (!R || document.querySelector('.scrim.on')) return; const cmd = e.metaKey || e.ctrlKey, typing = e.target.closest && e.target.closest('input, textarea, select, [contenteditable=true]');
   const did = fn => { e.preventDefault(); fn(); };
-  if (e.key === 'Escape') { if (!$('rdQ').hidden) return did(rdFindClose); if (R.talk) return did(rdHush); return did(() => closeReader()); }
+  if (e.key === 'Escape') { if (!$('rdQ').hidden) return did(rdFindClose); if (R.talk) return did(rdHush); if ($('rdNt')) return did(rdNoteX); if (typing && !typing.closest('.rdt')) return did(() => rdBox.focus({preventScroll: true}));
+    if (R.sel) return did(() => { R.sel = null; rdOvers(); rdBar(); }); if (R.tool && R.tool !== 'sel') return did(() => rdToolSet(R.bar ? 'sel' : '')); if (R.bar) return did(() => rdBarSet('')); return did(rdLeave); }
   if (!R.pages.length) return;
   if (cmd && !e.altKey) { const k = e.key.toLowerCase();
     if (k === 'f') return did(rdFindOpen); if (k === 'g') return did(() => rdNextHit(e.shiftKey ? -1 : 1)); if (k === 'p') return did(rdPrint);
+    if (k === 's') return did(rdSave); if (k === 'z' && !typing) return did(() => rdUndo(!e.shiftKey));
     if (k === '=' || k === '+') return did(() => rdStep(1)); if (k === '-') return did(() => rdStep(-1)); if (k === '0') return did(() => rdZoom('width')); return; }
   if (typing || e.altKey) return;
-  const wide = R.pages[R.at].el.offsetWidth > rdBox.clientWidth + 2; // a page wider than the window: the arrows move across it
-  if (e.key === 'ArrowRight' && !wide) return did(() => rdTo(R.at + (rdTwo ? 2 : 1))); if (e.key === 'ArrowLeft' && !wide) return did(() => rdTo(R.at - (rdTwo ? 2 : 1)));
+  if ((e.key === 'Delete' || e.key === 'Backspace') && R.sel) return did(() => rdDelete(R.sel));
+  const o = rdSel(), step = e.shiftKey ? 10 : 1, by = {ArrowLeft: [-step, 0], ArrowRight: [step, 0], ArrowUp: [0, -step], ArrowDown: [0, step]}[e.key];
+  if (o && by && !o.q) return did(() => { rdMark(); if (o.p) o.p = o.p.map(a => [a[0] + by[0], a[1] + by[1]]); else { o.x += by[0]; o.y += by[1]; } rdChanged(); }); // nudge
+  const over = R.pages[R.at].el.offsetWidth > rdBox.clientWidth + 2; // a page wider than the window: the arrows move across it
+  if (e.key === 'ArrowRight' && !over) return did(() => rdTo(R.at + (rdTwo ? 2 : 1))); if (e.key === 'ArrowLeft' && !over) return did(() => rdTo(R.at - (rdTwo ? 2 : 1)));
   if (e.key === 'Home') return did(() => rdTo(0)); if (e.key === 'End') return did(() => { rdBox.scrollTop = rdBox.scrollHeight; });
   if (!rdBox.contains(document.activeElement) && /^(Page|Arrow(Up|Down))| /.test(e.key) && !(e.target.closest && e.target.closest('button'))) rdBox.focus({preventScroll: true});
 });
@@ -3536,6 +3606,377 @@ $('shelfL').onclick = e => { const s = e.target.closest('.sr'); if (s) { if (e.t
 $('shelfL').onkeydown = e => { if ((e.key === 'Enter' || e.key === ' ') && e.target.classList.contains('sr')) { e.preventDefault(); shelfOpen(e.target.dataset.k); } };
 $('shelfL').oncontextmenu = e => { const s = e.target.closest('.sr'); if (!s) return; e.preventDefault(); const k = s.dataset.k; showMenu(e.clientX, e.clientY, [['Read', () => shelfOpen(k)], ['Remove from list', () => shelfOff(k), 'red']], s); };
 $('shelfX').onclick = () => { const ks = shelfLoad().map(x => x.k); shelfSet([]); shelfDrop(ks); drawShelf(); };
+
+// ---------- v2.47: fill, sign and comment. Everything added is an object in R.objs, in points from the top left of its page
+// as shown; rdShape() turns one into paths, words or a picture, drawn on screen as SVG and into the saved PDF as a real
+// annotation. Saving makes a new copy; the copy carries each object's data (/ShrinkObj), so it can be changed again later ----------
+const PENS = ['#111111', '#1d4ed8', '#dc2626', '#15803d', '#ea580c', '#7c3aed'], HIS = ['#ffd84d', '#8fe39c', '#8ccbff', '#ffa6cf', '#ffb870'];
+const STAMPS = [['APPROVED', '#15803d'], ['REVIEWED', '#1d4ed8'], ['FINAL', '#15803d'], ['PAID', '#15803d'], ['DRAFT', '#ea580c'], ['CONFIDENTIAL', '#dc2626'], ['VOID', '#dc2626']];
+const ico = d => `<svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${d}</svg>`;
+const TOOLS = { // key: [name, icon, hint]
+  sel: ['Select', '<path d="m5 3 6 16 2.3-6.7L20 10z"/>', 'Move, resize or delete what you added'],
+  text: ['Text', '<path d="M5 6V4h14v2M12 4v16M9 20h6"/>', 'Click the page, then type'], date: ['Date', '<rect x="4" y="5" width="16" height="15" rx="2"/><path d="M4 10h16M8 3v4M16 3v4"/>', 'Puts today’s date where you click'],
+  check: ['Tick', '<path d="m5 13 4.5 4.5L19 7"/>', 'Tick a box'], cross: ['Cross', '<path d="M6 6l12 12M18 6 6 18"/>', 'Cross a box'], dot: ['Dot', '<circle cx="12" cy="12" r="4" fill="currentColor"/>', 'Fill a circle'],
+  sig: ['Signature', '<path d="M3 17c3-1 6-11 8.5-11S9 17 12 17s3-5 5-5 0 5 4 4M3 21h18"/>', 'Draw, type or pick a picture of your signature'],
+  hi: ['Highlight', '<path d="m9 14 7.5-9 4 3.5L13 17l-5 1zM4 21h16"/>', 'Drag over words'], ul: ['Underline', '<path d="M7 4v7a5 5 0 0 0 10 0V4M5 20h14"/>', 'Drag over words'], st: ['Strike out', '<path d="M4 12h16M16.5 7c-.6-2-2.5-3-4.5-3-2.6 0-4.5 1.3-4.5 3.5M7.5 16.5c.5 2.2 2.4 3.5 4.7 3.5 2.6 0 4.6-1.4 4.6-3.7"/>', 'Drag over words'],
+  note: ['Note', '<path d="M4 5h16v11H11l-4 4v-4H4z"/>', 'Click the page to leave a note'], ink: ['Draw', '<path d="M4 20c1-4 2-5 4-7l8-8 3 3-8 8c-2 2-3 3-7 4z"/>', 'Draw freehand'],
+  box: ['Box', '<rect x="4" y="6" width="16" height="12" rx="1"/>', 'Drag to draw a box'], oval: ['Oval', '<ellipse cx="12" cy="12" rx="8.5" ry="6.5"/>', 'Drag to draw an oval'], line: ['Line', '<path d="M5 19 19 5"/>', 'Drag to draw a line'], arrow: ['Arrow', '<path d="M5 19 19 5M10 5h9v9"/>', 'Drag to draw an arrow'],
+  stamp: ['Stamp', '<path d="M9 11c0-2-1.5-3-1.5-5a4.5 4.5 0 0 1 9 0c0 2-1.5 3-1.5 5v2h3a2 2 0 0 1 2 2v2H4v-2a2 2 0 0 1 2-2h3zM5 21h14"/>', 'Approved, Draft, Paid and more']};
+const BARS = {sign: ['sel', 'text', 'check', 'cross', 'dot', 'date', 'sig'], note: ['sel', 'hi', 'ul', 'st', 'note', 'text', 'ink', 'box', 'oval', 'line', 'arrow', 'stamp']};
+const WORDY = {hi: 1, ul: 1, st: 1}, DRAG = {ink: 1, box: 1, oval: 1, line: 1, arrow: 1, snap: 1}, SHAPED = {box: 1, oval: 1, line: 1, arrow: 1};
+let rdInk = {hi: HIS[0], sign: PENS[0], note: PENS[2], ts: 12, w: 2}, rdSigs = [];
+try { rdInk = {...rdInk, ...JSON.parse(localStorage.getItem('shrink.rdink') || '{}')}; rdSigs = JSON.parse(localStorage.getItem('shrink.sigs') || '[]'); } catch (e) {}
+const keepInk = () => keep('shrink.rdink', JSON.stringify(rdInk));
+const rdSel = () => R && R.objs.find(o => o.id === R.sel);
+const inkKind = k => WORDY[k] && k === 'hi' ? 'hi' : R.bar === 'note' ? 'note' : 'sign';
+
+// ---- what an object looks like: {paths: [{d, fill, line, w}], words: [{x, y, s, t, mid}], pic}. d is a list of M, L, C and Z steps ----
+const kite = .5523;
+const oval = (x, y, a, b) => [['M', x + a, y], ['C', x + a, y + b * kite, x + a * kite, y + b, x, y + b], ['C', x - a * kite, y + b, x - a, y + b * kite, x - a, y], ['C', x - a, y - b * kite, x - a * kite, y - b, x, y - b], ['C', x + a * kite, y - b, x + a, y - b * kite, x + a, y], ['Z']];
+const rect = (x, y, w, h) => [['M', x, y], ['L', x + w, y], ['L', x + w, y + h], ['L', x, y + h], ['Z']];
+function flow(ps) { // a smooth line through the drawn points
+  const d = [['M', ...ps[0]]]; if (ps.length === 1) return [...d, ['L', ps[0][0] + .1, ps[0][1]]]; let a = ps[0];
+  for (let i = 1; i < ps.length - 1; i++) { const c = ps[i], b = [(c[0] + ps[i + 1][0]) / 2, (c[1] + ps[i + 1][1]) / 2]; d.push(['C', a[0] + 2 / 3 * (c[0] - a[0]), a[1] + 2 / 3 * (c[1] - a[1]), b[0] + 2 / 3 * (c[0] - b[0]), b[1] + 2 / 3 * (c[1] - b[1]), ...b]); a = b; }
+  return [...d, ['L', ...ps[ps.length - 1]]];
+}
+function rdShape(o) {
+  const {k, x, y, w, h, c} = o, ln = (d, t) => ({d, line: c, w: t});
+  if (k === 'text') return {words: o.t.split('\n').map((t, i) => ({x, y: y + o.s * (.93 + i * 1.2), s: o.s, t, c}))};
+  if (k === 'check') return {paths: [ln([['M', x + w * .1, y + h * .55], ['L', x + w * .4, y + h * .85], ['L', x + w * .9, y + h * .15]], w * .13)]};
+  if (k === 'cross') return {paths: [ln([['M', x + w * .15, y + h * .15], ['L', x + w * .85, y + h * .85]], w * .13), ln([['M', x + w * .85, y + h * .15], ['L', x + w * .15, y + h * .85]], w * .13)]};
+  if (k === 'dot') return {paths: [{d: oval(x + w / 2, y + h / 2, w * .32, h * .32), fill: c}]};
+  if (k === 'sig') return {pic: [x, y, w, h, R.pics[o.src]]};
+  if (k === 'hi') return {mult: true, paths: o.q.map(q => ({d: rect(...q), fill: c}))};
+  if (k === 'ul' || k === 'st') return {paths: o.q.map(q => { const l = q[1] + q[3] * (k === 'ul' ? .95 : .55); return ln([['M', q[0], l], ['L', q[0] + q[2], l]], Math.max(.8, q[3] * .07)); })};
+  if (k === 'note') return {paths: [{d: [['M', x + 1, y + 1], ['L', x + 19, y + 1], ['L', x + 19, y + 14], ['L', x + 10, y + 14], ['L', x + 5, y + 19], ['L', x + 5, y + 14], ['L', x + 1, y + 14], ['Z']], fill: '#ffd84d', line: '#7a5b00', w: 1}, {d: [['M', x + 5, y + 5.5], ['L', x + 15, y + 5.5]], line: '#7a5b00', w: 1}, {d: [['M', x + 5, y + 9], ['L', x + 12, y + 9]], line: '#7a5b00', w: 1}]};
+  if (k === 'ink') return {paths: [ln(flow(o.p), o.b)]};
+  if (k === 'box') return {paths: [ln(rect(Math.min(x, x + w), Math.min(y, y + h), Math.abs(w), Math.abs(h)), o.b)]};
+  if (k === 'oval') return {paths: [ln(oval(x + w / 2, y + h / 2, Math.abs(w / 2), Math.abs(h / 2)), o.b)]};
+  if (k === 'line' || k === 'arrow') { const out = [ln([['M', x, y], ['L', x + w, y + h]], o.b)];
+    if (k === 'arrow') { const a = Math.atan2(h, w), z = 7 + o.b * 2.5, e = [x + w, y + h], p = t => [e[0] - z * Math.cos(a + t), e[1] - z * Math.sin(a + t)]; out.push(ln([['M', ...p(.45)], ['L', ...e], ['L', ...p(-.45)]], o.b)); } return {paths: out}; }
+  if (k === 'stamp') { const s = h * .5, t = h * .07; return {paths: [ln(rect(x + t / 2, y + t / 2, w - t, h - t), t)], words: [{x: x + w / 2, y: y + h * .68, s, t: o.t, c, mid: true}]}; }
+  return {};
+}
+const inkCx = document.createElement('canvas').getContext('2d');
+const wide = (t, s, b) => { inkCx.font = `${b ? 'bold ' : ''}100px Helvetica, Arial, sans-serif`; return inkCx.measureText(t).width * s / 100; };
+function rdBounds(o) { // [x, y, w, h] around everything drawn
+  let xs, ys, pad = 0; const {x, y, w, h} = o;
+  if (o.k === 'text') { const l = o.t.split('\n'); return [x - 2, y - 1, Math.max(6, ...l.map(t => wide(t, o.s))) + 4, o.s * 1.2 * l.length + 2]; }
+  if (o.q) { xs = o.q.flatMap(q => [q[0], q[0] + q[2]]); ys = o.q.flatMap(q => [q[1], q[1] + q[3]]); pad = 1; }
+  else if (o.p) { xs = o.p.map(p => p[0]); ys = o.p.map(p => p[1]); pad = o.b / 2 + 1; }
+  else if (o.k === 'note') return [x, y, 20, 20];
+  else { xs = [x, x + w]; ys = [y, y + h]; if (SHAPED[o.k]) pad = o.b / 2 + (o.k === 'arrow' ? 8 + o.b * 2.5 : .5); }
+  const a = Math.min(...xs) - pad, b = Math.min(...ys) - pad; return [a, b, Math.max(...xs) + pad - a, Math.max(...ys) + pad - b];
+}
+const rdNum = n => +n.toFixed(2);
+const svgD = d => d.map(([a, ...n]) => a + n.map(rdNum).join(' ')).join('');
+function rdSvg(o) {
+  const s = rdShape(o), hot = o.n || o.k === 'note', [x, y, w, h] = rdBounds(o); let t = '';
+  for (const p of s.paths || []) t += `<path d="${svgD(p.d)}" fill="${p.fill || 'none'}"${p.line ? ` stroke="${p.line}" stroke-width="${rdNum(p.w)}" stroke-linecap="round" stroke-linejoin="round"` : ''}/>`;
+  for (const g of s.words || []) t += `<text x="${rdNum(g.x)}" y="${rdNum(g.y)}" font-size="${rdNum(g.s)}" fill="${g.c}" font-family="Helvetica,Arial,sans-serif" style="white-space:pre;font-feature-settings:normal${g.mid ? ';font-weight:700;text-anchor:middle' : ''}">${esc(g.t)}</text>`;
+  if (s.pic) t += `<image x="${rdNum(s.pic[0])}" y="${rdNum(s.pic[1])}" width="${rdNum(s.pic[2])}" height="${rdNum(s.pic[3])}" href="${esc(s.pic[4])}" preserveAspectRatio="none"/>`;
+  if (SHAPED[o.k] || o.k === 'ink') t += s.paths.map(p => `<path d="${svgD(p.d)}" fill="none" stroke="transparent" stroke-width="${o.b + 10}"/>`).join(''); // easier to hit
+  else t += `<rect x="${rdNum(x)}" y="${rdNum(y)}" width="${rdNum(w)}" height="${rdNum(h)}" fill="transparent"/>`;
+  return `<g data-o="${o.id}" class="${hot ? 'hot ' : ''}${R.sel === o.id ? 'me' : ''}">${t}</g>`;
+}
+function rdOver(p) { // the drawing layer of one page
+  const r = R; if (!r || !p.ov) return; const t = rdTurned(), W = t ? p.h : p.w, H = t ? p.w : p.h;
+  for (const e of [p.ov, p.oh]) { e.setAttribute('viewBox', `0 0 ${W} ${H}`); e.setAttribute('preserveAspectRatio', 'none'); }
+  const turn = {0: '', 90: `translate(${p.h} 0) rotate(90)`, 180: `translate(${p.w} ${p.h}) rotate(180)`, 270: `translate(0 ${p.w}) rotate(270)`}[r.rot];
+  const mine = r.objs.filter(o => o.i === p.i && o.id !== r.typing), me = mine.find(o => o.id === r.sel); let s = mine.filter(o => o.k !== 'hi').map(rdSvg).join('');
+  if (r.make && r.make.i === p.i) s += r.make.k === 'snap' ? `<path d="${svgD(rect(r.make.x, r.make.y, r.make.w, r.make.h))}" fill="#2f7cf622" stroke="#2f7cf6" vector-effect="non-scaling-stroke"/>` : rdSvg(r.make);
+  if (me) { const [x, y, w, h] = rdBounds(me), g = 4.5 / (r.z * PT), grip = (a, b, k) => `<rect class="grip" data-g="${k}" x="${a - g}" y="${b - g}" width="${2 * g}" height="${2 * g}"/>`;
+    s += `<rect class="ring" x="${x}" y="${y}" width="${w}" height="${h}"/>`; if (me.k === 'line' || me.k === 'arrow') s += grip(me.x, me.y, 'a') + grip(me.x + me.w, me.y + me.h, 'b'); else if (!me.q && !me.p && me.k !== 'note') s += grip(x + w, y + h, 'b'); }
+  p.ov.innerHTML = `<g transform="${turn}">${s}</g>`; p.oh.innerHTML = `<g transform="${turn}">${mine.filter(o => o.k === 'hi').map(rdSvg).join('')}</g>`; // highlights are a layer of their own, so the words show through
+  if (p.fm) for (const e of p.fm.querySelectorAll('.sg')) e.textContent = mine.some(o => o.k === 'sig' && o.x < e.x2 && o.x + o.w > e.x1 && o.y < e.y2 && o.y + o.h > e.y1) ? '' : 'Sign here';
+}
+const rdOvers = () => { if (R) R.pages.forEach(rdOver); };
+const rdSpot = (p, e) => { const m = p.ov.firstChild.getScreenCTM().inverse(), q = new DOMPoint(e.clientX, e.clientY).matrixTransform(m); return [q.x, q.y]; };
+
+// ---- changes, undo, and a draft kept until saved ----
+function rdMark() { // call before a change
+  const r = R; r.undo.push(JSON.stringify(r.objs)); if (r.undo.length > 100) r.undo.shift(); r.redo = []; }
+function rdSigned(r) { if (r.signed && !r.told2) { r.told2 = true; rdSay('This PDF has a digital signature. It won’t be valid in the copy you save.'); } }
+function rdChanged() { const r = R; if (!r) return; rdSigned(r); r.dirty = true; rdSaveB(); rdOvers(); rdBar(); if (!$('rdC').hidden) rdNotes(); clearTimeout(r.dt); r.dt = setTimeout(() => draftPut(r), 500); }
+function rdUndo(back) { const r = R, a = back ? r.undo : r.redo, b = back ? r.redo : r.undo; if (!a.length) return; rdNoteX(); b.push(JSON.stringify(r.objs)); r.objs = JSON.parse(a.pop()); r.sel = null; rdChanged(); }
+const DRAFTS = 'shrink.rddrafts', draftAll = () => { try { return JSON.parse(localStorage.getItem(DRAFTS)) || []; } catch (e) { return []; } };
+const draftKey = r => r.key || r.name + '|' + r.blob0.size;
+function draftDrop(r) { clearTimeout(r.dt); const l = draftAll().filter(d => d.k !== r.draft); try { if (l.length) localStorage.setItem(DRAFTS, JSON.stringify(l)); else localStorage.removeItem(DRAFTS); } catch (e) {} }
+function draftPut(r) { if (!r.dirty) return; const l = [{k: r.draft, o: r.objs, p: r.pics, f: [...r.form]}, ...draftAll().filter(d => d.k !== r.draft)].slice(0, 5); try { localStorage.setItem(DRAFTS, JSON.stringify(l)); } catch (e) { console.warn('No room for a draft', e); } }
+addEventListener('pagehide', () => { if (R && R.dirty) draftPut(R); });
+function rdAdd(o, quiet) { rdMark(); o.id = 's' + Date.now().toString(36) + Math.random().toString(36).slice(2, 6); o.at = Date.now(); R.objs.push(o); if (!quiet) R.sel = o.id; rdChanged(); return o; }
+function rdDelete(id) { const o = R.objs.find(x => x.id === id); if (!o) return; rdMark(); rdNoteX(); R.objs = R.objs.filter(x => x !== o); if (R.sel === id) R.sel = null; rdChanged(); }
+
+// ---- the second bar ----
+function rdBarSet(k) { // '' = closed, 'sign' or 'note'
+  const r = R; if (!r) return; if (k && !rdMayEdit()) return; rdTypeEnd(); r.bar = k; r.tool = k ? 'sel' : ''; if (!k) r.sel = null;
+  $('rdFs').setAttribute('aria-pressed', k === 'sign'); $('rdCm').setAttribute('aria-pressed', k === 'note'); rdToolSet(r.tool); }
+function rdMayEdit() { if (!R.locked) return true; rdSay('This PDF is protected with a password, so Shrink can’t add to it. Its form boxes still work.'); return false; }
+function rdToolSet(t) {
+  const r = R; rdTypeEnd(); r.tool = t; if (t && t !== 'sel') { r.sel = null; if (r.rot) rdTurn(360 - r.rot); }
+  rdPages.classList.toggle('sel', t === 'sel'); rdPages.classList.toggle('aim', !!t && t !== 'sel' && !WORDY[t]); rdBar(); rdOvers();
+  if (WORDY[t]) rdWords(t); // words already selected are marked at once
+}
+function rdBar() {
+  const r = R, b = $('rdK'); b.hidden = !r || !r.bar; if (b.hidden) return; const o = rdSel(), k = o ? o.k : r.tool;
+  const cols = k === 'hi' ? HIS : k === 'note' || k === 'sig' || k === 'sel' || !k ? [] : PENS, cur = o ? o.c : rdInk[inkKind(k)], sized = k === 'text' || k === 'date' ? 's' : SHAPED[k] || k === 'ink' ? 'b' : '';
+  b.innerHTML = BARS[r.bar].map(t => `<button type="button" class="ib bare" data-t="${t}" aria-pressed="${t === r.tool}" title="${TOOLS[t][2]}">${ico(TOOLS[t][1])}<span class="tx">${r.bar === 'sign' || innerWidth > 1180 ? TOOLS[t][0] : ''}</span></button>`).join('') +
+    `<div class="end">${cols.map(c => `<button type="button" class="dot" data-c="${c}" style="--dc:${c}" aria-label="Colour" aria-pressed="${c === cur}"><i></i></button>`).join('')}` +
+    (sized ? `<button type="button" class="ib bare" data-a="size" title="${sized === 's' ? 'Letter size' : 'Line thickness'}">${sized === 's' ? (o ? Math.round(o.s) : rdInk.ts) + ' pt' : (o ? o.b : rdInk.w) + ' pt'}</button>` : '') +
+    (o ? `${o.k === 'text' ? '' : `<button type="button" class="ib bare" data-a="note">${o.n ? 'Note' : 'Add note'}</button>`}<button type="button" class="ib bare" data-a="del" title="Delete (⌫)" style="color:var(--bad)">Delete</button>` : '') +
+    `<button type="button" class="ib sq bare" data-a="undo" title="Undo (⌘Z)" aria-label="Undo"${r.undo.length ? '' : ' disabled'}>${ico('<path d="M9 7 4 12l5 5M4 12h10a5 5 0 0 1 0 10h-2"/>')}</button></div>`;
+  for (const x of b.querySelectorAll('[data-t]')) x.setAttribute('aria-label', TOOLS[x.dataset.t][0]);
+}
+$('rdK').onmousedown = e => { if (e.target.closest('button')) e.preventDefault(); }; // keeps the selected words selected
+$('rdK').onclick = e => {
+  const b = e.target.closest('button'), r = R; if (!b || !r) return; const o = rdSel(), a = b.dataset.a;
+  if (b.dataset.t) { const t = b.dataset.t; if (t === 'sig') return rdSigMenu(b); if (t === 'stamp') return rdStampMenu(b); rdNoteX(); return rdToolSet(t === r.tool && t !== 'sel' ? 'sel' : t); }
+  if (b.dataset.c) { const c = b.dataset.c; rdInk[inkKind(o ? o.k : r.tool)] = c; keepInk(); if (o) { rdMark(); o.c = c; rdChanged(); } else rdBar(); if (r.typing) $('rdEd').style.color = c; return; }
+  if (a === 'undo') return rdUndo(true); if (a === 'del') return rdDelete(o.id); if (a === 'note') return rdNoteOpen(o);
+  if (a === 'size') { const t = (o ? o.k : r.tool), txt = t === 'text' || t === 'date'; rdMenuAt(b, (txt ? [8, 9, 10, 11, 12, 14, 16, 18, 24, 36, 48] : [1, 2, 3, 5, 8, 12]).map(v => [v + ' pt', () => { rdInk[txt ? 'ts' : 'w'] = v; keepInk(); if (o) { rdMark(); o[txt ? 's' : 'b'] = v; rdChanged(); } else rdBar(); }, (o ? Math.round(o[txt ? 's' : 'b']) : rdInk[txt ? 'ts' : 'w']) === v ? 'tick' : ''])); }
+};
+$('rdFs').onclick = () => R && R.pages.length && rdBarSet(R.bar === 'sign' ? '' : 'sign'); $('rdCm').onclick = () => R && R.pages.length && rdBarSet(R.bar === 'note' ? '' : 'note');
+
+// ---- pointer work on a page ----
+rdPages.addEventListener('pointerdown', e => {
+  const r = R, el = e.target.closest('.pp'), p = r && el && r.pages[+el.dataset.i]; if (!p || !p.ov || e.button || e.target.closest('.ed, .nt, .fm')) return;
+  const t = r.tool, g = e.target.closest('[data-o]'), grip = e.target.closest('.grip');
+  if (r.typing) rdTypeEnd();
+  if (!t || WORDY[t]) { if (g && g.classList.contains('hot') && !t) { e.preventDefault(); rdNoteOpen(r.objs.find(o => o.id === g.dataset.o)); } return; }
+  const at = rdSpot(p, e), follow = (move, up) => { e.preventDefault(); const m = x => move(rdSpot(p, x), x), u = x => { removeEventListener('pointermove', m); removeEventListener('pointerup', u); removeEventListener('pointercancel', u); if (R === r) up(rdSpot(p, x)); }; addEventListener('pointermove', m); addEventListener('pointerup', u); addEventListener('pointercancel', u); };
+  if (t === 'sel') {
+    const o = grip ? rdSel() : g && r.objs.find(x => x.id === g.dataset.o);
+    if (!o) { if (r.sel) { r.sel = null; rdOvers(); rdBar(); } rdNoteX(); return; }
+    const was = r.sel === o.id, o0 = JSON.parse(JSON.stringify(o)); let moved = false; if (!was) { r.sel = o.id; rdNoteX(); rdOvers(); rdBar(); } rdBox.focus({preventScroll: true});
+    return follow(q => { const dx = q[0] - at[0], dy = q[1] - at[1]; if (!moved && Math.hypot(dx, dy) < 2 / r.z) return; if (!moved) { moved = true; rdMark(); rdNoteX(); }
+      if (grip) { if (grip.dataset.g === 'a') Object.assign(o, {x: o0.x + dx, y: o0.y + dy, w: o0.w - dx, h: o0.h - dy}); else if (SHAPED[o.k]) Object.assign(o, {w: o0.w + dx, h: o0.h + dy});
+        else { const [, , bw] = rdBounds(o0), f = Math.max(.1, (bw + dx) / bw); if (o.k === 'text') o.s = Math.max(4, Math.min(200, o0.s * f)); else { o.w = Math.max(6, o0.w * f); o.h = o.w * o0.h / o0.w; } } }
+      else if (!o.q) { if (o.p) o.p = o0.p.map(a => [a[0] + dx, a[1] + dy]); else { o.x = o0.x + dx; o.y = o0.y + dy; } }
+      rdOver(p); }, () => { if (moved) rdChanged(); else if (o.k === 'note') rdNoteOpen(o); else if (was && o.k === 'text' && !grip) rdType(p, o); });
+  }
+  const c = rdInk[inkKind(t)];
+  if (DRAG[t]) {
+    const o = r.make = t === 'ink' ? {k: t, i: p.i, p: [at], c, b: rdInk.w} : {k: t, i: p.i, x: at[0], y: at[1], w: 0, h: 0, c, b: rdInk.w}; o.id = 'new'; rdOver(p);
+    return follow((q, x) => { if (o.p) { const l = o.p[o.p.length - 1]; if (Math.hypot(q[0] - l[0], q[1] - l[1]) > 1.2 / r.z) o.p.push(q.map(rdNum)); } else { o.w = q[0] - o.x; o.h = q[1] - o.y; if (x.shiftKey && t !== 'snap') { if (t === 'box' || t === 'oval') { const m = Math.max(Math.abs(o.w), Math.abs(o.h)); o.w = Math.sign(o.w) * m; o.h = Math.sign(o.h) * m; } else if (Math.abs(o.w) > Math.abs(o.h)) o.h = 0; else o.w = 0; } } rdOver(p); },
+      () => { r.make = null; const tiny = !o.p && Math.hypot(o.w, o.h) < 4; if (t === 'snap') { rdToolSet(r.bar ? 'sel' : ''); rdOver(p); if (!tiny) rdSnap(p, o); return; } if (tiny) return rdOver(p); rdAdd(o, t === 'ink'); if (t !== 'ink') rdToolKeep(o); });
+  }
+  e.preventDefault(); if (r.next) rdSay('');
+  if (t === 'text') return rdType(p, null, at, c);
+  if (t === 'date') { rdToolKeep(rdAdd({k: 'text', i: p.i, x: at[0], y: at[1] - rdInk.ts * .6, s: rdInk.ts, c, t: new Date().toLocaleDateString()})); return; }
+  if (t === 'note') { const o = rdAdd({k: 'note', i: p.i, x: at[0] - 5, y: at[1] - 18, c: '#ffd84d', n: ''}); rdToolKeep(o); rdNoteOpen(o); return; }
+  if (t === 'check' || t === 'cross' || t === 'dot') { rdAdd({k: t, i: p.i, x: at[0] - 7, y: at[1] - 7, w: 14, h: 14, c}, true); return; } // stays on, for the next box
+  if (t === 'sig' && r.next) { const w = Math.min(160, p.w * .4), h = w * r.next.h / r.next.w; r.pics[r.next.id] = r.next.src; rdToolKeep(rdAdd({k: 'sig', i: p.i, x: at[0] - w / 2, y: at[1] - h * .7, w, h, src: r.next.id})); return; }
+  if (t === 'stamp' && r.next) { const h = 34, w = wide(r.next.t, h * .5, true) + 26; rdToolKeep(rdAdd({k: 'stamp', i: p.i, x: at[0] - w / 2, y: at[1] - h / 2, w, h, t: r.next.t, c: r.next.c})); }
+});
+const rdToolKeep = o => { rdToolSet('sel'); R.sel = o.id; rdOvers(); rdBar(); }; // one thing placed: it is selected, ready to be moved
+function rdType(p, o, at, c) { // typing right on the page
+  const r = R; rdNoteX(); const x = o ? o.x : at[0], y = o ? o.y : at[1] - rdInk.ts * .6, s = o ? o.s : rdInk.ts;
+  const a = rdEl('textarea', {id: 'rdEd', className: 'ed', value: o ? o.t : '', rows: 1, spellcheck: false}); a.setAttribute('aria-label', 'Text to put on the page');
+  a.style.cssText = `left:calc(var(--z)*${x}px);top:calc(var(--z)*${y}px);font-size:calc(var(--z)*${s}px);color:${o ? o.c : c}`;
+  const fit = () => { const l = a.value.split('\n'); a.style.width = `calc(var(--z)*${Math.max(s * 2, ...l.map(t => wide(t, s) + s * .8))}px)`; a.style.height = `calc(var(--z)*${s * 1.2 * l.length + 1}px)`; }; a.oninput = fit; fit();
+  r.typing = o ? o.id : 'new'; r.typed = () => { const t = a.value.replace(/\s+$/, ''), col = a.style.color; a.remove(); r.typing = null; r.typed = null;
+    if (o) { if (!t) rdDelete(o.id); else if (t !== o.t) { rdMark(); o.t = t; rdChanged(); } else rdOvers(); } else if (t) { const n = rdAdd({k: 'text', i: p.i, x, y, s, c: rdHex(col), t}); r.tool = 'sel'; rdToolKeep(n); } };
+  a.onkeydown = e => { if (e.key === 'Escape') { e.preventDefault(); e.stopPropagation(); rdTypeEnd(); rdBox.focus({preventScroll: true}); } }; a.onblur = () => setTimeout(() => { if (r.typing && document.activeElement !== a) rdTypeEnd(); });
+  p.el.append(a); rdOver(p); setTimeout(() => a.focus({preventScroll: true})); // after the mouse press is over
+}
+const rdHex = c => { const m = /(\d+), *(\d+), *(\d+)/.exec(c); return m ? '#' + m.slice(1, 4).map(n => (+n).toString(16).padStart(2, '0')).join('') : c; };
+function rdTypeEnd() { if (R && R.typed) R.typed(); }
+
+// ---- marking words ----
+function rdWords(k) { // the words selected on screen become highlights, underlines or strike-outs, one per page
+  const r = R, s = getSelection(); if (!r || !s.rangeCount || s.isCollapsed) return false; const g = s.getRangeAt(0); let n = 0;
+  for (const p of r.pages) {
+    if (!p.tl || !p.divs || !g.intersectsNode(p.tl)) continue; const m = p.ov.firstChild.getScreenCTM().inverse(), q = []; let t = '';
+    for (const d of p.divs) { const f = d.firstChild; if (!f || !g.intersectsNode(f)) continue; const z = document.createRange(); z.selectNodeContents(f); if (g.startContainer === f) z.setStart(f, g.startOffset); if (g.endContainer === f) z.setEnd(f, g.endOffset);
+      if (z.collapsed) continue; t += z.toString() + ' '; if (!z.toString().trim()) continue;
+      for (const c of z.getClientRects()) { const a = new DOMPoint(c.left, c.top).matrixTransform(m), b = new DOMPoint(c.right, c.bottom).matrixTransform(m), y = [Math.min(a.x, b.x), Math.min(a.y, b.y), Math.abs(b.x - a.x), Math.abs(b.y - a.y)], l = q[q.length - 1];
+        if (y[2] < .5) continue; if (l && Math.abs(l[1] - y[1]) < y[3] * .4 && y[0] >= l[0] && y[0] - l[0] - l[2] < y[3] * 1.5) { const h = Math.max(l[1] + l[3], y[1] + y[3]); l[2] = y[0] + y[2] - l[0]; l[1] = Math.min(l[1], y[1]); l[3] = h - l[1]; } else q.push(y); } }
+    if (q.length) { rdAdd({k, i: p.i, q: q.map(a => a.map(rdNum)), c: rdInk[k === 'hi' ? 'hi' : 'note'], t: t.replace(/\s+/g, ' ').trim().slice(0, 300)}, true); n++; }
+  }
+  if (n) s.removeAllRanges(); return n > 0;
+}
+document.addEventListener('mouseup', () => { if (R && WORDY[R.tool]) setTimeout(() => R && WORDY[R.tool] && rdWords(R.tool)); });
+rdBox.addEventListener('contextmenu', e => {
+  if (!R || e.target.closest('.fm, .ed, .nt')) return; const g = e.target.closest('[data-o]'), o = g && R.objs.find(x => x.id === g.dataset.o), s = String(getSelection()).trim();
+  if (o) { e.preventDefault(); return showMenu(e.clientX, e.clientY, [[o.n ? 'Open note' : 'Add note', () => rdNoteOpen(o)], ['Delete', () => rdDelete(o.id), 'red']]); }
+  if (!s) return; e.preventDefault(); const say = k => () => { if (rdMayEdit()) rdWords(k); };
+  showMenu(e.clientX, e.clientY, [['Copy', () => navigator.clipboard.writeText(s).then(() => rdSay('Copied'), () => rdSay('Couldn’t copy. Press ⌘C instead.'))], ['Highlight', say('hi')], ['Underline', say('ul')], ['Strike out', say('st')], ['Highlight and add a note', () => { if (rdMayEdit() && rdWords('hi')) rdNoteOpen(R.objs[R.objs.length - 1]); }], ['Find this', () => { $('rdQ').hidden = false; $('rdQi').value = s.slice(0, 80).replace(/\s+/g, ' '); rdFind(); }]]);
+});
+async function rdSnap(p, o) { // Copy part as a picture
+  try { const pg = await R.doc.getPage(p.i + 1), s = 3, x = Math.min(o.x, o.x + o.w), y = Math.min(o.y, o.y + o.h), cv = rdEl('canvas', {width: Math.round(Math.abs(o.w) * s), height: Math.round(Math.abs(o.h) * s)});
+    await pg.render({canvasContext: cv.getContext('2d', {alpha: false}), viewport: pg.getViewport({scale: s, offsetX: -x * s, offsetY: -y * s})}).promise;
+    await navigator.clipboard.write([new ClipboardItem({'image/png': new Promise(ok => cv.toBlob(ok, 'image/png'))})]); rdSay('Copied as a picture'); } catch (e) { console.warn(e); rdSay('This window doesn’t allow copying pictures.'); }
+}
+
+// ---- notes: a small card beside what it belongs to; the list is in the side panel ----
+function rdNoteX() { const c = $('rdNt'); if (c) c.remove(); }
+function rdCard(i, x, y, ...kids) { rdNoteX(); const c = rdEl('div', {id: 'rdNt', className: 'nt'}, ...kids), p = R.pages[i], z = R.z * PT, e = p.el; rdPages.append(c);
+  const most = rdBox.scrollLeft + rdBox.clientWidth - 276; c.style.left = Math.max(8, Math.min(most, e.offsetLeft + x * z + 14)) + 'px'; c.style.top = e.offsetTop + y * z + 'px'; return c; }
+const rdFoot = (t, del) => rdEl('div', {className: 'nf'}, rdEl('span', {textContent: t}), rdEl('button', {type: 'button', className: 'ib', textContent: 'Delete', onclick: del}), rdEl('button', {type: 'button', className: 'ib', textContent: 'Done', onclick: rdNoteX}));
+function rdNoteOpen(o) {
+  const b = rdBounds(o), a = rdEl('textarea', {value: o.n || '', placeholder: 'Write a note'}); a.setAttribute('aria-label', 'Note'); let first = true;
+  a.oninput = () => { if (first) { rdMark(); first = false; } o.n = a.value; rdChanged(); }; a.onkeydown = e => { if (e.key === 'Escape') { e.stopPropagation(); rdNoteX(); rdBox.focus({preventScroll: true}); } };
+  rdCard(o.i, b[0] + b[2], b[1], a, rdFoot(new Date(o.at || Date.now()).toLocaleDateString(), () => rdDelete(o.id))); setTimeout(() => a.focus({preventScroll: true}));
+}
+const says = n => (n.contentsObj && n.contentsObj.str || '').trim(), byWho = n => (n.titleObj && n.titleObj.str || '').trim();
+const pdfDay = s => { const x = /^D:(\d{4})(\d\d)?(\d\d)?/.exec(s || ''); return x ? new Date(+x[1], (x[2] || 1) - 1, +x[3] || 1).toLocaleDateString() : ''; };
+function rdTheirs(p, v, n) { const [x1, y1, , ] = pdfjsLib.Util.normalizeRect(v.convertToViewportRectangle(n.rect)), x2 = Math.max(...[0, 2].map(k => v.convertToViewportRectangle(n.rect)[k])); // a comment that came with the PDF
+  rdCard(p.i, x2, y1, rdEl('p', {textContent: says(n) || KIND[n.subtype] || 'Comment'}), rdFoot([byWho(n), pdfDay(n.modificationDate)].filter(Boolean).join(' · '), () => rdStrip(n.id))); }
+const KIND = {Highlight: 'Highlight', Underline: 'Underline', StrikeOut: 'Strike out', Squiggly: 'Underline', Text: 'Note', FreeText: 'Text', Ink: 'Drawing', Square: 'Box', Circle: 'Oval', Line: 'Line', Polygon: 'Shape', PolyLine: 'Line', Stamp: 'Stamp', Caret: 'Insert', FileAttachment: 'File'};
+const rgbHex = c => c && c.length === 3 ? '#' + [...c].map(n => Math.round(n).toString(16).padStart(2, '0')).join('') : '#ffd84d';
+let notesRun = 0;
+async function rdNotes() { // the list of comments: yours, and the ones that came with the PDF
+  const r = R, run = ++notesRun, box = $('rdC'), rows = r.objs.filter(o => !['check', 'cross', 'dot'].includes(o.k)).map(o => ({i: o.i, y: rdBounds(o)[1], c: o.c || '#111', t: o.n || o.t || '', k: o.k === 'text' && r.bar === 'sign' ? 'Text' : TOOLS[o.k][0], go: () => { rdTo(o.i); if (!r.bar) rdBarSet('note'); rdToolSet('sel'); r.sel = o.id; rdOvers(); rdBar(); rdPutAt(o.i, rdBounds(o)[1]); if (o.n || o.k === 'note') rdNoteOpen(o); }}));
+  if (!r.theirs) { box.replaceChildren(rdEl('p', {className: 'hint', textContent: 'Looking…', style: 'padding:8px'})); const l = [];
+    for (let i = 0; i < r.pages.length; i++) { const pg = await r.doc.getPage(i + 1), v = pg.getViewport({scale: 1}); for (const n of await pg.getAnnotations().catch(() => [])) if (KIND[n.subtype]) l.push([i, v, n]); if (R !== r || run !== notesRun) return; } r.theirs = l; }
+  for (const [i, v, n] of r.theirs) rows.push({i, y: v.convertToViewportRectangle(n.rect)[3], c: rgbHex(n.color), t: says(n), k: KIND[n.subtype] + (byWho(n) ? ' · ' + byWho(n) : ''), go: () => { rdPutAt(i, Math.min(v.convertToViewportRectangle(n.rect)[1], v.convertToViewportRectangle(n.rect)[3])); rdTheirs(r.pages[i], v, n); }});
+  rows.sort((a, b) => a.i - b.i || a.y - b.y);
+  box.replaceChildren(...(rows.length ? rows.map(x => { const b = rdEl('button', {type: 'button', className: 'rdc', onclick: x.go}, rdEl('i', {}), rdEl('span', {}, x.t.length > 120 ? x.t.slice(0, 118) + '…' : x.t || x.k, rdEl('small', {textContent: `Page ${x.i + 1}${x.t ? ' · ' + x.k : ''}`}))); b.style.setProperty('--dc', x.c); return b; }) : [rdEl('p', {className: 'hint', textContent: 'No comments yet. Press the speech bubble at the top to add some.', style: 'padding:8px'})]));
+}
+function rdPutAt(i, y) { const p = R.pages[i], t = p.el.offsetTop + y * R.z * PT; if (t < rdBox.scrollTop + 40 || t > rdBox.scrollTop + rdBox.clientHeight - 80) { R.want = i; rdBox.scrollTop = t - rdBox.clientHeight * .3; } rdDraw(); }
+
+// ---- signatures and stamps ----
+function rdSigMenu(b) { if (!rdMayEdit()) return; const go = s => { R.next = s; rdToolSet('sig'); rdSay('Click where the signature goes.'); };
+  if (!rdSigs.length) return rdSigNew(go);
+  rdMenuAt(b, [...rdSigs.map(s => ['', () => go(s), 'pic']), ['New signature…', () => rdSigNew(go)], ['Forget saved signatures', () => { rdSigs = []; try { localStorage.removeItem('shrink.sigs'); } catch (e) {} rdSay('Forgotten'); }, 'red']]);
+  [...$('menu').querySelectorAll('.pic')].forEach((e, i) => { e.append(rdEl('img', {src: rdSigs[i].src, alt: 'Saved signature'})); }); }
+function rdStampMenu(b) { const go = (t, c) => { R.next = {t, c}; rdToolSet('stamp'); rdSay('Click where the stamp goes.'); };
+  rdMenuAt(b, [...STAMPS.map(([t, c]) => [t[0] + t.slice(1).toLowerCase(), () => go(t, c)]), ['Your own…', () => { const i = rdEl('input', {className: 'in', maxLength: 40, placeholder: 'Your words'}); i.setAttribute('aria-label', 'Stamp text'); i.style.width = '100%'; rdDlg('Your own stamp', [i], 'Use', () => { const t = i.value.trim(); if (!t) return false; go(t.toUpperCase(), rdInk.note); }); i.focus(); }]]); }
+function rdDlg(title, kids, yes, fn) { // a small dialog; fn returning false keeps it open
+  $('rdDT').textContent = title; const f = rdEl('form', {}, ...kids, rdEl('div', {className: 'acts', style: 'justify-content:flex-end'}, rdEl('button', {type: 'button', className: 'ib', textContent: 'Cancel', onclick: rdDlgX}), rdEl('button', {type: 'submit', className: 'save', textContent: yes})));
+  f.onsubmit = async e => { e.preventDefault(); if (await fn() !== false) rdDlgX(); }; $('rdDB').replaceChildren(f); $('rdDS').classList.add('on'); }
+const rdDlgX = () => { $('rdDS').classList.remove('on'); $('rdDB').replaceChildren(); }; $('rdDX').onclick = rdDlgX;
+function rdSigNew(go) {
+  let how = 'draw', font = 0, pic = null; const FONTS = ['"Snell Roundhand", "Segoe Script", cursive', '"Bradley Hand", "Segoe Print", cursive', '"Apple Chancery", "Lucida Calligraphy", cursive', '"Savoye LET", "Brush Script MT", cursive'];
+  const seg = rdEl('div', {className: 'seg', style: 'margin-bottom:10px'}), pad = rdEl('div', {className: 'sigp'}), name = rdEl('input', {className: 'in', placeholder: 'Type your name', maxLength: 60, style: 'width:100%;margin-top:10px'}), file = rdEl('input', {type: 'file', accept: 'image/png,image/jpeg,image/webp', hidden: true});
+  const cv = rdEl('canvas', {width: 1500, height: 540}), cx = cv.getContext('2d'), keepC = rdEl('input', {type: 'checkbox', checked: true}), clear = rdEl('button', {type: 'button', className: 'lnk', textContent: 'Clear'}), row = rdEl('div', {className: 'acts', style: 'align-items:center;margin-top:10px'}, rdEl('label', {className: 'chk'}, keepC, 'Remember it on this computer'), clear); clear.style.marginLeft = 'auto'; name.setAttribute('aria-label', 'Your name');
+  let strokes = []; const paint = () => { cx.clearRect(0, 0, 1500, 540); cx.lineWidth = 9; cx.lineCap = cx.lineJoin = 'round'; cx.strokeStyle = '#111'; for (const s of strokes) { cx.beginPath(); for (const [a, ...n] of flow(s)) a === 'M' ? cx.moveTo(...n) : a === 'L' ? cx.lineTo(...n) : cx.bezierCurveTo(...n); cx.stroke(); } };
+  const spot = e => { const b = cv.getBoundingClientRect(); return [(e.clientX - b.left) * 1500 / b.width, (e.clientY - b.top) * 540 / b.height]; };
+  cv.onpointerdown = e => { e.preventDefault(); cv.setPointerCapture(e.pointerId); strokes.push([spot(e)]); paint(); }; cv.onpointermove = e => { if (cv.hasPointerCapture(e.pointerId)) { strokes[strokes.length - 1].push(spot(e)); paint(); } };
+  clear.onclick = () => { strokes = []; pic = null; paint(); draw(); };
+  const draw = () => { seg.innerHTML = [['draw', 'Draw'], ['type', 'Type'], ['pic', 'Picture']].map(([k, t]) => `<button type="button" data-k="${k}" aria-pressed="${k === how}">${t}</button>`).join(''); name.hidden = how !== 'type'; clear.hidden = how === 'type';
+    if (how === 'draw') pad.replaceChildren(rdEl('div', {className: 'ln'}), cv);
+    else if (how === 'type') { const g = rdEl('div', {className: 'sigt'}, ...FONTS.map((f, i) => { const b = rdEl('button', {type: 'button', textContent: name.value || 'Your name', onclick: () => { font = i; draw(); }}); b.style.fontFamily = f; b.setAttribute('aria-pressed', i === font); return b; })); pad.replaceChildren(g); }
+    else { const b = pic ? rdEl('img', {src: pic.toDataURL(), alt: '', style: 'width:100%;height:100%;object-fit:contain;padding:10px'}) : rdEl('button', {type: 'button', className: 'ib', textContent: 'Choose a picture…', onclick: () => file.click(), style: 'position:absolute;left:50%;top:50%;transform:translate(-50%,-50%);background:#fff;color:#111;border-color:#cfd1d4'}); pad.replaceChildren(b); } };
+  seg.onclick = e => { const b = e.target.closest('button'); if (b) { how = b.dataset.k; draw(); if (how === 'type') name.focus(); } }; name.oninput = draw;
+  file.onchange = async () => { const f = file.files[0]; if (!f) return; try { const m = await createImageBitmap(f), s = Math.min(1, 1200 / Math.max(m.width, m.height)); pic = rdEl('canvas', {width: Math.round(m.width * s), height: Math.round(m.height * s)}); const c = pic.getContext('2d'); c.drawImage(m, 0, 0, pic.width, pic.height);
+    const d = c.getImageData(0, 0, pic.width, pic.height), a = d.data; for (let i = 0; i < a.length; i += 4) { const l = Math.min(a[i], a[i + 1], a[i + 2]); if (l > 200) a[i + 3] = 0; else if (l > 140) a[i + 3] *= (200 - l) / 60; } c.putImageData(d, 0, 0); draw(); } catch (e) { rdSay('That picture couldn’t be opened.'); } }; // white paper becomes see-through
+  rdDlg('Your signature', [seg, pad, name, row, file], 'Use', () => {
+    let s = how === 'draw' ? strokes.length && cv : pic;
+    if (how === 'type') { if (!name.value.trim()) return name.focus(), false; s = rdEl('canvas', {width: 1800, height: 420}); const c = s.getContext('2d'); let z = 200; c.font = `${z}px ${FONTS[font]}`; z = Math.min(200, z * 1600 / c.measureText(name.value).width); c.font = `${z}px ${FONTS[font]}`; c.fillStyle = '#111'; c.textBaseline = 'middle'; c.fillText(name.value, 90, 210); }
+    s = s && rdTrim(s); if (!s) return false; const it = {id: 'p' + Date.now().toString(36), src: s.toDataURL('image/png'), w: s.width, h: s.height};
+    if (keepC.checked) { rdSigs = [it, ...rdSigs].slice(0, 4); keep('shrink.sigs', JSON.stringify(rdSigs)); } go(it); });
+  draw();
+}
+function rdTrim(cv) { // cuts away the empty edges, and keeps the picture to a sensible size
+  const {width: W, height: H} = cv, a = cv.getContext('2d').getImageData(0, 0, W, H).data; let x1 = W, y1 = H, x2 = -1, y2 = -1;
+  for (let y = 0; y < H; y++) for (let x = 0; x < W; x++) if (a[(y * W + x) * 4 + 3] > 8) { if (x < x1) x1 = x; if (x > x2) x2 = x; if (y < y1) y1 = y; if (y > y2) y2 = y; }
+  if (x2 < 0) return null; const w = x2 - x1 + 1, h = y2 - y1 + 1, s = Math.min(1, 900 / w), o = rdEl('canvas', {width: Math.max(1, Math.round(w * s)), height: Math.max(1, Math.round(h * s))}); o.getContext('2d').drawImage(cv, x1, y1, w, h, 0, 0, o.width, o.height); return o;
+}
+
+// ---- forms: real boxes over the page; pdf.js writes what was typed into the PDF's own fields ----
+function rdForm(r, p, v, notes) {
+  const f = rdEl('div', {className: 'fm'});
+  for (const n of notes) {
+    if (n.subtype !== 'Widget' || n.hidden || n.pushButton) continue; const [x1, y1, x2, y2] = pdfjsLib.Util.normalizeRect(v.convertToViewportRectangle(n.rect)), h = y2 - y1; let e;
+    const val = r.form.has(n.id) ? r.form.get(n.id) : n.checkBox ? n.fieldValue === n.exportValue && n.fieldValue !== 'Off' : n.radioButton ? n.fieldValue === n.buttonValue : n.fieldValue;
+    if (n.fieldType === 'Sig') { if (n.fieldValue || r.locked) continue; e = rdEl('button', {type: 'button', className: 'sg', textContent: 'Sign here', onclick: ev => { rdBarSet('sign'); const put = s => { r.pics[s.id] = s.src; const k = Math.min((x2 - x1) / s.w, h / s.h) * .95; rdToolKeep(rdAdd({k: 'sig', i: p.i, x: x1 + 3, y: y2 - s.h * k, w: s.w * k, h: s.h * k, src: s.id})); }; if (rdSigs.length) put(rdSigs[0]); else rdSigNew(put); }}); Object.assign(e, {x1, y1, x2, y2}); e.style.fontSize = `calc(var(--z)*${Math.min(11, h * .6)}px)`; }
+    else if (n.checkBox || n.radioButton) { e = rdEl('button', {type: 'button', className: 'bx' + (n.radioButton ? ' r' : '')}); e.setAttribute('role', n.radioButton ? 'radio' : 'checkbox'); e.style.fontSize = `calc(var(--z)*${h * .85}px)`;
+      const show = on => { e.textContent = on ? (n.radioButton ? '●' : '✓') : ''; e.setAttribute('aria-checked', !!on); }; show(val); e.show = show;
+      e.onclick = () => { const on = e.getAttribute('aria-checked') !== 'true'; if (!on && n.radioButton) return; for (const w of rdField(r, n)) rdPut(r, w.id, w.id === n.id ? on : n.radioButton || (w.exportValues || w.exportValue) !== n.exportValue ? false : on); }; }
+    else if (n.fieldType === 'Ch') { e = rdEl('select', {}); if (n.multiSelect) e.multiple = true; const cur = [].concat(val == null ? [] : val); if (!n.multiSelect && !cur.length) e.append(new Option('', ''));
+      for (const o of n.options || []) e.append(new Option(o.displayValue, o.exportValue, false, cur.includes(o.exportValue))); e.style.fontSize = `calc(var(--z)*${rdPt(n, h)}px)`; e.show = x => { const c = [].concat(x); for (const o of e.options) o.selected = c.includes(o.value); };
+      e.onchange = () => { const x = n.multiSelect ? [...e.selectedOptions].map(o => o.value) : e.value; for (const w of rdField(r, n)) rdPut(r, w.id, x); }; }
+    else if (n.fieldType === 'Tx') { e = rdEl(n.multiLine ? 'textarea' : 'input', {value: val || '', spellcheck: false}); if (n.password) e.type = 'password'; if (n.maxLen) e.maxLength = n.maxLen; e.style.fontSize = `calc(var(--z)*${rdPt(n, h)}px)`; e.style.textAlign = ['left', 'center', 'right'][n.textAlignment] || 'left'; e.autocomplete = 'off'; e.show = x => { if (e.value !== x) e.value = x; };
+      if (n.comb && n.maxLen) { const s = rdPt(n, h), w = (x2 - x1) / n.maxLen; e.style.fontFamily = 'Courier, monospace'; e.style.letterSpacing = `calc(var(--z)*${w - s * .6}px)`; e.style.paddingLeft = `calc(var(--z)*${(w - s * .6) / 2}px)`; e.style.paddingRight = 0; }
+      e.oninput = () => { for (const w of rdField(r, n)) rdPut(r, w.id, e.value); }; }
+    if (!e) continue; e.dataset.f = n.id; e.disabled = !!n.readOnly; const label = n.alternativeText || n.fieldName || ''; e.setAttribute('aria-label', label); if (n.alternativeText) e.title = n.alternativeText;
+    e.style.left = x1 / v.width * 100 + '%'; e.style.top = y1 / v.height * 100 + '%'; e.style.width = (x2 - x1) / v.width * 100 + '%'; e.style.height = h / v.height * 100 + '%'; f.append(e);
+  }
+  return f;
+}
+const rdPt = (n, h) => { const s = n.defaultAppearanceData && n.defaultAppearanceData.fontSize; return s > 0 ? s : n.multiLine ? 10 : Math.max(6, Math.min(12, h * .68)); };
+const rdField = (r, n) => r.fields && r.fields[n.fieldName] && r.fields[n.fieldName].filter(x => x.id) || [{id: n.id}]; // every box that shares this field
+function rdPut(r, id, v) { r.form.set(id, v); r.doc.annotationStorage.setValue(id, {value: v}); const e = rdPages.querySelector(`[data-f="${CSS.escape(id)}"]`); if (e && e.show) e.show(v); r.dirty = r.filled = true; rdSigned(r); rdSaveB(); clearTimeout(r.dt); r.dt = setTimeout(() => draftPut(r), 500); }
+
+// ---- writing it all into a PDF ----
+async function rdBytes(r) { // the open PDF with everything added
+  if (!r.objs.length && !r.filled) return r.blob;
+  let b = r.filled ? await r.doc.saveDocument() : new Uint8Array(await r.blob.arrayBuffer());
+  if (r.filled && !r.locked) try { // pdf.js leaves an answer on the box; other programs look for it on the field the box belongs to
+    const lib = await PDFLib.PDFDocument.load(b, {updateMetadata: false}), N = n => PDFLib.PDFName.of(n), D = PDFLib.PDFDict; let n = 0;
+    for (const pg of lib.getPages()) { const an = pg.node.Annots(); if (an) for (let i = 0; i < an.size(); i++) { const d = an.lookup(i), up = d instanceof D && !d.has(N('T')) && d.has(N('V')) && d.lookup(N('Parent')); if (up instanceof D) { up.set(N('V'), d.get(N('V'))); d.delete(N('V')); n++; } } }
+    if (n) b = await lib.save({useObjectStreams: false, updateFieldAppearances: false});
+  } catch (e) { console.warn(e); }
+  if (r.objs.length) { let lib; try { lib = await PDFLib.PDFDocument.load(b, {updateMetadata: false}); } catch (e) { throw vErr(/encrypt/i.test(e.message) ? 'This PDF is protected, so Shrink can’t add to it.' : 'Shrink couldn’t write into this PDF.'); }
+    await rdWrite(r, lib); b = await lib.save({useObjectStreams: false, updateFieldAppearances: false}); }
+  return new Blob([b], {type: 'application/pdf'});
+}
+async function rdWrite(r, lib) {
+  const {PDFName: N, PDFHexString: X, PDFString: S, StandardFonts: F} = PDFLib, cx = lib.context, pics = {}, fonts = {}, font = async b => fonts[b] || (fonts[b] = await lib.embedFont(b ? F.HelveticaBold : F.Helvetica));
+  const rgb = c => [1, 3, 5].map(i => rdNum(parseInt(c.slice(i, i + 2), 16) / 255));
+  for (const o of r.objs) {
+    const pg = lib.getPage(o.i), v = (await r.doc.getPage(o.i + 1)).getViewport({scale: 1}), rot = v.rotation, [bx, by, bw, bh] = rdBounds(o), s = rdShape(o), res = {}; let t = 'q\n';
+    const L = n => { const a = []; for (let i = 0; i < n.length; i += 2) a.push(rdNum(n[i] - bx), rdNum(by + bh - n[i + 1])); return a.join(' '); }, P = (x, y) => v.convertToPdfPoint(x, y).map(rdNum);
+    if (s.mult) { res.ExtGState = {M: {BM: 'Multiply'}}; t += '/M gs\n'; }
+    for (const p of s.paths || []) { if (p.fill) t += rgb(p.fill).join(' ') + ' rg\n'; if (p.line) t += rgb(p.line).join(' ') + ` RG ${rdNum(p.w)} w 1 J 1 j\n`;
+      for (const [a, ...n] of p.d) t += a === 'Z' ? 'h\n' : L(n) + ' ' + a.toLowerCase() + '\n'; t += p.fill && p.line ? 'B\n' : p.fill ? 'f\n' : 'S\n'; }
+    if (s.words) { const f = await font(!!s.words[0].mid); let enc = null; try { enc = s.words.map(w => f.encodeText(w.t)); } catch (e) {}
+      if (enc) { res.Font = {F: f.ref}; s.words.forEach((w, i) => { const x = w.mid ? w.x - f.widthOfTextAtSize(w.t, w.s) / 2 : w.x; t += `BT /F ${rdNum(w.s)} Tf ${rgb(w.c).join(' ')} rg ${L([x, w.y])} Td ${enc[i]} Tj ET\n`; }); }
+      else { const z = 4, cv = rdEl('canvas', {width: Math.ceil(bw * z), height: Math.ceil(bh * z)}), c = cv.getContext('2d'); c.scale(z, z); c.translate(-bx, -by); for (const w of s.words) { c.font = `${w.mid ? 'bold ' : ''}${w.s}px Helvetica, Arial, sans-serif`; c.fillStyle = w.c; c.textAlign = w.mid ? 'center' : 'left'; c.fillText(w.t, w.x, w.y); } // letters Helvetica in a PDF doesn't have: as a picture
+        const m = await lib.embedPng(cv.toDataURL('image/png')); res.XObject = {I: m.ref}; t += `q ${rdNum(bw)} 0 0 ${rdNum(bh)} 0 0 cm /I Do Q\n`; } }
+    if (s.pic) { const m = pics[o.src] || (pics[o.src] = await lib.embedPng(s.pic[4])); res.XObject = {I: m.ref}; t += `q ${rdNum(s.pic[2])} 0 0 ${rdNum(s.pic[3])} ${L([s.pic[0], s.pic[1] + s.pic[3]])} cm /I Do Q\n`; }
+    const mx = {0: [1, 0, 0, 1, 0, 0], 90: [0, 1, -1, 0, 0, 0], 180: [-1, 0, 0, -1, 0, 0], 270: [0, -1, 1, 0, 0, 0]}[rot], ap = cx.register(cx.flateStream(t + 'Q', {Type: 'XObject', Subtype: 'Form', BBox: [0, 0, rdNum(bw), rdNum(bh)], Matrix: mx, Resources: res}));
+    const a = P(bx, by), b = P(bx + bw, by + bh), box = [Math.min(a[0], b[0]), Math.min(a[1], b[1]), Math.max(a[0], b[0]), Math.max(a[1], b[1])];
+    const d = {Type: 'Annot', Subtype: {text: 'FreeText', hi: 'Highlight', ul: 'Underline', st: 'StrikeOut', note: 'Text', ink: 'Ink', box: 'Square', oval: 'Circle', line: 'Line', arrow: 'Line'}[o.k] || 'Stamp', Rect: box, F: 4, AP: {N: ap}, P: pg.ref};
+    if (o.c) d.C = o.k === 'text' ? [] : rgb(o.c); if (o.b) d.BS = {W: o.b};
+    if (o.q) d.QuadPoints = o.q.flatMap(([x, y, w, h]) => [...P(x, y), ...P(x + w, y), ...P(x, y + h), ...P(x + w, y + h)]);
+    if (o.p) d.InkList = [o.p.flatMap(p => P(...p))]; if (o.k === 'line' || o.k === 'arrow') d.L = [...P(o.x, o.y), ...P(o.x + o.w, o.y + o.h)]; if (o.k === 'arrow') d.LE = ['None', 'OpenArrow']; if (o.k === 'note') d.Name = 'Comment';
+    const q = cx.obj(d), words = o.k === 'text' ? o.t : o.n || (o.k === 'stamp' ? o.t : ''); if (words) q.set(N.of('Contents'), X.fromText(words)); q.set(N.of('NM'), S.of(o.id)); q.set(N.of('M'), S.fromDate(new Date(o.at || Date.now())));
+    if (o.k === 'text') q.set(N.of('DA'), S.of(`/Helv ${rdNum(o.s)} Tf ${rgb(o.c).join(' ')} rg`));
+    q.set(N.of('ShrinkObj'), X.fromText(JSON.stringify(o.k === 'sig' ? {...o, pic: r.pics[o.src]} : o))); pg.node.addAnnot(cx.register(q));
+  }
+}
+const rdHas = (raw, word) => { const k = [...word].map(c => c.charCodeAt(0)); for (let i = raw.indexOf(47); i >= 0; i = raw.indexOf(47, i + 1)) if (raw[i + 1] === k[1] && k.every((c, j) => raw[i + j] === c)) return true; return false; };
+// what Shrink added earlier comes off the page and becomes changeable again
+async function rdLift(blob) {
+  const raw = new Uint8Array(await blob.arrayBuffer()); if (!rdHas(raw, '/ShrinkObj') || !window.PDFLib) return null;
+  try { const lib = await PDFLib.PDFDocument.load(raw, {updateMetadata: false}), {PDFName: N, PDFDict: D} = PDFLib, objs = [], pics = {};
+    lib.getPages().forEach((pg, i) => { const an = pg.node.Annots(); if (!an) return; for (let k = an.size() - 1; k >= 0; k--) { const d = an.lookup(k), j = d instanceof D && d.get(N.of('ShrinkObj')); if (!j) continue; const o = JSON.parse(j.decodeText()); o.i = i; if (o.pic) { pics[o.src] = o.pic; delete o.pic; }
+      const c = d.lookup(N.of('Contents')); if (o.k !== 'text' && o.k !== 'stamp' && c && c.decodeText) o.n = c.decodeText(); objs.unshift(o); const ref = an.get(k); an.remove(k); if (ref instanceof PDFLib.PDFRef) lib.context.delete(ref); } });
+    return {objs, pics, blob: new Blob([await lib.save({useObjectStreams: false, updateFieldAppearances: false})], {type: 'application/pdf'})};
+  } catch (e) { console.warn(e); return null; }
+}
+async function rdStrip(id) { // deletes a comment that came with the PDF, then shows the PDF again where it was
+  const r = R; rdNoteX(); if (!rdMayEdit()) return; rdSay('Deleting…', '', null, true);
+  try { const lib = await PDFLib.PDFDocument.load(r.filled ? await r.doc.saveDocument() : await r.blob.arrayBuffer(), {updateMetadata: false}), n = parseInt(id, 10); let hit = false;
+    for (const pg of lib.getPages()) { const an = pg.node.Annots(); if (an) for (let k = an.size() - 1; k >= 0; k--) { const x = an.get(k); if (x instanceof PDFLib.PDFRef && x.objectNumber === n) { an.remove(k); hit = true; } } }
+    if (!hit || R !== r) return rdSay('Couldn’t delete that comment.'); const blob = new Blob([await lib.save({useObjectStreams: false, updateFieldAppearances: false})], {type: 'application/pdf'}); if (R !== r) return;
+    const top = rdBox.scrollTop, bar = r.bar, st = {objs: r.objs, pics: r.pics, blob, stripped: true}; r.dirty = false; await openReader(blob, r.name, {it: r.it, key: r.key, back: true, state: st, draft: r.draft, fit: r.fit, zoom: r.z, page: r.at + 1}); if (!R) return; rdBox.scrollTop = top; if (bar) rdBarSet(bar); rdChanged(); rdSay('Deleted');
+  } catch (e) { console.error(e); rdSay('Couldn’t delete that comment.'); }
+}
+
+// ---- saving ----
+function rdSaveB() { const r = R, b = $('rdSv'); b.hidden = !r.dirty && (!r.it || !!r.it.recent) && !r.kept; b.textContent = r.dirty ? 'Save' : r.kept || r.it && r.it.saved ? 'Saved ✓' : 'Save'; b.title = r.dirty ? 'Saves a new copy with your changes' : 'Save the new copy'; }
+async function rdSave() {
+  const r = R; if (!r) return false; rdTypeEnd();
+  if (!r.dirty) { if (r.it && !r.kept) { const ok = await save(r.it); if (R === r) { rdSaveB(); if (!ok) rdSay('Couldn’t save it.'); } return !!ok; } return true; }
+  const b = $('rdSv'); b.disabled = true; b.textContent = 'Saving…';
+  try {
+    const n0 = JSON.stringify(r.objs), blob = await rdBytes(r), name = r.name.replace(/(\.pdf)?$/i, '').replace(/ edited( \d+)?$/, '') + ' edited.pdf', it = {out: blob, outName: name, btn: {}};
+    if (!await save(it)) { rdSay('Couldn’t save it. Check the folder in Settings › Saving.'); return false; }
+    r.it = {...it, recent: true}; r.kept = true; if (JSON.stringify(r.objs) === n0) r.dirty = false; if (!r.dirty) draftDrop(r);
+    rdSay('Saved as ' + it.saved); const k = await shelfAdd(new File([blob], it.saved || name, {type: 'application/pdf', lastModified: Date.now()})); if (R === r) { r.key = k; r.draft = draftKey(r); r.name = it.saved || name; $('rdN').textContent = $('rdN').title = r.name; const l = shelfLoad(), x = l.find(y => y.k === k); if (x) { x.g = r.pages.length; x.p = r.at + 1; shelfSet(l); } shelfNote(r, await r.doc.getPage(1)); }
+    return true;
+  } catch (e) { console.error(e); rdSay(e.shrinkMsg || 'Couldn’t save it.'); return false; }
+  finally { b.disabled = false; if (R === r) rdSaveB(); }
+}
+async function rdLeave() { // the close button: asks about changes that aren't saved
+  const r = R; if (!r) return; rdTypeEnd(); if (!r.dirty) return closeReader();
+  const yes = await askUser('Save your changes?', 'They go into a new copy. The original stays as it is.', 'Save', 'Don’t save'); if (R !== r) return;
+  if (yes) { if (await rdSave() && R === r) closeReader(); } else { r.dirty = false; draftDrop(r); closeReader(); }
+}
+$('rdSv').onclick = rdSave;
 
 // Show in Finder: the helper on this Mac points Finder at the saved file (in the chosen folder, or Downloads)
 const canReveal = () => LOCAL && destKind !== 'fs';
@@ -3968,7 +4409,7 @@ $('updNow').onclick = goLatest;
 $('resetB').onclick = async () => {
   if (!await askUser('Reset all settings?', 'Theme, window, save folder, name ending and every tab’s options go back to how Shrink started. Processed Files stay.' + (items.length ? ' The list on screen is cleared.' : ''), 'Reset', 'Cancel')) return;
   await resetDest();
-  try { for (const k of Object.keys(localStorage)) if (k.startsWith('shrink.') && k !== HKEY && k !== 'shrink.seen' && k !== 'shrink.presets' && k !== SHELF) localStorage.removeItem(k); } catch (e) {}
+  try { for (const k of Object.keys(localStorage)) if (k.startsWith('shrink.') && k !== HKEY && k !== 'shrink.seen' && k !== 'shrink.presets' && k !== SHELF && k !== DRAFTS) localStorage.removeItem(k); } catch (e) {}
   location.reload();
 };
 
