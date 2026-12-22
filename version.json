@@ -1,1 +1,1 @@
-{"version": "2.48", "notes": ["Half size unlocks while a PDF is open, and comes back when you close it"]}
+{"version": "2.49", "notes": ["PDFs open full size: the window fills the screen and shows the whole page. Closing the PDF puts the window back"]}

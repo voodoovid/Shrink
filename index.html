@@ -1314,14 +1314,14 @@ body.rdt1 :is(#opts,#dest,#tools,#tray){display:none!important}
 <script src="https://cdnjs.cloudflare.com/ajax/libs/pdf-lib/1.17.1/pdf-lib.min.js"></script>
 <script>
 {
-const VERSION = '2.48';
+const VERSION = '2.49';
 // v2.21: false = dropped files wait for Go (Settings › General › Start right away)
 let goNow = false;
 try { goNow = localStorage.getItem('shrink.gonow') === '1'; } catch (e) {}
 // what changed in this version, in plain words: shown after an update and in Settings (version.json carries the same list for the "ready" notice)
-const NOTES = ['Half size unlocks while a PDF is open, and comes back when you close it'];
+const NOTES = ['PDFs open full size: the window fills the screen and shows the whole page. Closing the PDF puts the window back'];
 // earlier versions, one line each: shown in Settings › Updates
-const OLDER = [['2.47', 'Fill, sign and comment on PDFs'], ['2.46', 'PDF reader'], ['2.45', 'Status dot by VPN in Settings'], ['2.44', 'Header fits six tabs'], ['2.43', 'Version at the top; open files from Finder'], ['2.42', 'VPN switches city when one fails'], ['2.40', 'VPN label: city and country code'], ['2.38', 'Audio tab'], ['2.37', 'Proxy renamed VPN; places checked with your login'], ['2.36', 'Presets on PDF, Images and Video'], ['2.35', 'Nord list shows only places that answer'], ['2.34', 'Proxy page; Downloading through VPN in …'], ['2.33', 'Nord proxy places in a list'], ['2.32', 'Proxy address filled in for you'], ['2.31', 'Right-click Process again'], ['2.30', 'Half size: YouTube and Social video line up'], ['2.29', 'Download through a VPN proxy'], ['2.28', 'Right-click Delete on a finished file'], ['2.27', 'Processed Files can always be saved'], ['2.26', 'Settings fit without scrolling; cleaner Processed Files'], ['2.25', 'Never hands back a bigger file'], ['2.24', 'Processed Files stay savable after reopening'], ['2.23', 'Half size shows the whole tab on one screen'], ['2.22', 'Stop button on a file part way through'], ['2.21', 'Go button: change options before files start'], ['2.20', 'Choose folder in Settings › Saving works again'], ['2.19', 'Never makes a video bigger'], ['2.18', 'Fast video on a Mac'], ['2.17', 'iPhone and iPad through a Mac'], ['2.16', 'Social video from any website'], ['2.15', 'Social video tab'], ['2.14', 'Show in Finder waits until a file is saved'], ['2.13', 'Help topics listed on the left in Settings'], ['2.12', 'Settings rebuilt in five sections'], ['2.11', 'Renamed Shrink Studio'], ['2.10', 'Half size works again'], ['2.9', 'Colour: each tab has its own'], ['2.8', 'Half size only touches Shrink’s own window'], ['2.7', 'Short hover tips under the pointer'], ['2.6', 'Right-click a file to change its size'],
+const OLDER = [['2.48', 'Half size unlocks while a PDF is open'], ['2.47', 'Fill, sign and comment on PDFs'], ['2.46', 'PDF reader'], ['2.45', 'Status dot by VPN in Settings'], ['2.44', 'Header fits six tabs'], ['2.43', 'Version at the top; open files from Finder'], ['2.42', 'VPN switches city when one fails'], ['2.40', 'VPN label: city and country code'], ['2.38', 'Audio tab'], ['2.37', 'Proxy renamed VPN; places checked with your login'], ['2.36', 'Presets on PDF, Images and Video'], ['2.35', 'Nord list shows only places that answer'], ['2.34', 'Proxy page; Downloading through VPN in …'], ['2.33', 'Nord proxy places in a list'], ['2.32', 'Proxy address filled in for you'], ['2.31', 'Right-click Process again'], ['2.30', 'Half size: YouTube and Social video line up'], ['2.29', 'Download through a VPN proxy'], ['2.28', 'Right-click Delete on a finished file'], ['2.27', 'Processed Files can always be saved'], ['2.26', 'Settings fit without scrolling; cleaner Processed Files'], ['2.25', 'Never hands back a bigger file'], ['2.24', 'Processed Files stay savable after reopening'], ['2.23', 'Half size shows the whole tab on one screen'], ['2.22', 'Stop button on a file part way through'], ['2.21', 'Go button: change options before files start'], ['2.20', 'Choose folder in Settings › Saving works again'], ['2.19', 'Never makes a video bigger'], ['2.18', 'Fast video on a Mac'], ['2.17', 'iPhone and iPad through a Mac'], ['2.16', 'Social video from any website'], ['2.15', 'Social video tab'], ['2.14', 'Show in Finder waits until a file is saved'], ['2.13', 'Help topics listed on the left in Settings'], ['2.12', 'Settings rebuilt in five sections'], ['2.11', 'Renamed Shrink Studio'], ['2.10', 'Half size works again'], ['2.9', 'Colour: each tab has its own'], ['2.8', 'Half size only touches Shrink’s own window'], ['2.7', 'Short hover tips under the pointer'], ['2.6', 'Right-click a file to change its size'],
   ['2.5', 'Half size window'], ['2.4', 'Much faster reading of scanned PDFs on a Mac'], ['2.3', 'Show in Finder'], ['2.2', 'New look, in light and dark'], ['2.1', 'YouTube video and playlists'], ['2.0', 'Combine and edit PDF pages; photo formats']];
 const P = {
   small:    {label:'Smallest', dpi:96,  q:.55, edge:1600, pdfEdge:1200, mp3:128, hint:{pdf:'Smallest PDF. Fine for email and screens.', img:'Smallest photo, up to 1600 px.', vid:'Smallest MP3. Fine for speech.'}},
@@ -3153,7 +3153,7 @@ const rdEl = (tag, props, ...kids) => { const e = Object.assign(document.createE
 
 async function openReader(blob, name, opt = {}) {
   closeReader(true);
-  const st = opt.state, r = R = {blob, blob0: blob, name, objs: [], pics: {}, undo: [], redo: [], form: new Map(), sel: null, bar: '', tool: '', it: opt.it || null, key: opt.key || '', pages: [], rot: 0, z: 1, fit: 'width', at: 0, hits: [], hit: -1, texts: []};
+  const st = opt.state, r = R = {blob, blob0: blob, name, objs: [], pics: {}, undo: [], redo: [], form: new Map(), sel: null, bar: '', tool: '', it: opt.it || null, key: opt.key || '', pages: [], rot: 0, z: 1, fit: 'page', chose: !!(opt.fit || opt.zoom), at: 0, hits: [], hit: -1, texts: []};
   if (!opt.back) rdLast = document.activeElement;
   winFree(); $('rd').hidden = false; $('rd').classList.toggle('night', rdNight); $('rdP').classList.toggle('two', rdTwo);
   document.documentElement.style.overflow = 'hidden'; rdInert(true);
@@ -3178,7 +3178,7 @@ async function openReader(blob, name, opt = {}) {
     r.pages.forEach(p => rdSize(p)); rdPages.append(...r.pages.map(p => p.el));
     $('rdPn').textContent = '/ ' + doc.numPages; $('rdPg').style.width = Math.max(40, 22 + 9 * String(doc.numPages).length) + 'px';
     rdWall();
-    if (opt.fit) r.fit = opt.fit; if (opt.zoom) r.z = opt.zoom;
+    if (opt.zoom) { r.fit = opt.fit || ''; r.z = opt.zoom; } // the zoom chosen for this PDF last time; otherwise the whole page
     rdFit(); rdThumbs(); rdSideShow(rdSide && innerWidth > 760 ? rdSide : '');
     if (opt.page > 1) rdTo(opt.page - 1); else rdBox.scrollTop = 0;
     rdNow(); rdDraw(); rdBox.focus({preventScroll: true});
@@ -3237,7 +3237,7 @@ function rdFit() { // the zoom that Fit width or Whole page gives, for the page 
   }
   rdPages.style.setProperty('--z', R.z * PT); if (R.sel) rdOvers(); $('rdZ').textContent = Math.round(R.z * 100) + '%';
 }
-function rdZoom(z, x, y) { if (!R || !R.pages.length) return; rdNoteX(); rdHold(x, y, () => { if (typeof z === 'string') R.fit = z; else { R.fit = ''; R.z = Math.min(8, Math.max(.1, z)); } rdFit(); }); rdSoon(120); }
+function rdZoom(z, x, y) { if (!R || !R.pages.length) return; R.chose = true; rdNoteX(); rdHold(x, y, () => { if (typeof z === 'string') R.fit = z; else { R.fit = ''; R.z = Math.min(8, Math.max(.1, z)); } rdFit(); }); rdSoon(120); }
 const rdStep = d => rdZoom(d > 0 ? ZOOMS.find(z => z > R.z * 1.01) || 8 : [...ZOOMS].reverse().find(z => z < R.z * .99) || .1);
 function rdGo(i, frac) { // to a page, or a height within it (0 = top)
   if (!R || !R.pages.length) return; i = Math.max(0, Math.min(R.pages.length - 1, i));
@@ -3579,12 +3579,12 @@ async function shelfAdd(f) { // the file itself is copied, so it opens again eve
   return k;
 }
 async function readFiles(fs) { let k0 = null; for (const f of [...fs].reverse()) { const add = shelfAdd(f); if (f === fs[0]) k0 = [f.name, f.size, f.lastModified || 0].join('|'); else add.catch(() => {}); } // the first opens, the rest wait on the shelf
-  const x = shelfLoad().find(y => y.k === k0) || {}; openReader(fs[0], fs[0].name, {key: k0, page: x.p, fit: x.f, zoom: x.z}); if (fs.length > 1) rdSay(`${fs.length - 1} more ${fs.length > 2 ? 'are' : 'is'} in the list on the Read page.`); }
+  const x = shelfLoad().find(y => y.k === k0) || {}; openReader(fs[0], fs[0].name, {key: k0, page: x.p, fit: x.u && x.f, zoom: x.u && x.z}); if (fs.length > 1) rdSay(`${fs.length - 1} more ${fs.length > 2 ? 'are' : 'is'} in the list on the Read page.`); }
 async function shelfOpen(k) {
   const x = shelfLoad().find(y => y.k === k); if (!x) return;
   const b = shelfMem.get(k) || await idb('readonly', st => st.get('read|' + k)).catch(() => null);
   if (!b) { shelfSet(shelfLoad().filter(y => y.k !== k)); drawShelf(); return notice('Couldn’t find ' + x.n, 'This browser no longer has a copy of it. Drop it here again to read it.', [], 'OK', hideNotice, false); }
-  shelfSet([{...x, t: Date.now()}, ...shelfLoad().filter(y => y.k !== k)]); openReader(b, x.n, {key: k, page: x.p, fit: x.f, zoom: x.z});
+  shelfSet([{...x, t: Date.now()}, ...shelfLoad().filter(y => y.k !== k)]); openReader(b, x.n, {key: k, page: x.p, fit: x.u && x.f, zoom: x.u && x.z});
 }
 async function shelfNote(r, pg) { // the cover and the number of pages
   let c = ''; if (!r.locked) try { const v1 = pg.getViewport({scale: 1}), v = pg.getViewport({scale: 72 / v1.width}), cv = rdEl('canvas', {width: 72, height: Math.min(120, Math.round(v.height))}); await pg.render({canvasContext: cv.getContext('2d', {alpha: false}), viewport: v}).promise; c = cv.toDataURL('image/jpeg', .6); } catch (e) {}
@@ -3592,7 +3592,7 @@ async function shelfNote(r, pg) { // the cover and the number of pages
 }
 let spotT = 0;
 function shelfSpot(now) { // remembers the page, a moment after the scrolling stops
-  clearTimeout(spotT); const put = () => { const r = R; if (!r || !r.key || !r.pages.length) return; const l = shelfLoad(), x = l.find(y => y.k === r.key); if (x) { x.p = r.at + 1; x.f = r.fit; x.z = r.z; shelfSet(l); } };
+  clearTimeout(spotT); const put = () => { const r = R; if (!r || !r.key || !r.pages.length) return; const l = shelfLoad(), x = l.find(y => y.k === r.key); if (x) { x.p = r.at + 1; x.f = r.fit; x.z = r.z; x.u = r.chose; shelfSet(l); } };
   if (now) put(); else spotT = setTimeout(put, 600);
 }
 addEventListener('pagehide', () => shelfSpot(true));
@@ -4514,17 +4514,24 @@ async function setWin(k, quiet) {
   await new Promise(r => setTimeout(r, 350));
   lock = [outerWidth, outerHeight, w, h];
 }
-// v2.48: an open PDF frees the window; closing it puts Half size back, where the window was before
-let winSpot = null;
-const winFree = () => { if (!winSpot && win === 'compact') winSpot = [window.screenX, window.screenY]; };
-async function winBack() {
-  const at = winSpot; winSpot = null; if (!at || win !== 'compact') return;
-  if (!lock) return setWin('compact', true); // the PDF was opened before Half size had started
-  if (Math.abs(outerWidth - lock[0]) < 3 && Math.abs(outerHeight - lock[1]) < 3) return;
-  if (document.fullscreenElement) await new Promise(r => { document.addEventListener('fullscreenchange', r, {once: true}); setTimeout(r, 1500); });
-  if (R || holding || !lock) return; holding = true;
-  try { await sizeWin(lock[2], lock[3], at[0], at[1]); await new Promise(r => setTimeout(r, 350)); if (lock && !R) { lock[0] = outerWidth; lock[1] = outerHeight; } }
-  finally { holding = false; }
+// v2.49: opening a PDF makes the window as big as the screen (Half size lets go meanwhile); closing it puts the window back as it was
+let winSpot = null, winJob = Promise.resolve();
+const winOwn = () => !!(window.shrinkApp || window.SHRINK_APP); // the Mac apps size their own window; in a browser it's only done when Half size is on, as that already has macOS's permission
+const winIs = (w, h) => Math.abs(outerWidth - w) < 3 && Math.abs(outerHeight - h) < 3;
+function winFree() {
+  if (winSpot || win !== 'compact' && !winOwn() || outerHeight >= screen.height && outerWidth >= screen.width) return; // full screen stays full screen
+  winSpot = [window.screenX, window.screenY, outerWidth, outerHeight];
+  winJob = winJob.then(async () => { if (R && !winIs(screen.availWidth, screen.availHeight)) await sizeWin(screen.availWidth, screen.availHeight, screen.availLeft || 0, screen.availTop || 0); }).catch(console.warn);
+}
+function winBack() {
+  const at = winSpot; winSpot = null; if (!at) return;
+  winJob = winJob.then(async () => {
+    if (document.fullscreenElement) await new Promise(r => { document.addEventListener('fullscreenchange', r, {once: true}); setTimeout(r, 1500); });
+    if (R) { winSpot = winSpot || at; return; } // another PDF was opened straight away
+    const half1 = win === 'compact', [w, h] = !half1 ? [at[2], at[3]] : lock ? [lock[2], lock[3]] : half(); holding = true;
+    try { if (!winIs(w, h)) await sizeWin(w, h, at[0], at[1]); if (half1) { await new Promise(r => setTimeout(r, 350)); if (!R) lock = [outerWidth, outerHeight, w, h]; } }
+    finally { holding = false; }
+  }).catch(console.warn);
 }
 async function hold() {
   if (R || win !== 'compact' || !lock || holding || document.fullscreenElement || !inFront()) return; // never while another app or window is in front
