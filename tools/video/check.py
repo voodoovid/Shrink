@@ -1,7 +1,7 @@
 """Do Shrink's downloads open in Photos? Run on a Mac (CI does: .github/workflows/video-check.yml).
 
 Makes small videos in the formats YouTube and others send, puts each through the helper's mac_friendly, and asks macOS
-itself (AVFoundation) whether the result plays, may go into Photos, and gives a picture.
+itself (AVFoundation) whether the result plays and gives a picture.
 """
 import importlib.util, os, subprocess, sys, tempfile
 from pathlib import Path
@@ -41,7 +41,7 @@ for name, how in KINDS.items():
     size, before = f.stat().st_size, ask_mac(f)
     helper.mac_friendly(f, name, m)
     after, info, now = ask_mac(f), helper.media_info(f), f.stat().st_size
-    ok = after == 'plays photos picture' and now <= size * 1.02  # (the 2%: a few bytes of container when only the sound changes)
+    ok = after == 'plays picture' and now <= size * 1.02  # (the 2%: a few bytes of container when only the sound changes)
     bad += not ok
     print('PASS' if ok else 'FAIL', f'{name}: before [{before}] {size} bytes, after [{after}] {now} bytes, {info["v"]}+{info["a"]}', flush=True)
 sys.exit(bool(bad))

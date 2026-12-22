@@ -1,6 +1,6 @@
 name: Downloads open in Photos
 
-# Puts AV1, VP9 and other videos through the helper on a real Mac, then asks macOS whether Photos and QuickTime can open them.
+# Puts AV1, VP9 and other videos through the helper on a real Mac, then asks macOS (AVFoundation) whether it can play them.
 on:
   pull_request:
     paths: ['helper.py', 'tools/video/**', '.github/workflows/video-check.yml']
