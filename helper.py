@@ -14,7 +14,7 @@ from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from pathlib import Path
 from urllib.parse import parse_qs, urlsplit
 
-HELPER_VERSION = '1.27'
+HELPER_VERSION = '1.28'
 PORT = 8130
 SITE = os.environ.get('SHRINK_SITE', 'https://voodoovid.github.io/Shrink/')
 APP = Path(os.environ.get('SHRINK_HOME', Path.home() / 'ShrinkHelper'))
@@ -271,110 +271,97 @@ def vpn_trouble(msg):
 SERVICE_NAME = {'nord': 'Nord', 'torguard': 'TorGuard', 'windscribe': 'Windscribe', 'other': 'your other VPN'}
 
 
-def vpn_other(s, p, used):
-    """1.23 (Thomas: Instagram blocked TorGuard): move to another VPN service that has its own saved login. Returns the note or ''."""
-    for svc, v in (s.get('proxies') or {}).items():
-        if svc == p.get('service') or not v.get('host') or (v.get('user') and not v.get('pass')): continue
-        if time.time() - vpn_bad.get(v['host'], 0) < 900: continue
-        s['proxy'] = dict(v, service=svc, on=True)
-        SETTINGS.write_text(json.dumps(s))
-        proxy_at.clear()
-        text = f'VPN: {SERVICE_NAME.get(p.get("service"), "That VPN")} was blocked, so Shrink switched to {SERVICE_NAME.get(svc, svc)} ({place_name(v["host"])})'
-        vpn_note.update(t=time.time(), text=text)
-        print(text, flush=True)
-        return text
-    return ''
+_job = threading.local()  # 1.28: each download keeps its own VPN choice, so a YouTube and an Instagram download never switch each other's
+gate_at = {}  # proxy url -> when it last answered (for vpn_gate)
 
 
-def vpn_switch(used, blocked=False):
-    """Move the saved VPN to another place in the same country, or (when a site blocks it) to another saved VPN service.
-    Returns the note, or '' when there is none left."""
-    with vpn_lock:
-        s = settings(); p = s.get('proxy') or {}
-        if not p.get('on'): return ''
-        if p.get('host') != used: return 'moved'  # another download already switched it
-        m = NORD_HOST.fullmatch(used or '')
-        if m: hosts = [f'{k}.socks.nordhold.net' for k in NORD_PLACES.get(m.group(2), [])]
-        elif used in TG_PLACES or used == 'proxy.torguard.io': hosts = list(TG_PLACES)
-        else: hosts = []
-        vpn_bad[used] = time.time()
-        # a site blocking two places of one service usually blocks them all: try the other saved service next
-        if blocked and sum(time.time() - vpn_bad.get(h, 0) < 900 for h in hosts) >= 2: hosts = []
-        for host in hosts:
-            if host == used or time.time() - vpn_bad.get(host, 0) < 900: continue
-            p['host'] = host
-            s['proxy'] = p
-            if p.get('service') in (s.get('proxies') or {}): s['proxies'][p['service']]['host'] = host
-            SETTINGS.write_text(json.dumps(s))
-            proxy_at.clear()
-            text = f'VPN: {place_name(used)} didn’t work, so Shrink switched to {place_name(host)}'
-            vpn_note.update(t=time.time(), text=text)
-            print(text, flush=True)
-            return text
-        return vpn_other(s, p, used) if blocked else ''
+def _usable(v):
+    return bool(v.get('host')) and not (v.get('user') and not v.get('pass'))
+
+
+def _places(svc, host):
+    m = NORD_HOST.fullmatch(host or '')
+    if m: return [f'{k}.socks.nordhold.net' for k in NORD_PLACES.get(m.group(2), [])]
+    if svc == 'torguard' or host in TG_PLACES: return list(TG_PLACES)
+    return [host]
+
+
+def vpn_plan(site):
+    """The VPN settings to try for one download, in order: the service that works for this site (YouTube: TorGuard),
+    then a second place of it, then the other saved service (two places at most each, so a site never sees a burst)."""
+    s = settings(); p = s.get('proxy') or {}
+    if not p.get('on'): return []
+    logins = saved_logins(s)
+    want = (s.get('vpn_site') or {}).get(site) or ('torguard' if site == 'YouTube' else None)
+    plan, seen = [], set()
+    for svc in [want, p.get('service'), *logins]:
+        if not svc or svc in seen or svc not in logins or not _usable(logins[svc]): continue
+        seen.add(svc); v = logins[svc]
+        hosts = [v['host']] + [h for h in _places(svc, v['host']) if h != v['host']]
+        good = [h for h in hosts if time.time() - vpn_bad.get(h, 0) >= 900] or hosts[:1]  # all failed lately: still try the saved one
+        plan += [dict(v, service=svc, host=h, on=True) for h in good[:2]]
+    return plan
 
 
 def vpn_gate():
     """1.21 (Thomas): with the VPN on, check it works before downloading. If it doesn't, stop with a warning; never go around it."""
-    p = settings().get('proxy') or {}
+    p = getattr(_job, 'px', None) or settings().get('proxy') or {}
     if not p.get('on'): return
-    if not proxy_url(): raise RuntimeError('The VPN is on but not set up, so Shrink didn’t download. Finish it in Settings › VPN, or turn the VPN off')
-    if proxy_where().get('at'): return  # answered within the last 15 minutes
+    px = proxy_url()
+    if not px: raise RuntimeError('The VPN is on but not set up, so Shrink didn’t download. Finish it in Settings › VPN, or turn the VPN off')
+    if time.time() - gate_at.get(px, 0) < 900: return  # answered within the last 15 minutes
+    try:
+        _ipinfo(px); gate_at[px] = time.time(); return
+    except Exception: pass
     if p.get('kind') == 'socks5':  # the address check may be down on its own: ask the VPN itself
         try: r = _socks_try(p['host'], int(p.get('port') or 1080), p.get('user', ''), p.get('pass', ''))
         except Exception: r = 'down'
-        if r == 'ok': return
+        if r == 'ok': gate_at[px] = time.time(); return
         if r == 'login': raise RuntimeError('The VPN didn’t accept the user name and password, so Shrink didn’t download. Check Settings › VPN')
     raise RuntimeError('The VPN isn’t working right now, so Shrink didn’t download (nothing went around it). Pick another place in Settings › VPN, or turn the VPN off')
 
 
-def vpn_pick(site):
-    """1.24 (Thomas): start with the VPN service that last worked for this site (YouTube: TorGuard, Instagram: Nord)."""
+def vpn_worked(site, conf):
+    """Remember what worked: this site's service, and that service's place."""
     with vpn_lock:
-        s = settings(); p = s.get('proxy') or {}
-        want = (s.get('vpn_site') or {}).get(site) or ('torguard' if site == 'YouTube' else None)  # 1.25: YouTube blocks Nord's proxy, so start YouTube on TorGuard
-        if not p.get('on') or not want or want == p.get('service'): return
-        v = (s.get('proxies') or {}).get(want) or {}
-        if not v.get('host') or (v.get('user') and not v.get('pass')) or time.time() - vpn_bad.get(v['host'], 0) < 900: return
-        s['proxy'] = dict(v, service=want, on=True)
-        SETTINGS.write_text(json.dumps(s))
-        proxy_at.clear()
-
-
-def vpn_worked(site):
-    with vpn_lock:
-        s = settings(); p = s.get('proxy') or {}
-        if not site or not p.get('on') or not p.get('service') or (s.get('vpn_site') or {}).get(site) == p['service']: return
-        s.setdefault('vpn_site', {})[site] = p['service']
-        SETTINGS.write_text(json.dumps(s))
+        s = settings(); changed = False
+        if site and (s.get('vpn_site') or {}).get(site) != conf['service']: s.setdefault('vpn_site', {})[site] = conf['service']; changed = True
+        lg = (s.get('proxies') or {}).get(conf['service'])
+        if lg is not None and lg.get('host') != conf['host']: lg['host'] = conf['host']; changed = True
+        if changed: SETTINGS.write_text(json.dumps(s))
 
 
 def with_failover(do, m, site='YouTube'):
-    """Run one download; if the VPN place fails, switch to another place (or saved service) and try again."""
-    tried = set()
-    vpn_pick(site)
-    for _ in range(5):
-        p = settings().get('proxy') or {}
-        used = p.get('host') if proxy_url() else None
-        if used: tried.add(p.get('service'))
-        try:
-            vpn_gate(); r = do()
-            if used: vpn_worked(site)
-            return r
-        except Exception as e:
-            if m.get('cancel') or not used or not vpn_trouble(str(e)): raise
-            blocked = 'blocking' in str(e)
-            note = vpn_switch(used, blocked)
-            if not note:
-                nord = NORD_HOST.fullmatch(used)
-                if blocked and len(tried) > 1:
-                    raise RuntimeError(str(e).split(' is blocking')[0] + ' is blocking every VPN Shrink tried (' + ' and '.join(SERVICE_NAME.get(t, t) for t in sorted(tried)) + ') right now. Turn Shrink’s VPN off for this one, or try again later')
-                if nord and 'blocking' in str(e):  # 1.22: TorGuard worked for Thomas when YouTube blocked every Nord US place
-                    raise RuntimeError(str(e).split(' is blocking')[0] + ' is blocking all of Nord’s ' + COUNTRY.get(nord.group(2), '') + ' places right now. Try TorGuard in Settings › VPN. Or turn Shrink’s VPN off and connect the NordVPN app for the whole Mac')
-                raise RuntimeError(str(e) + '. No other ' + (COUNTRY.get(nord.group(2), 'VPN') if nord else 'TorGuard' if used in TG_PLACES else 'VPN') + ' places left to try')
-            if note != 'moved': m['vpn'] = note
-            m.update(stage='look', pct=0)
-    raise RuntimeError('The VPN kept failing. Try again later, or pick another place in Settings › VPN')
+    """Run one download through the VPN; if a place fails, try the next one in vpn_plan (2 s apart)."""
+    if not (settings().get('proxy') or {}).get('on'): return do()
+    plan = vpn_plan(site)
+    if not plan: raise RuntimeError('The VPN is on but not set up, so Shrink didn’t download. Finish it in Settings › VPN, or turn the VPN off')
+    tried, last = [], None
+    try:
+        for i, conf in enumerate(plan):
+            _job.px = conf; tried.append(conf['service'])
+            try:
+                vpn_gate(); r = do()
+                vpn_worked(site, conf)
+                return r
+            except Exception as e:
+                if m.get('cancel') or not vpn_trouble(str(e)): raise
+                vpn_bad[conf['host']] = time.time(); last = e
+                if i + 1 < len(plan):
+                    nxt = plan[i + 1]
+                    text = (f'VPN: {place_name(conf["host"])} didn’t work, so Shrink switched to {place_name(nxt["host"])}' if nxt['service'] == conf['service']
+                            else f'VPN: {SERVICE_NAME.get(conf["service"], "That VPN")} was blocked, so Shrink switched to {SERVICE_NAME.get(nxt["service"], nxt["service"])} ({place_name(nxt["host"])})')
+                    m['vpn'] = text; vpn_note.update(t=time.time(), text=text); print(text, flush=True)
+                    m.update(stage='look', pct=0)
+                    time.sleep(2)
+    finally:
+        _job.px = None
+    e, svcs = str(last), sorted(set(tried))
+    if 'blocking' in e:
+        who = e.split(' is blocking')[0]
+        if len(svcs) > 1: raise RuntimeError(who + ' is blocking every VPN Shrink tried (' + ' and '.join(SERVICE_NAME.get(t, t) for t in svcs) + ') right now. Turn Shrink’s VPN off for this one, or try again later')
+        if svcs == ['nord']: raise RuntimeError(who + ' is blocking Nord’s places right now. Try TorGuard in Settings › VPN. Or turn Shrink’s VPN off and connect the NordVPN app for the whole Mac')
+    raise RuntimeError(e + '. No other VPN places left to try')
 
 
 def work_video(vid, v):
@@ -1092,7 +1079,7 @@ PROXY_TEXT = re.compile(r'[^\x00-\x1f\x7f]{0,200}')
 def proxy_url(p=None):
     """The proxy for yt-dlp and curl, or '' when it's off. p: test these settings even if off."""
     if p is None:
-        p = settings().get('proxy') or {}
+        p = getattr(_job, 'px', None) or settings().get('proxy') or {}  # a download's own choice first (1.28)
         if not p.get('on'): return ''
     if not p.get('host') or p.get('kind') not in PROXY_KINDS: return ''
     return f"{PROXY_KINDS[p['kind']]}://{_proxy_auth(p)}{p['host']}:{int(p.get('port') or 1080)}"
