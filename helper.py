@@ -14,7 +14,7 @@ from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from pathlib import Path
 from urllib.parse import parse_qs, urlsplit
 
-HELPER_VERSION = '1.28'
+HELPER_VERSION = '1.29'
 PORT = 8130
 SITE = os.environ.get('SHRINK_SITE', 'https://voodoovid.github.io/Shrink/')
 APP = Path(os.environ.get('SHRINK_HOME', Path.home() / 'ShrinkHelper'))
@@ -317,7 +317,7 @@ def vpn_gate():
         try: r = _socks_try(p['host'], int(p.get('port') or 1080), p.get('user', ''), p.get('pass', ''))
         except Exception: r = 'down'
         if r == 'ok': gate_at[px] = time.time(); return
-        if r == 'login': raise RuntimeError('The VPN didn’t accept the user name and password, so Shrink didn’t download. Check Settings › VPN')
+        if r == 'login': raise RuntimeError(f'{SERVICE_NAME.get(p.get("service"), "The VPN")} ({place_name(p["host"])}) didn’t accept the user name and password, so Shrink didn’t download. Check Settings › VPN')
     raise RuntimeError('The VPN isn’t working right now, so Shrink didn’t download (nothing went around it). Pick another place in Settings › VPN, or turn the VPN off')
 
 
@@ -345,12 +345,17 @@ def with_failover(do, m, site='YouTube'):
                 vpn_worked(site, conf)
                 return r
             except Exception as e:
-                if m.get('cancel') or not vpn_trouble(str(e)): raise
+                login = 'user name and password' in str(e)
+                print(f'VPN try {i + 1}/{len(plan)}: {conf["service"]} {conf["host"]} for {site}: {e}', flush=True)
+                # 1.29: a refused login stops only this service; the other saved VPN still gets its turn
+                if login and any(c['service'] != conf['service'] for c in plan[i + 1:]):
+                    plan[i + 1:] = [c for c in plan[i + 1:] if c['service'] != conf['service']]
+                elif m.get('cancel') or not vpn_trouble(str(e)): raise
                 vpn_bad[conf['host']] = time.time(); last = e
                 if i + 1 < len(plan):
                     nxt = plan[i + 1]
                     text = (f'VPN: {place_name(conf["host"])} didn’t work, so Shrink switched to {place_name(nxt["host"])}' if nxt['service'] == conf['service']
-                            else f'VPN: {SERVICE_NAME.get(conf["service"], "That VPN")} was blocked, so Shrink switched to {SERVICE_NAME.get(nxt["service"], nxt["service"])} ({place_name(nxt["host"])})')
+                            else f'VPN: {SERVICE_NAME.get(conf["service"], "That VPN")} ' + ('didn’t accept the login' if login else 'was blocked') + f', so Shrink switched to {SERVICE_NAME.get(nxt["service"], nxt["service"])} ({place_name(nxt["host"])})')
                     m['vpn'] = text; vpn_note.update(t=time.time(), text=text); print(text, flush=True)
                     m.update(stage='look', pct=0)
                     time.sleep(2)
