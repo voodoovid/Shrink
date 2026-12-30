@@ -1361,7 +1361,7 @@ body.rdt1 :is(#opts,#dest,#tools,#tray){display:none!important}
 <script src="https://cdnjs.cloudflare.com/ajax/libs/pdf-lib/1.17.1/pdf-lib.min.js"></script>
 <script>
 {
-const VERSION = '2.57';
+const VERSION = '2.58';
 // v2.21: false = dropped files wait for Go (Settings › General › Start right away)
 let goNow = false;
 try { goNow = localStorage.getItem('shrink.gonow') === '1'; } catch (e) {}
@@ -4663,7 +4663,7 @@ $('lanNew').onclick = () => lanSet(true, true);
 // v2.29: Download through a proxy (a VPN's SOCKS5 or HTTP proxy). Only the helper's fetching uses it; the password stays on the Mac
 const PXS = {
   torguard: {label: 'TorGuard', kind: 'socks5', host: 'proxy.torguard.org', port: 1080, user: true,
-    where: 'Pick a place above (TorGuard’s proxy is only in Canada). Your TorGuard VPN user name and password, not the website login. Ports 1080, 1085 or 1090.'},
+    where: 'Pick a place above (TorGuard’s proxy is only in Canada). Your TorGuard user name and password (if they’re refused, set VPN credentials in TorGuard’s Client Area). Ports 1080, 1085 or 1090.'},
   nord: {label: 'Nord', kind: 'socks5', host: 'us.socks.nordhold.net', port: 1080, user: true,
     where: 'Not your Nord email and password (two-step login doesn’t apply here). Use the Service credentials: Nord Account › NordVPN › Set up NordVPN manually (Nord emails you a code) › Service credentials. Copy both. YouTube blocks Nord’s proxy: for YouTube, turn this off and connect the NordVPN app for the whole Mac.'},
   windscribe: {label: 'Windscribe', kind: 'socks5', host: '', port: '', user: false,
