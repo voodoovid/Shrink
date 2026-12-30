@@ -14,7 +14,7 @@ from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from pathlib import Path
 from urllib.parse import parse_qs, urlsplit
 
-HELPER_VERSION = '1.29'
+HELPER_VERSION = '1.30'
 PORT = 8130
 SITE = os.environ.get('SHRINK_SITE', 'https://voodoovid.github.io/Shrink/')
 APP = Path(os.environ.get('SHRINK_HOME', Path.home() / 'ShrinkHelper'))
@@ -148,7 +148,7 @@ def forget_after_send(kind, key):
 
 def ytdlp(*args):
     px = proxy_url()  # Settings › Proxy: every fetch goes through it, or fails (never quietly around it)
-    via = ['--proxy', px, '--downloader', 'm3u8:native'] if px else []  # native: ffmpeg would ignore a SOCKS proxy
+    via = ['--proxy', px, '--downloader', 'm3u8:native', '--socket-timeout', '15', '--extractor-retries', '1'] if px else []  # 1.30: a VPN place that doesn't answer fails in seconds, not minutes  # native: ffmpeg would ignore a SOCKS proxy
     return [sys.executable, '-m', 'yt_dlp', '--ignore-config', '--no-playlist', '--no-warnings', '--color', 'never',
             '--ffmpeg-location', str(BIN), '--js-runtimes', f'deno:{deno()}', *(['--no-cache-dir'] if private_on() else []), *via, *args]
 
@@ -317,7 +317,7 @@ def vpn_gate():
         try: r = _socks_try(p['host'], int(p.get('port') or 1080), p.get('user', ''), p.get('pass', ''))
         except Exception: r = 'down'
         if r == 'ok': gate_at[px] = time.time(); return
-        if r == 'login': raise RuntimeError(f'{SERVICE_NAME.get(p.get("service"), "The VPN")} ({place_name(p["host"])}) didn’t accept the user name and password, so Shrink didn’t download. Check Settings › VPN')
+        if r == 'login': raise RuntimeError(f'{SERVICE_NAME.get(p.get("service"), "The VPN")} ({place_name(p["host"])}) didn’t accept the user name and password, so Shrink didn’t download. Press Test in Settings › VPN to check it')
     raise RuntimeError('The VPN isn’t working right now, so Shrink didn’t download (nothing went around it). Pick another place in Settings › VPN, or turn the VPN off')
 
 
