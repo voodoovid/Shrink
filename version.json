@@ -1,1 +1,1 @@
-{"version": "2.66", "notes": ["Shrink says when it removes tracking from a pasted link", "VPN: each download picks its own VPN, and YouTube starts on TorGuard"]}
+{"version": "2.67", "notes": ["The red VPN warning has a × to close it", "When Nord pauses logins after many tries, Shrink says so and leaves it alone for a few minutes"]}
