@@ -467,6 +467,7 @@ section>[data-v][hidden]{display:none!important}
 /* v2.34: "Downloading through VPN in …" on YouTube and Social video */
 #vtoast{position:fixed;left:50%;bottom:20px;transform:translate(-50%,20px);max-width:min(560px,calc(100vw - 32px));padding:10px 16px;border-radius:12px;background:var(--ink);color:var(--card);font-size:13px;line-height:1.35;box-shadow:var(--sh1);opacity:0;pointer-events:none;transition:opacity .2s,transform .2s;z-index:60}
 #vtoast.on{opacity:1;transform:translate(-50%,0)}#vtoast.bad{background:#b42318;color:#fff}
+#pxHB{line-height:1.5}#pxHB ol{margin:4px 0 14px;padding-left:26px}#pxHB li{font-size:19px;color:var(--ink);margin:0 0 12px}#pxHB p.pxtip{font-size:17px;color:var(--mut);margin:0}
 .vpnp{flex:none}.vpnp span{display:inline-block}.vpnp .vr{display:inline;color:#dc2626;font-weight:700}.vpnp span{white-space:nowrap} /* v2.40: never clipped: the heading gives way instead */
 .yth{flex-wrap:wrap;row-gap:8px}.yth h2{flex:1 0 auto;white-space:nowrap}
 /* v2.29: Settings › Proxy */
@@ -1212,6 +1213,7 @@ body.rdt1 :is(#opts,#dest,#tools,#tray){display:none!important}
             <label>User name<input class="in" id="pxUser" spellcheck="false" autocomplete="off" autocapitalize="off" maxlength="200"></label>
             <label>Password<input class="in" id="pxPass" type="password" autocomplete="new-password" maxlength="200"></label>
           </div>
+          <button class="ib" id="pxHelp" type="button" style="margin-top:8px">Setup help</button>
           <p class="hint" id="pxWhere" style="margin-top:8px"></p>
           <div class="acts" style="margin-top:8px"><button class="save" id="pxSave">Save</button><button class="ib" id="pxTest" title="Shows where downloads come from">Test</button></div>
           <p class="hint" id="pxH" role="status" aria-live="polite"></p>
@@ -1306,6 +1308,13 @@ body.rdt1 :is(#opts,#dest,#tools,#tray){display:none!important}
   </div>
 </div>
 
+<div class="scrim" id="pxHS" style="z-index:12">
+  <div class="dlg" role="dialog" aria-modal="true" aria-labelledby="pxHT" style="width:min(600px,100%)">
+    <div class="dh"><h2 id="pxHT">Setup help</h2><button class="ib sq" id="pxHX" title="Close" aria-label="Close">✕</button></div>
+    <div class="db pxhb" id="pxHB"></div>
+  </div>
+</div>
+
 <div class="scrim" id="trS">
   <div class="dlg" role="dialog" aria-modal="true" aria-labelledby="trT">
     <div class="dh"><h2 id="trT">Trim</h2><button class="ib sq" id="trX" title="Close" aria-label="Close">✕</button></div>
@@ -1361,7 +1370,7 @@ body.rdt1 :is(#opts,#dest,#tools,#tray){display:none!important}
 <script src="https://cdnjs.cloudflare.com/ajax/libs/pdf-lib/1.17.1/pdf-lib.min.js"></script>
 <script>
 {
-const VERSION = '2.58';
+const VERSION = '2.59';
 // v2.21: false = dropped files wait for Go (Settings › General › Start right away)
 let goNow = false;
 try { goNow = localStorage.getItem('shrink.gonow') === '1'; } catch (e) {}
@@ -4663,11 +4672,11 @@ $('lanNew').onclick = () => lanSet(true, true);
 // v2.29: Download through a proxy (a VPN's SOCKS5 or HTTP proxy). Only the helper's fetching uses it; the password stays on the Mac
 const PXS = {
   torguard: {label: 'TorGuard', kind: 'socks5', host: 'proxy.torguard.org', port: 1080, user: true,
-    where: 'Pick a place above (TorGuard’s proxy is only in Canada). Your TorGuard user name and password (if they’re refused, set VPN credentials in TorGuard’s Client Area). Ports 1080, 1085 or 1090.'},
+    where: 'Works for YouTube. Places are in Canada only.'},
   nord: {label: 'Nord', kind: 'socks5', host: 'us.socks.nordhold.net', port: 1080, user: true,
-    where: 'Not your Nord email and password (two-step login doesn’t apply here). Use the Service credentials: Nord Account › NordVPN › Set up NordVPN manually (Nord emails you a code) › Service credentials. Copy both. YouTube blocks Nord’s proxy: for YouTube, turn this off and connect the NordVPN app for the whole Mac.'},
+    where: 'Works for Instagram. YouTube blocks it. Needs Nord’s Service credentials, not your email.'},
   windscribe: {label: 'Windscribe', kind: 'socks5', host: '', port: '', user: false,
-    where: 'Windscribe has no proxy of its own. On a Mac running Windscribe (connected): Preferences › Connection › Proxy Gateway, type SOCKS5. Type the address and port it shows.'},
+    where: 'Needs the Windscribe app on another Mac at home. See Setup help.'},
   other: {label: 'Other', kind: 'socks5', host: '', port: '', user: true, where: 'Any VPN’s SOCKS5 or HTTP proxy.'}
 };
 // v2.33: Nord's own SOCKS5 list (support.nordvpn.com, qBittorrent SOCKS5 guide). The country ones pick a city for you
@@ -4756,6 +4765,29 @@ $('pxSv').addEventListener('click', e => { const b = e.target.closest('button');
   if (preset) { $('pxHost').value = sv.host; $('pxPort').value = sv.port; }
   else if (!$('pxPort').value || +$('pxPort').value === was.port) $('pxPort').value = sv.port;
   px.kind = sv.kind; pxOwn = false; pxDraw(); pxSay(''); });
+// v2.59 (Thomas): Setup help: each service's steps in a pop-up with large text
+const PXHELP = {
+  torguard: ['TorGuard', ['Pick a place in Address. TorGuard’s proxy is in Canada only (Montreal or Toronto).', 'User name and password: the same ones you use for the TorGuard app.',
+    'If they’re refused: torguard.net › Client Area › Services › My Services › Manage › Manage Credentials, and set VPN credentials there.', 'Leave the port at 1080. If it doesn’t answer, try 1085 or 1090.', 'Press Save, then Test.'],
+    'Works for YouTube. If a site blocks it, Shrink switches to your other saved VPN.'],
+  nord: ['Nord', ['Sign in at my.nordaccount.com.', 'Go to NordVPN › Set up NordVPN manually. Nord emails you a code to confirm.', 'Copy the Service credentials: a user name and password of random letters. Not your email and password (two-step login doesn’t apply).',
+    'Paste both here and pick a place in Address.', 'Press Save, then Test.'],
+    'YouTube blocks Nord’s proxy, so Shrink uses TorGuard for YouTube. For YouTube through Nord, turn this off and connect the NordVPN app for the whole Mac.'],
+  windscribe: ['Windscribe', ['Windscribe has no proxy of its own. It needs the Windscribe app on another Mac at home that stays on, like a Mac mini.', 'On that Mac, open Windscribe and connect.',
+    'In Windscribe: Preferences › Connection › Proxy Gateway. Turn it on and pick SOCKS5.', 'It shows an address and port, like 192.168.1.20 and 1080. Type both here. Leave user name and password empty.', 'Press Save, then Test.'],
+    'Everything on that other Mac goes through Windscribe too.'],
+  other: ['another VPN', ['Find your VPN’s SOCKS5 or HTTP proxy in its help pages: address, port, user name and password.', 'Type them here and pick SOCKS5 or HTTP.', 'Press Save, then Test.'], 'If Test says it comes from this Mac’s own address, the proxy isn’t being used.']
+};
+$('pxHelp').onclick = () => {
+  const [name, steps, tip] = PXHELP[px.service] || PXHELP.other;
+  $('pxHT').textContent = 'Setting up ' + name;
+  const ol = document.createElement('ol'); for (const t of steps) { const li = document.createElement('li'); li.textContent = t; ol.append(li); }
+  const p = document.createElement('p'); p.className = 'pxtip'; p.textContent = tip;
+  $('pxHB').replaceChildren(ol, p); $('pxHS').classList.add('on'); $('pxHX').focus();
+};
+const pxHelpX = () => { $('pxHS').classList.remove('on'); $('pxHelp').focus(); };
+$('pxHX').onclick = pxHelpX; $('pxHS').onclick = e => { if (e.target === $('pxHS')) pxHelpX(); };
+document.addEventListener('keydown', e => { if (e.key === 'Escape' && $('pxHS').classList.contains('on')) { e.preventDefault(); e.stopImmediatePropagation(); pxHelpX(); } }, true);
 $('pxK').addEventListener('click', e => { const b = e.target.closest('button'); if (b) { px.kind = b.dataset.k; pxDraw(); } });
 $('pxSave').onclick = async () => { pxSay('Saving…'); if (await pxSave(true)) pxSay('Saved and on. YouTube and Social video now go through the VPN. Press Test to check.'); }; // Save means use it
 $('pxSw').onchange = async () => { const on = $('pxSw').checked; pxSay(on ? 'Turning on…' : 'Turning off…');
