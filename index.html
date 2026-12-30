@@ -474,6 +474,8 @@ section>[data-v][hidden]{display:none!important}
 #pxHV .pxst li::before{content:counter(pxs);width:28px;height:28px;margin-top:-1px;border-radius:8px;display:grid;place-items:center;background:var(--tab);color:#fff;font-size:14px;font-weight:600;box-shadow:0 2px 6px var(--tab-glow)}
 #pxHV .pxtip{margin:16px 0 0;padding:12px 14px;border:1px solid var(--tab-line);border-radius:var(--r2,12px);background:var(--tab-bg);font-size:17px;line-height:1.4;color:var(--ink)}
 #pxHV .acts{margin-top:14px}
+#pxWhere{padding:10px 12px;border:1px solid var(--line);border-radius:var(--r2);background:var(--panel);font-size:14px;line-height:1.45;color:var(--ink)}
+#pane-px .pxok{color:var(--ok);font-weight:600}#pane-px .pxno{color:var(--bad);font-weight:600}
 .vpnp{flex:none}.vpnp span{display:inline-block}.vpnp .vr{display:inline;color:#dc2626;font-weight:700}.vpnp span{white-space:nowrap} /* v2.40: never clipped: the heading gives way instead */
 .yth{flex-wrap:wrap;row-gap:8px}.yth h2{flex:1 0 auto;white-space:nowrap}
 /* v2.29: Settings › Proxy */
@@ -1375,15 +1377,15 @@ body.rdt1 :is(#opts,#dest,#tools,#tray){display:none!important}
 <script src="https://cdnjs.cloudflare.com/ajax/libs/pdf-lib/1.17.1/pdf-lib.min.js"></script>
 <script>
 {
-const VERSION = '2.63';
+const VERSION = '2.64';
 // v2.21: false = dropped files wait for Go (Settings › General › Start right away)
 let goNow = false;
 try { goNow = localStorage.getItem('shrink.gonow') === '1'; } catch (e) {}
 // what changed in this version, in plain words: shown after an update and in Settings (version.json carries the same list for the "ready" notice)
 // v2.59: what's new in THIS version (keep in step with version.json notes; build.py checks). Move the old line into OLDER on every bump
-const NOTES = ['VPN Setup help opens inside Settings, in the app’s look, and fits without scrolling'];
+const NOTES = ['VPN: what each service works for, and what blocks it, said the same way and easier to spot'];
 // earlier versions, one line each: shown in Settings › Updates
-const OLDER = [['2.62', 'Empty the helper’s work folder in Settings › Saving'], ['2.61', 'YouTube tab shows the VPN YouTube uses'], ['2.60', 'What’s new lists every change since your version'], ['2.59', 'VPN Setup help in large text'], ['2.58', 'Clearer TorGuard login hint'], ['2.57', 'Password box says whose password is saved'], ['2.56', 'VPN remembered per site; label names the VPN, VPN in red'], ['2.55', 'TorGuard first with Canada places; a login per VPN; Mac-wide VPN shown'], ['2.54', 'Picking TorGuard after Nord fills in TorGuard’s address'], ['2.53', 'VPN on but not working: no download, and a red warning'], ['2.52', 'Nord: asks for Service credentials, not your email'], ['2.51', 'YouTube and Social videos open in Photos and QuickTime'], ['2.50', 'Fill, sign and comment match Shrink’s look'], ['2.49', 'PDFs open at full page size'], ['2.48', 'Half size unlocks while a PDF is open'], ['2.47', 'Fill, sign and comment on PDFs'], ['2.46', 'PDF reader'], ['2.45', 'Status dot by VPN in Settings'], ['2.44', 'Header fits six tabs'], ['2.43', 'Version at the top; open files from Finder'], ['2.42', 'VPN switches city when one fails'], ['2.40', 'VPN label: city and country code'], ['2.38', 'Audio tab'], ['2.37', 'Proxy renamed VPN; places checked with your login'], ['2.36', 'Presets on PDF, Images and Video'], ['2.35', 'Nord list shows only places that answer'], ['2.34', 'Proxy page; Downloading through VPN in …'], ['2.33', 'Nord proxy places in a list'], ['2.32', 'Proxy address filled in for you'], ['2.31', 'Right-click Process again'], ['2.30', 'Half size: YouTube and Social video line up'], ['2.29', 'Download through a VPN proxy'], ['2.28', 'Right-click Delete on a finished file'], ['2.27', 'Processed Files can always be saved'], ['2.26', 'Settings fit without scrolling; cleaner Processed Files'], ['2.25', 'Never hands back a bigger file'], ['2.24', 'Processed Files stay savable after reopening'], ['2.23', 'Half size shows the whole tab on one screen'], ['2.22', 'Stop button on a file part way through'], ['2.21', 'Go button: change options before files start'], ['2.20', 'Choose folder in Settings › Saving works again'], ['2.19', 'Never makes a video bigger'], ['2.18', 'Fast video on a Mac'], ['2.17', 'iPhone and iPad through a Mac'], ['2.16', 'Social video from any website'], ['2.15', 'Social video tab'], ['2.14', 'Show in Finder waits until a file is saved'], ['2.13', 'Help topics listed on the left in Settings'], ['2.12', 'Settings rebuilt in five sections'], ['2.11', 'Renamed Shrink Studio'], ['2.10', 'Half size works again'], ['2.9', 'Colour: each tab has its own'], ['2.8', 'Half size only touches Shrink’s own window'], ['2.7', 'Short hover tips under the pointer'], ['2.6', 'Right-click a file to change its size'],
+const OLDER = [['2.63', 'VPN Setup help inside Settings, no scrolling'], ['2.62', 'Empty the helper’s work folder in Settings › Saving'], ['2.61', 'YouTube tab shows the VPN YouTube uses'], ['2.60', 'What’s new lists every change since your version'], ['2.59', 'VPN Setup help in large text'], ['2.58', 'Clearer TorGuard login hint'], ['2.57', 'Password box says whose password is saved'], ['2.56', 'VPN remembered per site; label names the VPN, VPN in red'], ['2.55', 'TorGuard first with Canada places; a login per VPN; Mac-wide VPN shown'], ['2.54', 'Picking TorGuard after Nord fills in TorGuard’s address'], ['2.53', 'VPN on but not working: no download, and a red warning'], ['2.52', 'Nord: asks for Service credentials, not your email'], ['2.51', 'YouTube and Social videos open in Photos and QuickTime'], ['2.50', 'Fill, sign and comment match Shrink’s look'], ['2.49', 'PDFs open at full page size'], ['2.48', 'Half size unlocks while a PDF is open'], ['2.47', 'Fill, sign and comment on PDFs'], ['2.46', 'PDF reader'], ['2.45', 'Status dot by VPN in Settings'], ['2.44', 'Header fits six tabs'], ['2.43', 'Version at the top; open files from Finder'], ['2.42', 'VPN switches city when one fails'], ['2.40', 'VPN label: city and country code'], ['2.38', 'Audio tab'], ['2.37', 'Proxy renamed VPN; places checked with your login'], ['2.36', 'Presets on PDF, Images and Video'], ['2.35', 'Nord list shows only places that answer'], ['2.34', 'Proxy page; Downloading through VPN in …'], ['2.33', 'Nord proxy places in a list'], ['2.32', 'Proxy address filled in for you'], ['2.31', 'Right-click Process again'], ['2.30', 'Half size: YouTube and Social video line up'], ['2.29', 'Download through a VPN proxy'], ['2.28', 'Right-click Delete on a finished file'], ['2.27', 'Processed Files can always be saved'], ['2.26', 'Settings fit without scrolling; cleaner Processed Files'], ['2.25', 'Never hands back a bigger file'], ['2.24', 'Processed Files stay savable after reopening'], ['2.23', 'Half size shows the whole tab on one screen'], ['2.22', 'Stop button on a file part way through'], ['2.21', 'Go button: change options before files start'], ['2.20', 'Choose folder in Settings › Saving works again'], ['2.19', 'Never makes a video bigger'], ['2.18', 'Fast video on a Mac'], ['2.17', 'iPhone and iPad through a Mac'], ['2.16', 'Social video from any website'], ['2.15', 'Social video tab'], ['2.14', 'Show in Finder waits until a file is saved'], ['2.13', 'Help topics listed on the left in Settings'], ['2.12', 'Settings rebuilt in five sections'], ['2.11', 'Renamed Shrink Studio'], ['2.10', 'Half size works again'], ['2.9', 'Colour: each tab has its own'], ['2.8', 'Half size only touches Shrink’s own window'], ['2.7', 'Short hover tips under the pointer'], ['2.6', 'Right-click a file to change its size'],
   ['2.5', 'Half size window'], ['2.4', 'Much faster reading of scanned PDFs on a Mac'], ['2.3', 'Show in Finder'], ['2.2', 'New look, in light and dark'], ['2.1', 'YouTube video and playlists'], ['2.0', 'Combine and edit PDF pages; photo formats']];
 const P = {
   small:    {label:'Smallest', dpi:96,  q:.55, edge:1600, pdfEdge:1200, mp3:128, hint:{pdf:'Smallest PDF. Fine for email and screens.', img:'Smallest photo, up to 1600 px.', vid:'Smallest MP3. Fine for speech.'}},
@@ -4689,9 +4691,17 @@ $('lanSw').onchange = () => {
 };
 $('lanNew').onclick = () => lanSet(true, true);
 // v2.29: Download through a proxy (a VPN's SOCKS5 or HTTP proxy). Only the helper's fetching uses it; the password stays on the Mac
+// v2.64 (Thomas): "Works for …" in green and "… blocks it" in red, so the warning stands out
+function pxNote(el, t) {
+  el.textContent = '';
+  for (const x of t.split(/(Works for [^.]+\.|\b[A-Z]\w+ blocks it\.?)/)) {
+    if (!x) continue; const ok = x.startsWith('Works for'), no = / blocks it\.?$/.test(x);
+    if (ok || no) { const b = document.createElement('b'); b.className = ok ? 'pxok' : 'pxno'; b.textContent = (ok ? '✓ ' : '✕ ') + x; el.append(b); } else el.append(x);
+  }
+}
 const PXS = {
   torguard: {label: 'TorGuard', kind: 'socks5', host: 'proxy.torguard.org', port: 1080, user: true,
-    where: 'Works for YouTube. Places are in Canada only.'},
+    where: 'Works for YouTube. Instagram blocks it. Places are in Canada only.'},
   nord: {label: 'Nord', kind: 'socks5', host: 'us.socks.nordhold.net', port: 1080, user: true,
     where: 'Works for Instagram. YouTube blocks it. Needs Nord’s Service credentials, not your email.'},
   windscribe: {label: 'Windscribe', kind: 'socks5', host: '', port: '', user: false,
@@ -4732,7 +4742,7 @@ function pxDraw() {
   $('pxSv').innerHTML = Object.entries(PXS).map(([k, v]) => `<button type="button" data-k="${k}" aria-pressed="${k === px.service}">${v.label}</button>`).join('');
   $('pxK').innerHTML = Object.entries(PXK).map(([k, v]) => `<button type="button" data-k="${k}" aria-pressed="${k === px.kind}">${v.label}</button>`).join('');
   const sv = PXS[px.service] || PXS.other;
-  $('pxWhere').textContent = sv.where;
+  pxNote($('pxWhere'), sv.where);
   $('pxHost').placeholder = sv.host || (px.service === 'windscribe' ? '192.168.1.20' : 'proxy.example.com');
   $('pxPort').placeholder = sv.port || (px.kind === 'http' ? '8080' : '1080');
   $('pxPass').placeholder = px.pass ? sv.label + ' password saved' : ''; // v2.57 (Thomas): say whose password it is
@@ -4742,9 +4752,9 @@ function pxDraw() {
   $('pxLoc').hidden = !pick; $('pxHost').hidden = pick;
   if (pick) { pxOpts(); $('pxLoc').value = h || $('pxLoc').options[0].value; }
   const bad = pxOk && Object.values(pxOk).length && NORDS.filter(([n]) => pxOk[n] && pxOk[n] !== 'ok').length;
-  if (px.service === 'nord' && bad === NORDS.length) $('pxWhere').textContent = sv.where + ' None of Nord’s places answered from this Mac. Check the internet connection.';
-  else if (px.service === 'nord' && bad) $('pxWhere').textContent = sv.where + ' ' + bad + ' of Nord’s ' + NORDS.length + ' places didn’t answer from this Mac, so they’re left out.';
-  if (px.service === 'torguard' && pxOk && TGS.every(([n]) => pxOk[n] && pxOk[n] !== 'ok')) $('pxWhere').textContent = sv.where + ' TorGuard didn’t answer from this Mac just now.';
+  if (px.service === 'nord' && bad === NORDS.length) pxNote($('pxWhere'), sv.where + ' None of Nord’s places answered from this Mac. Check the internet connection.');
+  else if (px.service === 'nord' && bad) pxNote($('pxWhere'), sv.where + ' ' + bad + ' of Nord’s ' + NORDS.length + ' places didn’t answer from this Mac, so they’re left out.');
+  if (px.service === 'torguard' && pxOk && TGS.every(([n]) => pxOk[n] && pxOk[n] !== 'ok')) pxNote($('pxWhere'), sv.where + ' TorGuard didn’t answer from this Mac just now.');
 }
 async function pxState(r) {
   try { r = r || await ask('proxy'); } catch (e) { return; }
@@ -4788,10 +4798,10 @@ $('pxSv').addEventListener('click', e => { const b = e.target.closest('button');
 const PXHELP = {
   torguard: ['TorGuard', ['Pick a place in Address. TorGuard’s proxy is in Canada only (Montreal or Toronto).', 'User name and password: the same ones you use for the TorGuard app.',
     'If they’re refused: torguard.net › Client Area › Services › My Services › Manage › Manage Credentials, and set VPN credentials there.', 'Leave the port at 1080. If it doesn’t answer, try 1085 or 1090.', 'Press Save, then Test.'],
-    'Works for YouTube. If a site blocks it, Shrink switches to your other saved VPN.'],
+    'Works for YouTube. Instagram blocks it, so Shrink uses Nord for Instagram if it’s saved.'],
   nord: ['Nord', ['Sign in at my.nordaccount.com.', 'Go to NordVPN › Set up NordVPN manually. Nord emails you a code to confirm.', 'Copy the Service credentials: a user name and password of random letters. Not your email and password (two-step login doesn’t apply).',
     'Paste both here and pick a place in Address.', 'Press Save, then Test.'],
-    'YouTube blocks Nord’s proxy, so Shrink uses TorGuard for YouTube. For YouTube through Nord, turn this off and connect the NordVPN app for the whole Mac.'],
+    'Works for Instagram. YouTube blocks it, so Shrink uses TorGuard for YouTube if it’s saved. For YouTube through Nord, turn this off and connect the NordVPN app for the whole Mac.'],
   windscribe: ['Windscribe', ['Windscribe has no proxy of its own. It needs the Windscribe app on another Mac at home that stays on, like a Mac mini.', 'On that Mac, open Windscribe and connect.',
     'In Windscribe: Preferences › Connection › Proxy Gateway. Turn it on and pick SOCKS5.', 'It shows an address and port, like 192.168.1.20 and 1080. Type both here. Leave user name and password empty.', 'Press Save, then Test.'],
     'Everything on that other Mac goes through Windscribe too.'],
@@ -4801,7 +4811,7 @@ const PXHELP = {
 $('pxHelp').onclick = () => {
   const [name, steps, tip] = PXHELP[px.service] || PXHELP.other;
   $('pxHB').replaceChildren(...steps.map(t => { const li = document.createElement('li'); li.textContent = t; return li; }));
-  $('pxHTip').textContent = tip; $('paneT').textContent = 'Setting up ' + name;
+  pxNote($('pxHTip'), tip); $('paneT').textContent = 'Setting up ' + name;
   $('pane-px').classList.add('pxhelp'); $('pxHX').focus(); requestAnimationFrame(fitPane);
 };
 const pxHelpOn = () => $('pane-px').classList.contains('pxhelp') && $('scrim').classList.contains('on');
