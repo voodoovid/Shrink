@@ -14,7 +14,7 @@ from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from pathlib import Path
 from urllib.parse import parse_qs, urlsplit
 
-HELPER_VERSION = '1.23'
+HELPER_VERSION = '1.24'
 PORT = 8130
 SITE = os.environ.get('SHRINK_SITE', 'https://voodoovid.github.io/Shrink/')
 APP = Path(os.environ.get('SHRINK_HOME', Path.home() / 'ShrinkHelper'))
@@ -247,14 +247,39 @@ def vpn_gate():
     raise RuntimeError('The VPN isn’t working right now, so Shrink didn’t download (nothing went around it). Pick another place in Settings › VPN, or turn the VPN off')
 
 
-def with_failover(do, m):
-    """Run one download; if the VPN place fails, switch to another place in the same country and try again (up to 3 times)."""
+def vpn_pick(site):
+    """1.24 (Thomas): start with the VPN service that last worked for this site (YouTube: TorGuard, Instagram: Nord)."""
+    with vpn_lock:
+        s = settings(); p = s.get('proxy') or {}
+        want = (s.get('vpn_site') or {}).get(site)
+        if not p.get('on') or not want or want == p.get('service'): return
+        v = (s.get('proxies') or {}).get(want) or {}
+        if not v.get('host') or (v.get('user') and not v.get('pass')) or time.time() - vpn_bad.get(v['host'], 0) < 900: return
+        s['proxy'] = dict(v, service=want, on=True)
+        SETTINGS.write_text(json.dumps(s))
+        proxy_at.clear()
+
+
+def vpn_worked(site):
+    with vpn_lock:
+        s = settings(); p = s.get('proxy') or {}
+        if not site or not p.get('on') or not p.get('service') or (s.get('vpn_site') or {}).get(site) == p['service']: return
+        s.setdefault('vpn_site', {})[site] = p['service']
+        SETTINGS.write_text(json.dumps(s))
+
+
+def with_failover(do, m, site='YouTube'):
+    """Run one download; if the VPN place fails, switch to another place (or saved service) and try again."""
     tried = set()
+    vpn_pick(site)
     for _ in range(5):
         p = settings().get('proxy') or {}
         used = p.get('host') if proxy_url() else None
         if used: tried.add(p.get('service'))
-        try: vpn_gate(); return do()
+        try:
+            vpn_gate(); r = do()
+            if used: vpn_worked(site)
+            return r
         except Exception as e:
             if m.get('cancel') or not used or not vpn_trouble(str(e)): raise
             blocked = 'blocking' in str(e)
@@ -550,7 +575,7 @@ def fetch_web(key, m):
 
 def work_web(key, m):
     with Busy():
-        try: with_failover(lambda: fetch_web(key, m), m)
+        try: with_failover(lambda: fetch_web(key, m), m, m.get('site') or 'web')
         except Exception as e: m['error'] = str(e) or 'Couldn’t get this post'
 
 
@@ -1129,7 +1154,8 @@ def proxy_where(fresh=False):
         except Exception: at = None
         proxy_at.clear(); proxy_at.update(url=px, at=at, t=time.time() if at else time.time() - 840)  # a failure is asked again in a minute
     a = proxy_at.get('at')
-    return {'on': True, 'at': a and {k: a[k] for k in ('city', 'country', 'ip')}, 'note': vpn_note.get('text') if time.time() - vpn_note.get('t', 0) < 600 else None}
+    s = settings()
+    return {'on': True, 'svc': (s.get('proxy') or {}).get('service'), 'sites': s.get('vpn_site') or {}, 'at': a and {k: a[k] for k in ('city', 'country', 'ip')}, 'note': vpn_note.get('text') if time.time() - vpn_note.get('t', 0) < 600 else None}
 
 
 def proxy_test():

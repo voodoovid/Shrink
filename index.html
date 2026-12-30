@@ -467,7 +467,7 @@ section>[data-v][hidden]{display:none!important}
 /* v2.34: "Downloading through VPN in …" on YouTube and Social video */
 #vtoast{position:fixed;left:50%;bottom:20px;transform:translate(-50%,20px);max-width:min(560px,calc(100vw - 32px));padding:10px 16px;border-radius:12px;background:var(--ink);color:var(--card);font-size:13px;line-height:1.35;box-shadow:var(--sh1);opacity:0;pointer-events:none;transition:opacity .2s,transform .2s;z-index:60}
 #vtoast.on{opacity:1;transform:translate(-50%,0)}#vtoast.bad{background:#b42318;color:#fff}
-.vpnp{flex:none}.vpnp span{white-space:nowrap} /* v2.40: never clipped: the heading gives way instead */
+.vpnp{flex:none}.vpnp span{display:inline-block}.vpnp .vr{display:inline;color:#dc2626;font-weight:700}.vpnp span{white-space:nowrap} /* v2.40: never clipped: the heading gives way instead */
 .yth{flex-wrap:wrap;row-gap:8px}.yth h2{flex:1 0 auto;white-space:nowrap}
 /* v2.29: Settings › Proxy */
 .pxs{margin-top:12px}
@@ -1361,7 +1361,7 @@ body.rdt1 :is(#opts,#dest,#tools,#tray){display:none!important}
 <script src="https://cdnjs.cloudflare.com/ajax/libs/pdf-lib/1.17.1/pdf-lib.min.js"></script>
 <script>
 {
-const VERSION = '2.55';
+const VERSION = '2.56';
 // v2.21: false = dropped files wait for Go (Settings › General › Start right away)
 let goNow = false;
 try { goNow = localStorage.getItem('shrink.gonow') === '1'; } catch (e) {}
@@ -4778,16 +4778,24 @@ pxDraw();
 const pxRegion = c => { try { return new Intl.DisplayNames(['en'], {type: 'region'}).of(c) || c; } catch (e) { return c; } };
 let pxAt = null, pxAsked = 0;
 let pxMac = null; // v2.55: a VPN app connected for the whole Mac (helper 1.22), shown when Shrink's own VPN is off
+let pxSvc = null, pxSites = {}; // v2.56: which VPN service is in use, and the one that last worked for each site (helper 1.24)
+const pxName = k => k === 'other' ? '' : ((PXS[k] || {}).label || '') + ' ';
+function pxRed(el, t) { // v2.56 (Thomas): "VPN" in red so it's noticeable
+  el.textContent = ''; t.split(/(VPN)/).forEach(x => { if (x === 'VPN') { const b = document.createElement('b'); b.className = 'vr'; b.textContent = x; el.append(b); } else if (x) el.append(x); });
+}
 function pxPill() {
   const m = !px.on && pxMac, mat = m && m.at && (m.at.city || m.at.country) ? ' in ' + [m.at.city, m.at.country].filter(Boolean).join(', ') : '';
-  const t = m ? 'Downloading through ' + (m.name === 'VPN' ? 'this Mac’s VPN' : m.name + ' (whole Mac)') + mat : !pxAt || !px.on ? '' : pxAt.city || pxAt.country ? 'Downloading through VPN in ' + [pxAt.city, pxAt.country].filter(Boolean).join(', ') /* v2.40: city and country code, e.g. Atlanta, US */ : pxAt.bad ? 'VPN isn’t answering' : 'Downloading through VPN';
-  for (const b of [$('ytVpn'), $('webVpn')]) { b.hidden = !t; b.className = 'ib pill vpnp ' + (!m && pxAt && pxAt.bad ? 'no' : 'ok'); b.querySelector('span').textContent = t; b.title = t + ' · Settings › VPN'; }
+  for (const [b, site] of [[$('ytVpn'), 'YouTube'], [$('webVpn'), null]]) {
+    const pref = site && pxSites[site], svc = pref || pxSvc || px.service, here = !pref || pref === (pxSvc || px.service); // the city is only known for the service in use now
+    const t = m ? 'Downloading through ' + (m.name === 'VPN' ? 'this Mac’s VPN' : m.name + ' (whole Mac)') + mat : !pxAt || !px.on ? '' : !here ? 'Downloading through ' + pxName(svc) + 'VPN' : pxAt.city || pxAt.country ? 'Downloading through ' + pxName(svc) + 'VPN in ' + [pxAt.city, pxAt.country].filter(Boolean).join(', ') /* v2.40: city and country code, e.g. Atlanta, US */ : pxAt.bad ? pxName(svc) + 'VPN isn’t answering' : 'Downloading through ' + pxName(svc) + 'VPN';
+    b.hidden = !t; b.className = 'ib pill vpnp ' + (!m && here && pxAt && pxAt.bad ? 'no' : 'ok'); pxRed(b.querySelector('span'), t); b.title = t + ' · Settings › VPN';
+  }
   // v2.45: a dot by VPN in Settings, like Mac helper's: green on and working, red failing, none when off (from the same 15-minute check, no extra logins)
   const d = $('sn-px') && $('sn-px').querySelector('.dot'); if (d) d.className = 'dot' + (!px.on || !pxAt ? '' : pxAt.bad ? ' no' : ' ok');
 }
 async function pxWhere(fresh) {
   if (!LOCAL || (!fresh && Date.now() - pxAsked < 60000)) return pxPill(); pxAsked = Date.now();
-  try { const r = await ask('proxy', {where: 1, fresh: fresh ? 1 : 0}); if (!r || !('on' in r) || 'service' in r) return; /* 'service': an older helper that can't say where yet */ px.on = r.on; pxAt = r.on ? r.at || {bad: true} : null; pxMac = !r.on && r.mac || null; } catch (e) { pxAt = null; }
+  try { const r = await ask('proxy', {where: 1, fresh: fresh ? 1 : 0}); if (!r || !('on' in r) || 'service' in r) return; /* 'service': an older helper that can't say where yet */ px.on = r.on; pxSvc = r.svc || px.service; pxSites = r.sites || {}; pxAt = r.on ? r.at || {bad: true} : null; pxMac = !r.on && r.mac || null; } catch (e) { pxAt = null; }
   pxPill();
 }
 $('ytVpn').onclick = $('webVpn').onclick = () => openSet('px');
