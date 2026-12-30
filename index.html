@@ -1361,7 +1361,7 @@ body.rdt1 :is(#opts,#dest,#tools,#tray){display:none!important}
 <script src="https://cdnjs.cloudflare.com/ajax/libs/pdf-lib/1.17.1/pdf-lib.min.js"></script>
 <script>
 {
-const VERSION = '2.51';
+const VERSION = '2.52';
 // v2.21: false = dropped files wait for Go (Settings › General › Start right away)
 let goNow = false;
 try { goNow = localStorage.getItem('shrink.gonow') === '1'; } catch (e) {}
@@ -4663,7 +4663,7 @@ $('lanNew').onclick = () => lanSet(true, true);
 // v2.29: Download through a proxy (a VPN's SOCKS5 or HTTP proxy). Only the helper's fetching uses it; the password stays on the Mac
 const PXS = {
   nord: {label: 'Nord', kind: 'socks5', host: 'us.socks.nordhold.net', port: 1080, user: true,
-    where: 'Pick a place above. User name and password: Nord Account › NordVPN › Set up NordVPN manually › Service credentials.'},
+    where: 'Not your Nord email and password (two-step login doesn’t apply here). Use the Service credentials: Nord Account › NordVPN › Set up NordVPN manually (Nord emails you a code) › Service credentials. Copy both.'},
   torguard: {label: 'TorGuard', kind: 'socks5', host: 'proxy.torguard.org', port: 1080, user: true,
     where: 'Your TorGuard VPN user name and password. Ports 1080, 1085 or 1090.'},
   windscribe: {label: 'Windscribe', kind: 'socks5', host: '', port: '', user: false,
@@ -4694,7 +4694,9 @@ let pxOwn = false; // Nord: typing an address of your own instead of picking a p
 $('pxLoc').onchange = () => { const v = $('pxLoc').value; pxOwn = !v; if (v) $('pxHost').value = v; else $('pxHost').value = ''; pxDraw(); if (pxOwn) $('pxHost').focus(); };
 const PXK = {socks5: {label: 'SOCKS5'}, http: {label: 'HTTP'}};
 let px = {service: 'nord', kind: 'socks5', pass: false}, pxBusy = false;
-const pxSay = (t, bad) => { $('pxH').textContent = t; $('pxH').className = bad ? 'hint err' : 'hint'; };
+// v2.52: Nord refuses its account email and password here; it wants the Service credentials
+const NORDCRED = 'Nord wants its Service credentials here, not your email and password: Nord Account › NordVPN › Set up NordVPN manually › Service credentials.';
+const pxSay = (t, bad) => { if (bad && px.service === 'nord' && /user name and password/.test(t)) t += ' ' + NORDCRED; $('pxH').textContent = t; $('pxH').className = bad ? 'hint err' : 'hint'; };
 function pxDraw() {
   $('pxSv').innerHTML = Object.entries(PXS).map(([k, v]) => `<button type="button" data-k="${k}" aria-pressed="${k === px.service}">${v.label}</button>`).join('');
   $('pxK').innerHTML = Object.entries(PXK).map(([k, v]) => `<button type="button" data-k="${k}" aria-pressed="${k === px.kind}">${v.label}</button>`).join('');
@@ -4703,6 +4705,7 @@ function pxDraw() {
   $('pxHost').placeholder = sv.host || (px.service === 'windscribe' ? '192.168.1.20' : 'proxy.example.com');
   $('pxPort').placeholder = sv.port || (px.kind === 'http' ? '8080' : '1080');
   $('pxPass').placeholder = px.pass ? 'Saved' : '';
+  $('pxUser').placeholder = px.service === 'nord' ? 'Service user name, not your email' : '';
   const h = $('pxHost').value.trim().toLowerCase(), pick = px.service === 'nord' && !pxOwn && (!h || NORDS.some(n => n[0] === h));
   $('pxLoc').hidden = !pick; $('pxHost').hidden = pick;
   if (pick) { pxOpts(); $('pxLoc').value = h || $('pxLoc').options[0].value; }
@@ -4720,7 +4723,9 @@ async function pxState(r) {
   pxDraw(); if (typeof pxPill === 'function') pxPill();
 }
 async function pxSave(on) {
-  if (pxBusy) return null; pxBusy = true;
+  if (pxBusy) return null;
+  if (px.service === 'nord' && $('pxUser').value.includes('@')) { pxSay('That’s your Nord email. ' + NORDCRED, true); $('pxSw').checked = !!px.on; return null; }
+  pxBusy = true;
   if (!$('pxHost').value.trim()) $('pxHost').value = (PXS[px.service] || PXS.other).host;
   if (!$('pxPort').value.trim()) $('pxPort').value = (PXS[px.service] || PXS.other).port;
   const body = {service: px.service, kind: px.kind, host: $('pxHost').value.trim(), port: $('pxPort').value.trim(), user: $('pxUser').value.trim(), on};
