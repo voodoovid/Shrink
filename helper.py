@@ -14,7 +14,7 @@ from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from pathlib import Path
 from urllib.parse import parse_qs, urlsplit
 
-HELPER_VERSION = '1.26'
+HELPER_VERSION = '1.27'
 PORT = 8130
 SITE = os.environ.get('SHRINK_SITE', 'https://voodoovid.github.io/Shrink/')
 APP = Path(os.environ.get('SHRINK_HOME', Path.home() / 'ShrinkHelper'))
@@ -65,11 +65,92 @@ def link_ffmpeg():
         link.symlink_to(real)
 
 
+def private_on():
+    return bool(settings().get('private'))
+
+
+def elog(*a):
+    """An error note for log.txt, unless downloads are private (then nothing names what was fetched)."""
+    if not private_on(): print(*a, file=sys.stderr, flush=True)
+
+
+# ---------- 1.27 (Thomas): private downloads: work files live on a memory disk and go as soon as Shrink has them ----------
+RAM = APP / 'ram'
+RAM_DEV = APP / 'ram.dev'
+ram_state = {'ok': False, 'why': ''}
+
+
+def _ram_detach():
+    dev = RAM_DEV.read_text().strip() if RAM_DEV.exists() else ''
+    if re.fullmatch(r'/dev/disk\d+', dev):
+        subprocess.run(['/usr/bin/hdiutil', 'detach', '-force', dev], capture_output=True, timeout=60)
+    RAM_DEV.unlink(missing_ok=True)
+
+
+def ram_on():
+    """A 4 GB memory disk at ~/ShrinkHelper/ram (memory is only used as files are written; hidden from Finder; never indexed)."""
+    global WORK
+    if ram_state['ok'] and os.path.ismount(RAM): WORK = RAM / 'work'; WORK.mkdir(exist_ok=True); return True
+    _ram_detach()
+    dev = ''
+    try:
+        out = subprocess.run(['/usr/bin/hdiutil', 'attach', '-nomount', 'ram://8388608'], capture_output=True, text=True, timeout=60).stdout.strip()
+        dev = out.split()[0] if out else ''
+        if not re.fullmatch(r'/dev/disk\d+', dev): raise RuntimeError('no memory disk')
+        RAM_DEV.write_text(dev)
+        if subprocess.run(['/sbin/newfs_hfs', '-v', 'Shrink Private', dev], capture_output=True, timeout=120).returncode: raise RuntimeError('format failed')
+        RAM.mkdir(exist_ok=True)
+        subprocess.run(['/usr/sbin/diskutil', 'mount', '-mountOptions', 'nobrowse', '-mountPoint', str(RAM), dev], capture_output=True, timeout=60)
+        if not os.path.ismount(RAM): raise RuntimeError('mount failed')
+        (RAM / '.metadata_never_index').touch()  # Spotlight stays out
+        (RAM / 'work').mkdir(exist_ok=True)
+        WORK = RAM / 'work'
+        ram_state.update(ok=True, why='')
+        return True
+    except Exception as e:
+        _ram_detach()
+        ram_state.update(ok=False, why=str(e)[:200])
+        WORK = APP / 'work'; WORK.mkdir(parents=True, exist_ok=True)
+        return False
+
+
+def ram_off():
+    global WORK
+    WORK = APP / 'work'; WORK.mkdir(parents=True, exist_ok=True)
+    _ram_detach()
+    ram_state.update(ok=False, why='')
+
+
+def set_private(on):
+    with lock:
+        s = settings(); s['private'] = bool(on); SETTINGS.write_text(json.dumps(s))
+        work_purge()  # what was downloaded before goes either way
+        if on: ram_on()
+        else: ram_off()
+    return private_info()
+
+
+def private_info():
+    return {'on': private_on(), 'memory': bool(ram_state['ok'] and os.path.ismount(RAM))}
+
+
+def forget_after_send(kind, key):
+    """Private: once Shrink has the file, the helper keeps nothing of it."""
+    if not private_on(): return
+    with lock:
+        if kind == 'w': webs.pop(key, None); shutil.rmtree(WORK / ('w' + key), ignore_errors=True)
+        else:
+            videos.pop(key, None)
+            for dct in (mp3s, mp4s):
+                for k in [k for k in dct if k[0] == key]: dct.pop(k)
+            shutil.rmtree(WORK / key, ignore_errors=True)
+
+
 def ytdlp(*args):
     px = proxy_url()  # Settings › Proxy: every fetch goes through it, or fails (never quietly around it)
     via = ['--proxy', px, '--downloader', 'm3u8:native'] if px else []  # native: ffmpeg would ignore a SOCKS proxy
     return [sys.executable, '-m', 'yt_dlp', '--ignore-config', '--no-playlist', '--no-warnings', '--color', 'never',
-            '--ffmpeg-location', str(BIN), '--js-runtimes', f'deno:{deno()}', *via, *args]
+            '--ffmpeg-location', str(BIN), '--js-runtimes', f'deno:{deno()}', *(['--no-cache-dir'] if private_on() else []), *via, *args]
 
 
 def plain(err):
@@ -130,7 +211,7 @@ def fetch(vid, v):
     sound = [f for f in files if f.suffix.lower() not in pics]
     if p.returncode or not sound:
         if not err.strip() and not sound and 'title' not in v: err = out + ' does not pass filter'
-        print(vid, err, out, file=sys.stderr, flush=True)
+        elog(vid, err, out)
         raise RuntimeError(plain(err or out))
     v.update(sound=str(sound[0]), pic=next((str(f) for f in files if f.suffix.lower() in pics), ''), stage='ready', pct=1)
 
@@ -153,7 +234,7 @@ def convert(vid, v, kbps, m):
             p.wait()
             running.pop(vid, None)
             ef.seek(0)
-            if p.returncode: print(vid, ef.read(), file=sys.stderr, flush=True)
+            if p.returncode: elog(vid, ef.read())
         return p.returncode == 0
     if not go(v['pic']) and not v.get('cancel'):
         if not (v['pic'] and go('')): raise RuntimeError('Couldn’t convert this video’s sound')
@@ -380,7 +461,7 @@ def mac_friendly(f, key, m):
             p.wait()
             running.pop(key, None)
             ef.seek(0)
-            if p.returncode and not m.get('cancel'): print('mac_friendly', key, enc[1], ef.read()[-2000:], file=sys.stderr, flush=True)
+            if p.returncode and not m.get('cancel'): elog('mac_friendly', key, enc[1], ef.read()[-2000:])
         if m.get('cancel'): raise RuntimeError('Cancelled')
         return p.returncode == 0
 
@@ -431,7 +512,7 @@ def fetch_mp4(vid, h, m):
     if m.get('cancel'): raise RuntimeError('Cancelled')
     f = d / f'm{h}.mp4'
     if p.returncode or not f.exists():
-        print(vid, err, out, file=sys.stderr, flush=True)
+        elog(vid, err, out)
         raise RuntimeError(plain(err or out))
     mac_friendly(f, key, m)
     m.update(file=str(f), stage='done', pct=1)
@@ -567,7 +648,7 @@ def fetch_web(key, m):
     if m.get('cancel'): raise RuntimeError('Cancelled')
     f = d / ('media.' + m['kind'])
     if p.returncode or not f.exists():
-        print('web', m['url'], err, out, file=sys.stderr, flush=True)
+        elog('web', m['url'], err, out)
         raise RuntimeError(web_plain(err or out, m['site']))
     if m['kind'] == 'mp4': mac_friendly(f, 'w' + key, m)
     m.update(file=str(f), stage='done', pct=1)
@@ -640,7 +721,7 @@ def conv_run(cid, c, o):
             p.wait()
             running.pop('c' + cid, None)
             ef.seek(0)
-            if p.returncode and not c.get('cancel'): print('convert', cid, 'hw' if hw else 'sw', ef.read()[-2000:], file=sys.stderr, flush=True)
+            if p.returncode and not c.get('cancel'): elog('convert', cid, 'hw' if hw else 'sw', ef.read()[-2000:])
         return p.returncode == 0
     with Busy():
         try:
@@ -1376,6 +1457,10 @@ class H(BaseHTTPRequestHandler):
         # only Shrink's own page may use these: other websites can't send this header here
         if self.headers.get('X-Shrink') != '1': return self.send(403, {'error': 'Shrink only'})
         what = u.path[5:]
+        if what == 'private':  # Settings › Saving › Private downloads, on this Mac only
+            if not here: return self.send(403, {'error': 'This computer only'})
+            if q.get('on') in ('0', '1'): return self.send(200, set_private(q['on'] == '1'))
+            return self.send(200, private_info())
         if what == 'work':  # Settings › Saving › Helper downloads, on this Mac only
             if not here: return self.send(403, {'error': 'This computer only'})
             return self.send(200, work_purge() if q.get('purge') == '1' else work_size())
@@ -1456,7 +1541,8 @@ class H(BaseHTTPRequestHandler):
                 return self.send(200, {'ok': True})
             f = (webs.get(web_key(url, kind)) or {}).get('file')
             if not f or not os.path.exists(f): return self.send(404, {'error': 'Not ready'})
-            return self.send_file(f, 'audio/mpeg' if kind == 'mp3' else 'video/mp4')
+            self.send_file(f, 'audio/mpeg' if kind == 'mp3' else 'video/mp4')
+            return forget_after_send('w', web_key(url, kind))
         if what in ('vjob', 'vfile', 'vcancel'):
             vid, h = q.get('id', ''), q.get('h', '')
             if not ID.fullmatch(vid) or h not in HEIGHTS: return self.send(400, {'error': 'That isn’t a YouTube video link'})
@@ -1466,7 +1552,8 @@ class H(BaseHTTPRequestHandler):
                 return self.send(200, {'ok': True})
             f = (mp4s.get((vid, h)) or {}).get('file')
             if not f or not os.path.exists(f): return self.send(404, {'error': 'Not ready'})
-            return self.send_file(f, 'video/mp4')
+            self.send_file(f, 'video/mp4')
+            return forget_after_send('v', vid)
         vid, kbps = q.get('id', ''), q.get('kbps', '')
         if not ID.fullmatch(vid) or kbps not in KBPS: return self.send(400, {'error': 'That isn’t a YouTube video link'})
         if what == 'job': return self.send(200, job(vid, kbps, q.get('fresh') == '1'))
@@ -1476,7 +1563,8 @@ class H(BaseHTTPRequestHandler):
         if what == 'file':
             f = (mp3s.get((vid, kbps)) or {}).get('file')
             if not f or not os.path.exists(f): return self.send(404, {'error': 'Not ready'})
-            return self.send_file(f, 'audio/mpeg')
+            self.send_file(f, 'audio/mpeg')
+            return forget_after_send('v', vid)
         self.send(404, {'error': 'Not found'})
 
 
@@ -1562,6 +1650,8 @@ def main():
     global listening_wide
     shutil.rmtree(WORK, ignore_errors=True)
     WORK.mkdir(parents=True)
+    if private_on(): ram_on()  # a fresh memory disk (the old one, if any, is detached first)
+    else: _ram_detach()
     link_ffmpeg()
     srv = None
     if lan()['on']:
