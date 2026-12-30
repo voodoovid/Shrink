@@ -1361,7 +1361,7 @@ body.rdt1 :is(#opts,#dest,#tools,#tray){display:none!important}
 <script src="https://cdnjs.cloudflare.com/ajax/libs/pdf-lib/1.17.1/pdf-lib.min.js"></script>
 <script>
 {
-const VERSION = '2.54';
+const VERSION = '2.55';
 // v2.21: false = dropped files wait for Go (Settings › General › Start right away)
 let goNow = false;
 try { goNow = localStorage.getItem('shrink.gonow') === '1'; } catch (e) {}
@@ -3036,7 +3036,7 @@ function webUrl(t) {
   const h = u.hostname.toLowerCase().replace(/\.$/, '');
   if (!h.includes('.') || /^[\d.]+$|^\[|\.(local|lan|home|internal|localhost|arpa)$/.test(h)) return null; // a real website, not this Mac or the home network
   const d = Object.keys(SITES).find(d => h === d || h.endsWith('.' + d));
-  for (const k of [...u.searchParams.keys()]) if (/^(utm_|igsh|igshid|fbclid|si$|mibextid|_r$|_t$|is_from_webapp|sender_device|ref)/.test(k)) u.searchParams.delete(k); // sharing trackers
+  for (const k of [...u.searchParams.keys()]) if (/^(utm_|igsh|igshid|fbclid|gclid|si$|pp$|feature$|mibextid|_r$|_t$|is_from_webapp|sender_device|share_|xmt$|rdid$|mc_|ref)/.test(k) || /^(s|t)$/.test(k) && /(^|\.)(x|twitter)\.com$/.test(h)) u.searchParams.delete(k); // sharing trackers (v2.55: more of them)
   u.hash = '';
   return {url: u.href, site: d ? SITES[d] : h.replace(/^www\./, '')};
 }
@@ -4662,10 +4662,10 @@ $('lanSw').onchange = () => {
 $('lanNew').onclick = () => lanSet(true, true);
 // v2.29: Download through a proxy (a VPN's SOCKS5 or HTTP proxy). Only the helper's fetching uses it; the password stays on the Mac
 const PXS = {
-  nord: {label: 'Nord', kind: 'socks5', host: 'us.socks.nordhold.net', port: 1080, user: true,
-    where: 'Not your Nord email and password (two-step login doesn’t apply here). Use the Service credentials: Nord Account › NordVPN › Set up NordVPN manually (Nord emails you a code) › Service credentials. Copy both.'},
   torguard: {label: 'TorGuard', kind: 'socks5', host: 'proxy.torguard.org', port: 1080, user: true,
-    where: 'Your TorGuard VPN user name and password. Ports 1080, 1085 or 1090.'},
+    where: 'Pick a place above (TorGuard’s proxy is only in Canada). Your TorGuard VPN user name and password, not the website login. Ports 1080, 1085 or 1090.'},
+  nord: {label: 'Nord', kind: 'socks5', host: 'us.socks.nordhold.net', port: 1080, user: true,
+    where: 'Not your Nord email and password (two-step login doesn’t apply here). Use the Service credentials: Nord Account › NordVPN › Set up NordVPN manually (Nord emails you a code) › Service credentials. Copy both. YouTube blocks Nord’s proxy: for YouTube, turn this off and connect the NordVPN app for the whole Mac.'},
   windscribe: {label: 'Windscribe', kind: 'socks5', host: '', port: '', user: false,
     where: 'Windscribe has no proxy of its own. On a Mac running Windscribe (connected): Preferences › Connection › Proxy Gateway, type SOCKS5. Type the address and port it shows.'},
   other: {label: 'Other', kind: 'socks5', host: '', port: '', user: true, where: 'Any VPN’s SOCKS5 or HTTP proxy.'}
@@ -4674,26 +4674,29 @@ const PXS = {
 const NORDS = [['us', 'United States (any city)'], ['atlanta.us', 'Atlanta'], ['chicago.us', 'Chicago'], ['dallas.us', 'Dallas'], ['los-angeles.us', 'Los Angeles'],
   ['new-york.us', 'New York'], ['phoenix.us', 'Phoenix'], ['nl', 'Netherlands (any city)'], ['amsterdam.nl', 'Amsterdam'],
   ['se', 'Sweden (any city)'], ['stockholm.se', 'Stockholm']].map(([k, t]) => [k + '.socks.nordhold.net', t]);
+// v2.55: TorGuard's proxy is only in Canada: any city, or one Montreal and one Toronto server (helper 1.22 switches between them)
+const TGS = [['proxy.torguard.org', 'Canada (any city)'], ['146.70.27.218', 'Montreal'], ['68.71.244.10', 'Toronto']];
+const pxPlaces = () => px.service === 'nord' ? NORDS : px.service === 'torguard' ? TGS : null;
 // v2.35: the helper looks up and connects to each place on this Mac; the list keeps only the ones that answer
 let pxOk = null, pxChecking = false; // host -> 'ok' | 'nohost' | 'noanswer'
 function pxOpts() {
-  const none = pxOk && NORDS.every(([n]) => pxOk[n] && pxOk[n] !== 'ok'); // none answered: the internet is down, not Nord
-  const h = $('pxHost').value.trim().toLowerCase(), live = NORDS.filter(([n]) => !pxOk || none || pxOk[n] === 'ok' || !(n in pxOk) || n === h);
+  const L = pxPlaces() || NORDS, none = pxOk && L.every(([n]) => pxOk[n] && pxOk[n] !== 'ok'); // none answered: the internet is down, not the VPN
+  const h = $('pxHost').value.trim().toLowerCase(), live = L.filter(([n]) => !pxOk || none || pxOk[n] === 'ok' || !(n in pxOk) || n === h);
   $('pxLoc').innerHTML = live.map(([n, t]) => `<option value="${n}">${t}${pxOk && !none && pxOk[n] && pxOk[n] !== 'ok' ? ' (not answering)' : ''}</option>`).join('') + '<option value="">Another address…</option>';
 }
 async function pxCheck() {
   if (!LOCAL || pxChecking || pxOk) return; pxChecking = true;
   try {
-    const r = await ask('proxy', {check: NORDS.map(n => n[0] + ':1080').concat('proxy.torguard.org:1080').join(',')});
+    const r = await ask('proxy', {check: NORDS.concat(TGS).map(n => n[0] + ':1080').join(',')});
     if (r && r.check) { pxOk = {}; for (const [k, v] of Object.entries(r.check)) pxOk[k.replace(/:\d+$/, '')] = v; pxDraw(); }
   } catch (e) {}
   pxChecking = false;
 }
-pxOpts();
+/* pxOpts() runs from pxDraw, once px exists (v2.55) */
 let pxOwn = false; // Nord: typing an address of your own instead of picking a place
 $('pxLoc').onchange = () => { const v = $('pxLoc').value; pxOwn = !v; if (v) $('pxHost').value = v; else $('pxHost').value = ''; pxDraw(); if (pxOwn) $('pxHost').focus(); };
 const PXK = {socks5: {label: 'SOCKS5'}, http: {label: 'HTTP'}};
-let px = {service: 'nord', kind: 'socks5', pass: false}, pxBusy = false;
+let px = {service: 'torguard', kind: 'socks5', pass: false}, pxBusy = false;
 // v2.52: Nord refuses its account email and password here; it wants the Service credentials
 const NORDCRED = 'Nord wants its Service credentials here, not your email and password: Nord Account › NordVPN › Set up NordVPN manually › Service credentials.';
 const pxSay = (t, bad) => { if (bad && px.service === 'nord' && /user name and password/.test(t)) t += ' ' + NORDCRED; $('pxH').textContent = t; $('pxH').className = bad ? 'hint err' : 'hint'; };
@@ -4706,13 +4709,14 @@ function pxDraw() {
   $('pxPort').placeholder = sv.port || (px.kind === 'http' ? '8080' : '1080');
   $('pxPass').placeholder = px.pass ? 'Saved' : '';
   $('pxUser').placeholder = px.service === 'nord' ? 'Service user name, not your email' : '';
-  const h = $('pxHost').value.trim().toLowerCase(), pick = px.service === 'nord' && !pxOwn && (!h || NORDS.some(n => n[0] === h));
+  const L = pxPlaces(), h = $('pxHost').value.trim().toLowerCase(), pick = !!L && !pxOwn && (!h || L.some(n => n[0] === h));
+  $('pxLoc').setAttribute('aria-label', (PXS[px.service] || {}).label + ' location');
   $('pxLoc').hidden = !pick; $('pxHost').hidden = pick;
   if (pick) { pxOpts(); $('pxLoc').value = h || $('pxLoc').options[0].value; }
   const bad = pxOk && Object.values(pxOk).length && NORDS.filter(([n]) => pxOk[n] && pxOk[n] !== 'ok').length;
   if (px.service === 'nord' && bad === NORDS.length) $('pxWhere').textContent = sv.where + ' None of Nord’s places answered from this Mac. Check the internet connection.';
   else if (px.service === 'nord' && bad) $('pxWhere').textContent = sv.where + ' ' + bad + ' of Nord’s ' + NORDS.length + ' places didn’t answer from this Mac, so they’re left out.';
-  if (px.service === 'torguard' && pxOk && pxOk['proxy.torguard.org'] && pxOk['proxy.torguard.org'] !== 'ok') $('pxWhere').textContent = sv.where + ' proxy.torguard.org didn’t answer from this Mac just now.';
+  if (px.service === 'torguard' && pxOk && TGS.every(([n]) => pxOk[n] && pxOk[n] !== 'ok')) $('pxWhere').textContent = sv.where + ' TorGuard didn’t answer from this Mac just now.';
 }
 async function pxState(r) {
   try { r = r || await ask('proxy'); } catch (e) { return; }
@@ -4740,10 +4744,15 @@ async function pxSave(on) {
   if (r.error) { pxSay(r.error, true); $('pxSw').checked = !!px.on; return null; }
   await pxState(r); pxWhere(true); pxOk = null; pxCheck(); return r; // a new login: check the places again
 }
-$('pxSv').addEventListener('click', e => { const b = e.target.closest('button'); if (!b) return;
-  const was = PXS[px.service], sv = PXS[px.service = b.dataset.k];
+$('pxSv').addEventListener('click', e => { const b = e.target.closest('button'); if (!b || b.dataset.k === px.service) return;
+  const was = PXS[px.service], sv = PXS[px.service = b.dataset.k], mine = (px.saved || {})[px.service];
+  if (mine && mine.host) { // v2.55: this service's own saved address, place and login
+    $('pxHost').value = mine.host; $('pxPort').value = mine.port || sv.port; $('pxUser').value = mine.user || ''; $('pxPass').value = '';
+    px.kind = mine.kind || sv.kind; px.pass = mine.pass; pxOwn = false; pxDraw(); pxSay(''); return;
+  }
+  $('pxUser').value = ''; $('pxPass').value = ''; px.pass = false; // another service's login is never this one's
   // fill in the service's own address, unless the user typed their own (v2.54: a Nord place or another service's address isn't the user's own)
-  const h = $('pxHost').value.trim().toLowerCase(), preset = !h || h === was.host || h.endsWith('.nordhold.net') || Object.values(PXS).some(v => v.host && v.host === h);
+  const h = $('pxHost').value.trim().toLowerCase(), preset = !h || h === was.host || h.endsWith('.nordhold.net') || TGS.some(n => n[0] === h) || Object.values(PXS).some(v => v.host && v.host === h);
   if (preset) { $('pxHost').value = sv.host; $('pxPort').value = sv.port; }
   else if (!$('pxPort').value || +$('pxPort').value === was.port) $('pxPort').value = sv.port;
   px.kind = sv.kind; pxOwn = false; pxDraw(); pxSay(''); });
@@ -4768,15 +4777,17 @@ pxDraw();
 // v2.34: "Downloading through VPN in Atlanta, United States" on YouTube and Social video (the helper looks up where the proxy comes out)
 const pxRegion = c => { try { return new Intl.DisplayNames(['en'], {type: 'region'}).of(c) || c; } catch (e) { return c; } };
 let pxAt = null, pxAsked = 0;
+let pxMac = null; // v2.55: a VPN app connected for the whole Mac (helper 1.22), shown when Shrink's own VPN is off
 function pxPill() {
-  const t = !pxAt || !px.on ? '' : pxAt.city || pxAt.country ? 'Downloading through VPN in ' + [pxAt.city, pxAt.country].filter(Boolean).join(', ') /* v2.40: city and country code, e.g. Atlanta, US */ : pxAt.bad ? 'VPN isn’t answering' : 'Downloading through VPN';
-  for (const b of [$('ytVpn'), $('webVpn')]) { b.hidden = !t; b.className = 'ib pill vpnp ' + (pxAt && pxAt.bad ? 'no' : 'ok'); b.querySelector('span').textContent = t; b.title = t + ' · Settings › VPN'; }
+  const m = !px.on && pxMac, mat = m && m.at && (m.at.city || m.at.country) ? ' in ' + [m.at.city, m.at.country].filter(Boolean).join(', ') : '';
+  const t = m ? 'Downloading through ' + (m.name === 'VPN' ? 'this Mac’s VPN' : m.name + ' (whole Mac)') + mat : !pxAt || !px.on ? '' : pxAt.city || pxAt.country ? 'Downloading through VPN in ' + [pxAt.city, pxAt.country].filter(Boolean).join(', ') /* v2.40: city and country code, e.g. Atlanta, US */ : pxAt.bad ? 'VPN isn’t answering' : 'Downloading through VPN';
+  for (const b of [$('ytVpn'), $('webVpn')]) { b.hidden = !t; b.className = 'ib pill vpnp ' + (!m && pxAt && pxAt.bad ? 'no' : 'ok'); b.querySelector('span').textContent = t; b.title = t + ' · Settings › VPN'; }
   // v2.45: a dot by VPN in Settings, like Mac helper's: green on and working, red failing, none when off (from the same 15-minute check, no extra logins)
   const d = $('sn-px') && $('sn-px').querySelector('.dot'); if (d) d.className = 'dot' + (!px.on || !pxAt ? '' : pxAt.bad ? ' no' : ' ok');
 }
 async function pxWhere(fresh) {
   if (!LOCAL || (!fresh && Date.now() - pxAsked < 60000)) return pxPill(); pxAsked = Date.now();
-  try { const r = await ask('proxy', {where: 1, fresh: fresh ? 1 : 0}); if (!r || !('on' in r) || 'service' in r) return; /* 'service': an older helper that can't say where yet */ px.on = r.on; pxAt = r.on ? r.at || {bad: true} : null; } catch (e) { pxAt = null; }
+  try { const r = await ask('proxy', {where: 1, fresh: fresh ? 1 : 0}); if (!r || !('on' in r) || 'service' in r) return; /* 'service': an older helper that can't say where yet */ px.on = r.on; pxAt = r.on ? r.at || {bad: true} : null; pxMac = !r.on && r.mac || null; } catch (e) { pxAt = null; }
   pxPill();
 }
 $('ytVpn').onclick = $('webVpn').onclick = () => openSet('px');

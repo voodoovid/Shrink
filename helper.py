@@ -14,7 +14,7 @@ from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from pathlib import Path
 from urllib.parse import parse_qs, urlsplit
 
-HELPER_VERSION = '1.21'
+HELPER_VERSION = '1.22'
 PORT = 8130
 SITE = os.environ.get('SHRINK_SITE', 'https://voodoovid.github.io/Shrink/')
 APP = Path(os.environ.get('SHRINK_HOME', Path.home() / 'ShrinkHelper'))
@@ -166,6 +166,8 @@ def convert(vid, v, kbps, m):
 NORD_PLACES = {'us': ['us', 'atlanta.us', 'chicago.us', 'dallas.us', 'los-angeles.us', 'new-york.us', 'phoenix.us'],
                'nl': ['nl', 'amsterdam.nl'], 'se': ['se', 'stockholm.se']}
 COUNTRY = {'us': 'United States', 'nl': 'Netherlands', 'se': 'Sweden'}
+# 1.22: TorGuard's proxy is only in Canada (torguard.net/socksproxyserverstatus.php): any city, one Montreal and one Toronto server
+TG_PLACES = {'proxy.torguard.org': 'Canada (any city)', '146.70.27.218': 'Montreal', '68.71.244.10': 'Toronto'}
 NORD_HOST = re.compile(r'(?:([a-z-]+)\.)?([a-z]{2})\.socks\.nordhold\.net', re.A)
 vpn_bad = {}     # host -> when it last failed
 vpn_lock = threading.Lock()
@@ -173,6 +175,7 @@ vpn_note = {}    # the last switch: {'t', 'text'}
 
 
 def place_name(host):
+    if host in TG_PLACES: return TG_PLACES[host]
     m = NORD_HOST.fullmatch(host)
     if not m: return host
     return m.group(1).replace('-', ' ').title() if m.group(1) else COUNTRY.get(m.group(2), m.group(2).upper())
@@ -191,13 +194,15 @@ def vpn_switch(used):
         if not p.get('on'): return ''
         if p.get('host') != used: return 'moved'  # another download already switched it
         m = NORD_HOST.fullmatch(used or '')
-        if not m: return ''
+        if m: hosts = [f'{k}.socks.nordhold.net' for k in NORD_PLACES.get(m.group(2), [])]
+        elif used in TG_PLACES or used == 'proxy.torguard.io': hosts = list(TG_PLACES)
+        else: return ''
         vpn_bad[used] = time.time()
-        for k in NORD_PLACES.get(m.group(2), []):
-            host = f'{k}.socks.nordhold.net'
+        for host in hosts:
             if host == used or time.time() - vpn_bad.get(host, 0) < 900: continue
             p['host'] = host
             s['proxy'] = p
+            if p.get('service') in (s.get('proxies') or {}): s['proxies'][p['service']]['host'] = host
             SETTINGS.write_text(json.dumps(s))
             proxy_at.clear()
             text = f'VPN: {place_name(used)} didn’t work, so Shrink switched to {place_name(host)}'
@@ -229,7 +234,11 @@ def with_failover(do, m):
         except Exception as e:
             if m.get('cancel') or not used or not vpn_trouble(str(e)): raise
             note = vpn_switch(used)
-            if not note: raise RuntimeError(str(e) + '. No other ' + COUNTRY.get((NORD_HOST.fullmatch(used) or [None, None, ''])[2], 'VPN') + ' places left to try')
+            if not note:
+                nord = NORD_HOST.fullmatch(used)
+                if nord and 'blocking' in str(e):  # 1.22: TorGuard worked for Thomas when YouTube blocked every Nord US place
+                    raise RuntimeError(str(e).split(' is blocking')[0] + ' is blocking all of Nord’s ' + COUNTRY.get(nord.group(2), '') + ' places right now. Try TorGuard in Settings › VPN. Or turn Shrink’s VPN off and connect the NordVPN app for the whole Mac')
+                raise RuntimeError(str(e) + '. No other ' + (COUNTRY.get(nord.group(2), 'VPN') if nord else 'TorGuard' if used in TG_PLACES else 'VPN') + ' places left to try')
             if note != 'moved': m['vpn'] = note
             m.update(stage='look', pct=0)
     raise RuntimeError('The VPN kept failing. Try again later, or pick another place in Settings › VPN')
@@ -924,16 +933,27 @@ def _proxy_auth(p):
     return quote(p['user'], safe='') + (':' + quote(p.get('pass', ''), safe='') if p.get('pass') else '') + '@'
 
 
+def saved_logins(s=None):
+    """1.22 (Thomas): each VPN service keeps its own address, place and login, so switching services loses nothing."""
+    s = s or settings(); p = s.get('proxy') or {}
+    out = dict(s.get('proxies') or {})
+    if p.get('service') and p.get('host'): out[p['service']] = {k: p[k] for k in ('kind', 'host', 'port', 'user', 'pass') if k in p}
+    return out
+
+
 def proxy_info():
-    p = settings().get('proxy') or {}
-    return {'on': bool(p.get('on') and p.get('host')), 'service': p.get('service', 'nord'), 'kind': p.get('kind', 'socks5'),
-            'host': p.get('host', ''), 'port': p.get('port', ''), 'user': p.get('user', ''), 'pass': bool(p.get('pass'))}
+    s = settings(); p = s.get('proxy') or {}
+    return {'on': bool(p.get('on') and p.get('host')), 'service': p.get('service', 'torguard'), 'kind': p.get('kind', 'socks5'),
+            'host': p.get('host', ''), 'port': p.get('port', ''), 'user': p.get('user', ''), 'pass': bool(p.get('pass')),
+            'saved': {k: {'kind': v.get('kind', 'socks5'), 'host': v.get('host', ''), 'port': v.get('port', ''), 'user': v.get('user', ''), 'pass': bool(v.get('pass'))}
+                      for k, v in saved_logins(s).items()}}  # never the passwords themselves
 
 
 def set_proxy(j):
     """Save what the page sent. An empty password keeps the saved one (the page never sees it)."""
     s = settings()
     old = s.get('proxy') or {}
+    logins = saved_logins(s)
     p = {'service': j.get('service') if j.get('service') in PROXY_SERVICES else 'other',
          'kind': j.get('kind') if j.get('kind') in PROXY_KINDS else 'socks5',
          'host': str(j.get('host', '')).strip().lower(), 'user': str(j.get('user', '')).strip(), 'on': bool(j.get('on'))}
@@ -945,9 +965,13 @@ def set_proxy(j):
     if not all(isinstance(x, str) and PROXY_TEXT.fullmatch(x) for x in (p['user'], pw if pw is not None else '')): return {'error': 'The user name or password has a character that can’t be used'}
     if pw: p['pass'] = pw
     elif j.get('clearpass') or not p['user']: pass
-    elif old.get('pass') and old.get('user') == p['user']: p['pass'] = old['pass']
+    else:
+        was = logins.get(p['service']) or {}  # this service's own saved login
+        if was.get('pass') and was.get('user') == p['user']: p['pass'] = was['pass']
     if p['on'] and not p['host']: return {'error': 'Type the VPN’s address first'}
     s['proxy'] = p
+    if p['host']: logins[p['service']] = {k: p[k] for k in ('kind', 'host', 'port', 'user', 'pass') if k in p}
+    s['proxies'] = logins
     if p.get('user') != old.get('user') or j.get('pass'): checked.clear()  # a new login: check the places again
     SETTINGS.write_text(json.dumps(s))
     try: os.chmod(SETTINGS, 0o600)
@@ -985,7 +1009,7 @@ def _ipinfo(px):
 
 
 # Settings › Proxy lists Nord's and TorGuard's places: check them here, on the Mac, so the list shows only ones that answer
-CHECKABLE = re.compile(r'(?:[a-z-]{2,30}\.)?[a-z]{2}\.socks\.nordhold\.net|proxy\.torguard\.org', re.A)
+CHECKABLE = re.compile(r'(?:[a-z-]{2,30}\.)?[a-z]{2}\.socks\.nordhold\.net|proxy\.torguard\.org|146\.70\.27\.218|68\.71\.244\.10', re.A)
 check_lock = threading.Lock()
 checked = {}  # host:port -> (time, 'ok' | 'nohost' | 'noanswer')
 
@@ -1040,9 +1064,39 @@ def proxy_check(names):
 proxy_at = {}  # where the proxy comes out: {'url', 'at', 't'}, so the YouTube tab can say "Downloading through VPN in …"
 
 
+mac_at = {}    # 1.22: a VPN app connected for the whole Mac: {'name', 'at', 't'}
+
+
+def mac_vpn():
+    """The VPN app connected for the whole Mac, if any (read only: scutil and route ask for no permission)."""
+    try: out = subprocess.run(['/usr/sbin/scutil', '--nc', 'list'], capture_output=True, text=True, timeout=5).stdout
+    except Exception: out = ''
+    name = ''
+    for line in out.splitlines():
+        if '(Connected)' in line:
+            m = re.search(r'"([^"]+)"', line); name = m.group(1) if m else 'VPN'; break
+    if not name:
+        try: r = subprocess.run(['/sbin/route', '-n', 'get', 'default'], capture_output=True, text=True, timeout=5).stdout
+        except Exception: r = ''
+        if re.search(r'interface:\s*(utun|ipsec|ppp|tun)\d', r): name = 'VPN'
+    for k, v in (('nord', 'NordVPN'), ('torguard', 'TorGuard'), ('windscribe', 'Windscribe'), ('express', 'ExpressVPN'), ('proton', 'Proton VPN'), ('mullvad', 'Mullvad')):
+        if k in name.lower(): return v
+    return name[:40]
+
+
 def proxy_where(fresh=False):
     px = proxy_url()
-    if not px: return {'on': False}
+    if not px:
+        if fresh or time.time() - mac_at.get('t', 0) > 60:
+            name = mac_vpn()
+            if not name: mac_at.clear(); mac_at.update(t=time.time())
+            elif fresh or name != mac_at.get('name') or not mac_at.get('at') or time.time() - mac_at.get('at_t', 0) > 900:
+                try: at = _ipinfo('')
+                except Exception: at = None
+                mac_at.clear(); mac_at.update(name=name, at=at, t=time.time(), at_t=time.time())
+            else: mac_at['t'] = time.time()
+        a = mac_at.get('at')
+        return {'on': False, 'mac': mac_at.get('name') and {'name': mac_at['name'], 'at': a and {k: a.get(k) for k in ('city', 'country', 'ip')}}}
     if fresh or proxy_at.get('url') != px or time.time() - proxy_at.get('t', 0) > 900:
         try: at = _ipinfo(px)
         except Exception: at = None
