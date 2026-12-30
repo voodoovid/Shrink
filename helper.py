@@ -14,7 +14,7 @@ from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from pathlib import Path
 from urllib.parse import parse_qs, urlsplit
 
-HELPER_VERSION = '1.25'
+HELPER_VERSION = '1.26'
 PORT = 8130
 SITE = os.environ.get('SHRINK_SITE', 'https://voodoovid.github.io/Shrink/')
 APP = Path(os.environ.get('SHRINK_HOME', Path.home() / 'ShrinkHelper'))
@@ -902,6 +902,44 @@ def refresh_web(force=False):
     finally: web_lock.release()
 
 
+def work_busy(name):
+    """Is something still downloading or converting into WORK/name?"""
+    if name in running or any(k.startswith(name + ':') for k in running): return True
+    undone = lambda m: m and not (m.get('error') or m.get('file') or m.get('stage') == 'done')
+    if name.startswith('w'): return bool(undone(webs.get(name[1:])))
+    if name.startswith('c'): return bool(undone(convs.get(name[1:])))
+    return bool(undone(videos.get(name)) or any(k[0] == name and undone(m) for d in (mp3s, mp4s) for k, m in d.items()))
+
+
+def work_size():
+    """1.26 (Thomas): what the work folder holds: downloads and conversions waiting to be collected (cleared after a day anyway)."""
+    n = b = 0
+    for f in (WORK.rglob('*') if WORK.exists() else []):
+        try:
+            if f.is_file(): n += 1; b += f.stat().st_size
+        except OSError: pass
+    return {'bytes': b, 'files': n}
+
+
+def work_purge():
+    """Empty the work folder, except what is being made right now. Saved files are elsewhere and never touched."""
+    before, busy = work_size()['bytes'], 0
+    with lock:
+        for d in (list(WORK.iterdir()) if WORK.exists() else []):
+            name = d.name
+            if work_busy(name): busy += 1; continue
+            if d.is_dir(): shutil.rmtree(d, ignore_errors=True)
+            else: d.unlink(missing_ok=True)
+            if name.startswith('w'): webs.pop(name[1:], None)
+            elif name.startswith('c'): convs.pop(name[1:], None)
+            else:
+                videos.pop(name, None)
+                for dct in (mp3s, mp4s):
+                    for k in [k for k in dct if k[0] == name]: dct.pop(k)
+    left = work_size()
+    return dict(left, freed=max(0, before - left['bytes']), busy=busy)
+
+
 def caretaker():
     while True:
         try:
@@ -1338,6 +1376,9 @@ class H(BaseHTTPRequestHandler):
         # only Shrink's own page may use these: other websites can't send this header here
         if self.headers.get('X-Shrink') != '1': return self.send(403, {'error': 'Shrink only'})
         what = u.path[5:]
+        if what == 'work':  # Settings › Saving › Helper downloads, on this Mac only
+            if not here: return self.send(403, {'error': 'This computer only'})
+            return self.send(200, work_purge() if q.get('purge') == '1' else work_size())
         if what == 'lan':  # Settings › Mac helper › iPhone and iPad, on this Mac only
             if not here: return self.send(403, {'error': 'This computer only'})
             if q.get('on') in ('0', '1'): return self.send(200, set_lan(q['on'] == '1', q.get('new') == '1'))
