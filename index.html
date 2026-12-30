@@ -1361,7 +1361,7 @@ body.rdt1 :is(#opts,#dest,#tools,#tray){display:none!important}
 <script src="https://cdnjs.cloudflare.com/ajax/libs/pdf-lib/1.17.1/pdf-lib.min.js"></script>
 <script>
 {
-const VERSION = '2.53';
+const VERSION = '2.54';
 // v2.21: false = dropped files wait for Go (Settings › General › Start right away)
 let goNow = false;
 try { goNow = localStorage.getItem('shrink.gonow') === '1'; } catch (e) {}
@@ -4742,9 +4742,10 @@ async function pxSave(on) {
 }
 $('pxSv').addEventListener('click', e => { const b = e.target.closest('button'); if (!b) return;
   const was = PXS[px.service], sv = PXS[px.service = b.dataset.k];
-  // fill in the service's own address, unless the user typed their own
-  if (!$('pxHost').value || $('pxHost').value === was.host) $('pxHost').value = sv.host;
-  if (!$('pxPort').value || +$('pxPort').value === was.port) $('pxPort').value = sv.port;
+  // fill in the service's own address, unless the user typed their own (v2.54: a Nord place or another service's address isn't the user's own)
+  const h = $('pxHost').value.trim().toLowerCase(), preset = !h || h === was.host || h.endsWith('.nordhold.net') || Object.values(PXS).some(v => v.host && v.host === h);
+  if (preset) { $('pxHost').value = sv.host; $('pxPort').value = sv.port; }
+  else if (!$('pxPort').value || +$('pxPort').value === was.port) $('pxPort').value = sv.port;
   px.kind = sv.kind; pxOwn = false; pxDraw(); pxSay(''); });
 $('pxK').addEventListener('click', e => { const b = e.target.closest('button'); if (b) { px.kind = b.dataset.k; pxDraw(); } });
 $('pxSave').onclick = async () => { pxSay('Saving…'); if (await pxSave(true)) pxSay('Saved and on. YouTube and Social video now go through the VPN. Press Test to check.'); }; // Save means use it
