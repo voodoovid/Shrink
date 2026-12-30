@@ -1361,7 +1361,7 @@ body.rdt1 :is(#opts,#dest,#tools,#tray){display:none!important}
 <script src="https://cdnjs.cloudflare.com/ajax/libs/pdf-lib/1.17.1/pdf-lib.min.js"></script>
 <script>
 {
-const VERSION = '2.56';
+const VERSION = '2.57';
 // v2.21: false = dropped files wait for Go (Settings › General › Start right away)
 let goNow = false;
 try { goNow = localStorage.getItem('shrink.gonow') === '1'; } catch (e) {}
@@ -4707,7 +4707,7 @@ function pxDraw() {
   $('pxWhere').textContent = sv.where;
   $('pxHost').placeholder = sv.host || (px.service === 'windscribe' ? '192.168.1.20' : 'proxy.example.com');
   $('pxPort').placeholder = sv.port || (px.kind === 'http' ? '8080' : '1080');
-  $('pxPass').placeholder = px.pass ? 'Saved' : '';
+  $('pxPass').placeholder = px.pass ? sv.label + ' password saved' : ''; // v2.57 (Thomas): say whose password it is
   $('pxUser').placeholder = px.service === 'nord' ? 'Service user name, not your email' : '';
   const L = pxPlaces(), h = $('pxHost').value.trim().toLowerCase(), pick = !!L && !pxOwn && (!h || L.some(n => n[0] === h));
   $('pxLoc').setAttribute('aria-label', (PXS[px.service] || {}).label + ' location');

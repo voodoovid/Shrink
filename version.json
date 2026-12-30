@@ -1,1 +1,1 @@
-{"version": "2.56", "notes": ["VPN: Shrink remembers which VPN worked for each site and starts with it", "The VPN label names the service, with VPN in red"]}
+{"version": "2.57", "notes": ["VPN: the password box says whose password is saved, like \"TorGuard password saved\""]}
