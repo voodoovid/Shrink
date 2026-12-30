@@ -14,7 +14,7 @@ from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from pathlib import Path
 from urllib.parse import parse_qs, urlsplit
 
-HELPER_VERSION = '1.22'
+HELPER_VERSION = '1.23'
 PORT = 8130
 SITE = os.environ.get('SHRINK_SITE', 'https://voodoovid.github.io/Shrink/')
 APP = Path(os.environ.get('SHRINK_HOME', Path.home() / 'ShrinkHelper'))
@@ -187,8 +187,27 @@ def vpn_trouble(msg):
     return 'VPN' in (msg or '') and 'user name and password' not in msg
 
 
-def vpn_switch(used):
-    """Move the saved VPN to another place in the same country. Returns the note, or '' when there is none left."""
+SERVICE_NAME = {'nord': 'Nord', 'torguard': 'TorGuard', 'windscribe': 'Windscribe', 'other': 'your other VPN'}
+
+
+def vpn_other(s, p, used):
+    """1.23 (Thomas: Instagram blocked TorGuard): move to another VPN service that has its own saved login. Returns the note or ''."""
+    for svc, v in (s.get('proxies') or {}).items():
+        if svc == p.get('service') or not v.get('host') or (v.get('user') and not v.get('pass')): continue
+        if time.time() - vpn_bad.get(v['host'], 0) < 900: continue
+        s['proxy'] = dict(v, service=svc, on=True)
+        SETTINGS.write_text(json.dumps(s))
+        proxy_at.clear()
+        text = f'VPN: {SERVICE_NAME.get(p.get("service"), "That VPN")} was blocked, so Shrink switched to {SERVICE_NAME.get(svc, svc)} ({place_name(v["host"])})'
+        vpn_note.update(t=time.time(), text=text)
+        print(text, flush=True)
+        return text
+    return ''
+
+
+def vpn_switch(used, blocked=False):
+    """Move the saved VPN to another place in the same country, or (when a site blocks it) to another saved VPN service.
+    Returns the note, or '' when there is none left."""
     with vpn_lock:
         s = settings(); p = s.get('proxy') or {}
         if not p.get('on'): return ''
@@ -196,8 +215,10 @@ def vpn_switch(used):
         m = NORD_HOST.fullmatch(used or '')
         if m: hosts = [f'{k}.socks.nordhold.net' for k in NORD_PLACES.get(m.group(2), [])]
         elif used in TG_PLACES or used == 'proxy.torguard.io': hosts = list(TG_PLACES)
-        else: return ''
+        else: hosts = []
         vpn_bad[used] = time.time()
+        # a site blocking two places of one service usually blocks them all: try the other saved service next
+        if blocked and sum(time.time() - vpn_bad.get(h, 0) < 900 for h in hosts) >= 2: hosts = []
         for host in hosts:
             if host == used or time.time() - vpn_bad.get(host, 0) < 900: continue
             p['host'] = host
@@ -209,7 +230,7 @@ def vpn_switch(used):
             vpn_note.update(t=time.time(), text=text)
             print(text, flush=True)
             return text
-        return ''
+        return vpn_other(s, p, used) if blocked else ''
 
 
 def vpn_gate():
@@ -228,14 +249,20 @@ def vpn_gate():
 
 def with_failover(do, m):
     """Run one download; if the VPN place fails, switch to another place in the same country and try again (up to 3 times)."""
-    for _ in range(4):
-        used = (settings().get('proxy') or {}).get('host') if proxy_url() else None
+    tried = set()
+    for _ in range(5):
+        p = settings().get('proxy') or {}
+        used = p.get('host') if proxy_url() else None
+        if used: tried.add(p.get('service'))
         try: vpn_gate(); return do()
         except Exception as e:
             if m.get('cancel') or not used or not vpn_trouble(str(e)): raise
-            note = vpn_switch(used)
+            blocked = 'blocking' in str(e)
+            note = vpn_switch(used, blocked)
             if not note:
                 nord = NORD_HOST.fullmatch(used)
+                if blocked and len(tried) > 1:
+                    raise RuntimeError(str(e).split(' is blocking')[0] + ' is blocking every VPN Shrink tried (' + ' and '.join(SERVICE_NAME.get(t, t) for t in sorted(tried)) + ') right now. Turn Shrink’s VPN off for this one, or try again later')
                 if nord and 'blocking' in str(e):  # 1.22: TorGuard worked for Thomas when YouTube blocked every Nord US place
                     raise RuntimeError(str(e).split(' is blocking')[0] + ' is blocking all of Nord’s ' + COUNTRY.get(nord.group(2), '') + ' places right now. Try TorGuard in Settings › VPN. Or turn Shrink’s VPN off and connect the NordVPN app for the whole Mac')
                 raise RuntimeError(str(e) + '. No other ' + (COUNTRY.get(nord.group(2), 'VPN') if nord else 'TorGuard' if used in TG_PLACES else 'VPN') + ' places left to try')
@@ -459,7 +486,7 @@ def site_of(url):
 def web_plain(err, site):
     err = re.sub(r'(?is);?\s*please report this issue.*', '', err)  # the engine's "report a bug" footer says "confirm you are on the latest version"
     e = err.lower()
-    if proxy_url() and any(w in e for w in ('429', 'too many requests', 'rate-limit', 'rate limit')):
+    if proxy_url() and any(w in e for w in ('429', 'too many requests', 'rate-limit', 'rate limit', 'login required')):  # Instagram says "rate-limit reached or login required" to VPN addresses
         return f'{site} is blocking this VPN place right now. Pick another place in Settings › VPN, or turn the VPN off'
     if any(w in e for w in ('resolve host', 'failed to resolve', 'timed out', 'tunnel failed', 'proxy', 'unable to connect', 'connection refused', 'network is')):
         return f'Couldn’t reach {site}. Check the internet connection' + (', or Settings › VPN' if proxy_url() else '')
