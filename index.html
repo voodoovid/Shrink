@@ -467,7 +467,13 @@ section>[data-v][hidden]{display:none!important}
 /* v2.34: "Downloading through VPN in …" on YouTube and Social video */
 #vtoast{position:fixed;left:50%;bottom:20px;transform:translate(-50%,20px);max-width:min(560px,calc(100vw - 32px));padding:10px 16px;border-radius:12px;background:var(--ink);color:var(--card);font-size:13px;line-height:1.35;box-shadow:var(--sh1);opacity:0;pointer-events:none;transition:opacity .2s,transform .2s;z-index:60}
 #vtoast.on{opacity:1;transform:translate(-50%,0)}#vtoast.bad{background:#b42318;color:#fff}
-#pxHB{line-height:1.5}#pxHB ol{margin:4px 0 14px;padding-left:26px}#pxHB li{font-size:19px;color:var(--ink);margin:0 0 12px}#pxHB p.pxtip{font-size:17px;color:var(--mut);margin:0}
+/* v2.62 (Thomas): Setup help is a view of the VPN pane, in Settings' own look, so it's one window and never scrolls (fitPane) */
+#pxHV{display:none}#pane-px.pxhelp>#pxHV{display:block}#pane-px.pxhelp>#pxSet,#pane-px.pxhelp>#pxNo{display:none}
+#pxHV .pxst{list-style:none;margin:2px 0 0;padding:0;counter-reset:pxs;display:grid;gap:11px}
+#pxHV .pxst li{margin:0;counter-increment:pxs;display:grid;grid-template-columns:28px 1fr;gap:12px;align-items:start;font-size:19px;line-height:1.4;color:var(--ink)}
+#pxHV .pxst li::before{content:counter(pxs);width:28px;height:28px;margin-top:-1px;border-radius:8px;display:grid;place-items:center;background:var(--tab);color:#fff;font-size:14px;font-weight:600;box-shadow:0 2px 6px var(--tab-glow)}
+#pxHV .pxtip{margin:16px 0 0;padding:12px 14px;border:1px solid var(--tab-line);border-radius:var(--r2,12px);background:var(--tab-bg);font-size:17px;line-height:1.4;color:var(--ink)}
+#pxHV .acts{margin-top:14px}
 .vpnp{flex:none}.vpnp span{display:inline-block}.vpnp .vr{display:inline;color:#dc2626;font-weight:700}.vpnp span{white-space:nowrap} /* v2.40: never clipped: the heading gives way instead */
 .yth{flex-wrap:wrap;row-gap:8px}.yth h2{flex:1 0 auto;white-space:nowrap}
 /* v2.29: Settings › Proxy */
@@ -1218,6 +1224,7 @@ body.rdt1 :is(#opts,#dest,#tools,#tray){display:none!important}
           <div class="acts" style="margin-top:8px"><button class="save" id="pxSave">Save</button><button class="ib" id="pxTest" title="Shows where downloads come from">Test</button></div>
           <p class="hint" id="pxH" role="status" aria-live="polite"></p>
         </div>
+        <div id="pxHV"><ol class="pxst" id="pxHB"></ol><p class="pxtip" id="pxHTip"></p><div class="acts"><button class="save" id="pxHX" type="button">Done</button></div></div>
       </section>
 
       <section id="pane-upd" role="tabpanel" aria-labelledby="sn-upd" hidden>
@@ -1308,13 +1315,6 @@ body.rdt1 :is(#opts,#dest,#tools,#tray){display:none!important}
   </div>
 </div>
 
-<div class="scrim" id="pxHS" style="z-index:12">
-  <div class="dlg" role="dialog" aria-modal="true" aria-labelledby="pxHT" style="width:min(600px,100%)">
-    <div class="dh"><h2 id="pxHT">Setup help</h2><button class="ib sq" id="pxHX" title="Close" aria-label="Close">✕</button></div>
-    <div class="db pxhb" id="pxHB"></div>
-  </div>
-</div>
-
 <div class="scrim" id="trS">
   <div class="dlg" role="dialog" aria-modal="true" aria-labelledby="trT">
     <div class="dh"><h2 id="trT">Trim</h2><button class="ib sq" id="trX" title="Close" aria-label="Close">✕</button></div>
@@ -1370,15 +1370,15 @@ body.rdt1 :is(#opts,#dest,#tools,#tray){display:none!important}
 <script src="https://cdnjs.cloudflare.com/ajax/libs/pdf-lib/1.17.1/pdf-lib.min.js"></script>
 <script>
 {
-const VERSION = '2.61';
+const VERSION = '2.62';
 // v2.21: false = dropped files wait for Go (Settings › General › Start right away)
 let goNow = false;
 try { goNow = localStorage.getItem('shrink.gonow') === '1'; } catch (e) {}
 // what changed in this version, in plain words: shown after an update and in Settings (version.json carries the same list for the "ready" notice)
 // v2.59: what's new in THIS version (keep in step with version.json notes; build.py checks). Move the old line into OLDER on every bump
-const NOTES = ['The YouTube tab shows the VPN YouTube will use (TorGuard), even when Social video uses Nord'];
+const NOTES = ['VPN Setup help opens inside Settings, in the app’s look, and fits without scrolling'];
 // earlier versions, one line each: shown in Settings › Updates
-const OLDER = [['2.60', 'What’s new lists every change since your version'], ['2.59', 'VPN Setup help in large text'], ['2.58', 'Clearer TorGuard login hint'], ['2.57', 'Password box says whose password is saved'], ['2.56', 'VPN remembered per site; label names the VPN, VPN in red'], ['2.55', 'TorGuard first with Canada places; a login per VPN; Mac-wide VPN shown'], ['2.54', 'Picking TorGuard after Nord fills in TorGuard’s address'], ['2.53', 'VPN on but not working: no download, and a red warning'], ['2.52', 'Nord: asks for Service credentials, not your email'], ['2.51', 'YouTube and Social videos open in Photos and QuickTime'], ['2.50', 'Fill, sign and comment match Shrink’s look'], ['2.49', 'PDFs open at full page size'], ['2.48', 'Half size unlocks while a PDF is open'], ['2.47', 'Fill, sign and comment on PDFs'], ['2.46', 'PDF reader'], ['2.45', 'Status dot by VPN in Settings'], ['2.44', 'Header fits six tabs'], ['2.43', 'Version at the top; open files from Finder'], ['2.42', 'VPN switches city when one fails'], ['2.40', 'VPN label: city and country code'], ['2.38', 'Audio tab'], ['2.37', 'Proxy renamed VPN; places checked with your login'], ['2.36', 'Presets on PDF, Images and Video'], ['2.35', 'Nord list shows only places that answer'], ['2.34', 'Proxy page; Downloading through VPN in …'], ['2.33', 'Nord proxy places in a list'], ['2.32', 'Proxy address filled in for you'], ['2.31', 'Right-click Process again'], ['2.30', 'Half size: YouTube and Social video line up'], ['2.29', 'Download through a VPN proxy'], ['2.28', 'Right-click Delete on a finished file'], ['2.27', 'Processed Files can always be saved'], ['2.26', 'Settings fit without scrolling; cleaner Processed Files'], ['2.25', 'Never hands back a bigger file'], ['2.24', 'Processed Files stay savable after reopening'], ['2.23', 'Half size shows the whole tab on one screen'], ['2.22', 'Stop button on a file part way through'], ['2.21', 'Go button: change options before files start'], ['2.20', 'Choose folder in Settings › Saving works again'], ['2.19', 'Never makes a video bigger'], ['2.18', 'Fast video on a Mac'], ['2.17', 'iPhone and iPad through a Mac'], ['2.16', 'Social video from any website'], ['2.15', 'Social video tab'], ['2.14', 'Show in Finder waits until a file is saved'], ['2.13', 'Help topics listed on the left in Settings'], ['2.12', 'Settings rebuilt in five sections'], ['2.11', 'Renamed Shrink Studio'], ['2.10', 'Half size works again'], ['2.9', 'Colour: each tab has its own'], ['2.8', 'Half size only touches Shrink’s own window'], ['2.7', 'Short hover tips under the pointer'], ['2.6', 'Right-click a file to change its size'],
+const OLDER = [['2.61', 'YouTube tab shows the VPN YouTube will use'], ['2.60', 'What’s new lists every change since your version'], ['2.59', 'VPN Setup help in large text'], ['2.58', 'Clearer TorGuard login hint'], ['2.57', 'Password box says whose password is saved'], ['2.56', 'VPN remembered per site; label names the VPN, VPN in red'], ['2.55', 'TorGuard first with Canada places; a login per VPN; Mac-wide VPN shown'], ['2.54', 'Picking TorGuard after Nord fills in TorGuard’s address'], ['2.53', 'VPN on but not working: no download, and a red warning'], ['2.52', 'Nord: asks for Service credentials, not your email'], ['2.51', 'YouTube and Social videos open in Photos and QuickTime'], ['2.50', 'Fill, sign and comment match Shrink’s look'], ['2.49', 'PDFs open at full page size'], ['2.48', 'Half size unlocks while a PDF is open'], ['2.47', 'Fill, sign and comment on PDFs'], ['2.46', 'PDF reader'], ['2.45', 'Status dot by VPN in Settings'], ['2.44', 'Header fits six tabs'], ['2.43', 'Version at the top; open files from Finder'], ['2.42', 'VPN switches city when one fails'], ['2.40', 'VPN label: city and country code'], ['2.38', 'Audio tab'], ['2.37', 'Proxy renamed VPN; places checked with your login'], ['2.36', 'Presets on PDF, Images and Video'], ['2.35', 'Nord list shows only places that answer'], ['2.34', 'Proxy page; Downloading through VPN in …'], ['2.33', 'Nord proxy places in a list'], ['2.32', 'Proxy address filled in for you'], ['2.31', 'Right-click Process again'], ['2.30', 'Half size: YouTube and Social video line up'], ['2.29', 'Download through a VPN proxy'], ['2.28', 'Right-click Delete on a finished file'], ['2.27', 'Processed Files can always be saved'], ['2.26', 'Settings fit without scrolling; cleaner Processed Files'], ['2.25', 'Never hands back a bigger file'], ['2.24', 'Processed Files stay savable after reopening'], ['2.23', 'Half size shows the whole tab on one screen'], ['2.22', 'Stop button on a file part way through'], ['2.21', 'Go button: change options before files start'], ['2.20', 'Choose folder in Settings › Saving works again'], ['2.19', 'Never makes a video bigger'], ['2.18', 'Fast video on a Mac'], ['2.17', 'iPhone and iPad through a Mac'], ['2.16', 'Social video from any website'], ['2.15', 'Social video tab'], ['2.14', 'Show in Finder waits until a file is saved'], ['2.13', 'Help topics listed on the left in Settings'], ['2.12', 'Settings rebuilt in five sections'], ['2.11', 'Renamed Shrink Studio'], ['2.10', 'Half size works again'], ['2.9', 'Colour: each tab has its own'], ['2.8', 'Half size only touches Shrink’s own window'], ['2.7', 'Short hover tips under the pointer'], ['2.6', 'Right-click a file to change its size'],
   ['2.5', 'Half size window'], ['2.4', 'Much faster reading of scanned PDFs on a Mac'], ['2.3', 'Show in Finder'], ['2.2', 'New look, in light and dark'], ['2.1', 'YouTube video and playlists'], ['2.0', 'Combine and edit PDF pages; photo formats']];
 const P = {
   small:    {label:'Smallest', dpi:96,  q:.55, edge:1600, pdfEdge:1200, mp3:128, hint:{pdf:'Smallest PDF. Fine for email and screens.', img:'Smallest photo, up to 1600 px.', vid:'Smallest MP3. Fine for speech.'}},
@@ -4404,7 +4404,7 @@ let pane = 'gen';
 $('snav').innerHTML = Object.entries(PANES).map(([k, p]) =>
   `<button role="tab" id="sn-${k}" data-k="${k}" aria-controls="pane-${k}"><i class="ic"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${p.icon}</svg></i><span>${p.label}</span><i class="dot"></i></button>`).join('');
 function setPane(k, focus) {
-  pane = k; $('paneT').textContent = PANES[k].label;
+  pane = k; $('paneT').textContent = PANES[k].label; $('pane-px').classList.remove('pxhelp'); // v2.62: Setup help closes when you leave
   for (const b of $('snav').children) { if (!b.dataset.k) continue; const on = b.dataset.k === k; b.setAttribute('aria-selected', on); b.tabIndex = on ? 0 : -1; $('pane-' + b.dataset.k).hidden = !on; if (on) { if (focus) b.focus(); b.scrollIntoView({block: 'nearest', inline: 'nearest'}); } }
   $('sdb').scrollTop = 0;
   if (k === 'help') setHelp(tab); else drawSub(); // Help opens on this tab's topic
@@ -4779,16 +4779,17 @@ const PXHELP = {
     'Everything on that other Mac goes through Windscribe too.'],
   other: ['another VPN', ['Find your VPN’s SOCKS5 or HTTP proxy in its help pages: address, port, user name and password.', 'Type them here and pick SOCKS5 or HTTP.', 'Press Save, then Test.'], 'If Test says it comes from this Mac’s own address, the proxy isn’t being used.']
 };
+// v2.62 (Thomas): one window, in the app's look: the steps take over the VPN pane instead of a second pop-up; Done or Esc goes back
 $('pxHelp').onclick = () => {
   const [name, steps, tip] = PXHELP[px.service] || PXHELP.other;
-  $('pxHT').textContent = 'Setting up ' + name;
-  const ol = document.createElement('ol'); for (const t of steps) { const li = document.createElement('li'); li.textContent = t; ol.append(li); }
-  const p = document.createElement('p'); p.className = 'pxtip'; p.textContent = tip;
-  $('pxHB').replaceChildren(ol, p); $('pxHS').classList.add('on'); $('pxHX').focus();
+  $('pxHB').replaceChildren(...steps.map(t => { const li = document.createElement('li'); li.textContent = t; return li; }));
+  $('pxHTip').textContent = tip; $('paneT').textContent = 'Setting up ' + name;
+  $('pane-px').classList.add('pxhelp'); $('pxHX').focus(); requestAnimationFrame(fitPane);
 };
-const pxHelpX = () => { $('pxHS').classList.remove('on'); $('pxHelp').focus(); };
-$('pxHX').onclick = pxHelpX; $('pxHS').onclick = e => { if (e.target === $('pxHS')) pxHelpX(); };
-document.addEventListener('keydown', e => { if (e.key === 'Escape' && $('pxHS').classList.contains('on')) { e.preventDefault(); e.stopImmediatePropagation(); pxHelpX(); } }, true);
+const pxHelpOn = () => $('pane-px').classList.contains('pxhelp') && $('scrim').classList.contains('on');
+const pxHelpX = () => { $('pane-px').classList.remove('pxhelp'); $('paneT').textContent = PANES.px.label; $('pxHelp').focus(); requestAnimationFrame(fitPane); };
+$('pxHX').onclick = pxHelpX;
+document.addEventListener('keydown', e => { if (e.key === 'Escape' && pxHelpOn()) { e.preventDefault(); e.stopImmediatePropagation(); pxHelpX(); } }, true);
 $('pxK').addEventListener('click', e => { const b = e.target.closest('button'); if (b) { px.kind = b.dataset.k; pxDraw(); } });
 $('pxSave').onclick = async () => { pxSay('Saving…'); if (await pxSave(true)) pxSay('Saved and on. YouTube and Social video now go through the VPN. Press Test to check.'); }; // Save means use it
 $('pxSw').onchange = async () => { const on = $('pxSw').checked; pxSay(on ? 'Turning on…' : 'Turning off…');
