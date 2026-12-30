@@ -22,6 +22,12 @@ def swap(s, old, new):
 
 
 version = re.search(r"const VERSION = '([\d.]+)'", src).group(1)
+# what's new must describe THIS version (Thomas, 2026-12-30: the update pop-up kept showing old notes)
+import json
+vj = json.loads((ROOT / 'version.json').read_text(encoding='utf-8'))
+if vj.get('version') != version: sys.exit(f'build.py: version.json says {vj.get("version")}, index.html says {version}')
+if not re.search(r"const NOTES = \[[^\n]*\];", src) or any(n.replace("'", "\\'") not in src.split('const NOTES = ', 1)[1].split('\n', 1)[0] for n in vj.get('notes', [])):
+    sys.exit('build.py: NOTES in index.html must match version.json notes (what is new in this version)')
 # 1. the bridge goes just before Shrink's main script, which then waits for it
 s = swap(src, "<script>\n{\nconst VERSION", bridge + "<script type=\"text/x-shrink\" id=\"shrinkMain\">\n{\nconst VERSION")
 # 2. in the app, Shrink behaves as the Mac version (helper features on)
