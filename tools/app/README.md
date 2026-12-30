@@ -4,6 +4,8 @@ The Mac app is a Claude artifact ("Shrink Studio", https://claude.ai/artifact/Js
 that Thomas installs from the Claude desktop app (it lands in /Applications/Claude Apps). It is built from
 this repo's `index.html`, so **every Shrink release updates both the web version and the app**:
 
+0. Before merging: bump `VERSION` in index.html and `version` in version.json, write what's new in **this** version in both
+   `NOTES` (index.html) and `notes` (version.json), and move the previous version's line into `OLDER`. build.py refuses to build if they differ.
 1. Merge the release PR (GitHub Pages updates the web version).
 2. `python3 tools/app/build.py` (writes `app-build/`, not committed).
 3. Publish `app-build/` to the artifact: `publish_files` with slug `90c8c66e-4eb2-40e9-9919-68733848e719`,
