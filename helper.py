@@ -14,7 +14,7 @@ from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from pathlib import Path
 from urllib.parse import parse_qs, urlsplit
 
-HELPER_VERSION = '1.20'
+HELPER_VERSION = '1.21'
 PORT = 8130
 SITE = os.environ.get('SHRINK_SITE', 'https://voodoovid.github.io/Shrink/')
 APP = Path(os.environ.get('SHRINK_HOME', Path.home() / 'ShrinkHelper'))
@@ -207,11 +207,25 @@ def vpn_switch(used):
         return ''
 
 
+def vpn_gate():
+    """1.21 (Thomas): with the VPN on, check it works before downloading. If it doesn't, stop with a warning; never go around it."""
+    p = settings().get('proxy') or {}
+    if not p.get('on'): return
+    if not proxy_url(): raise RuntimeError('The VPN is on but not set up, so Shrink didn’t download. Finish it in Settings › VPN, or turn the VPN off')
+    if proxy_where().get('at'): return  # answered within the last 15 minutes
+    if p.get('kind') == 'socks5':  # the address check may be down on its own: ask the VPN itself
+        try: r = _socks_try(p['host'], int(p.get('port') or 1080), p.get('user', ''), p.get('pass', ''))
+        except Exception: r = 'down'
+        if r == 'ok': return
+        if r == 'login': raise RuntimeError('The VPN didn’t accept the user name and password, so Shrink didn’t download. Check Settings › VPN')
+    raise RuntimeError('The VPN isn’t working right now, so Shrink didn’t download (nothing went around it). Pick another place in Settings › VPN, or turn the VPN off')
+
+
 def with_failover(do, m):
     """Run one download; if the VPN place fails, switch to another place in the same country and try again (up to 3 times)."""
     for _ in range(4):
         used = (settings().get('proxy') or {}).get('host') if proxy_url() else None
-        try: return do()
+        try: vpn_gate(); return do()
         except Exception as e:
             if m.get('cancel') or not used or not vpn_trouble(str(e)): raise
             note = vpn_switch(used)

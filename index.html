@@ -466,7 +466,7 @@ section[data-view=old]>[data-v=old]{display:grid}
 section>[data-v][hidden]{display:none!important}
 /* v2.34: "Downloading through VPN in …" on YouTube and Social video */
 #vtoast{position:fixed;left:50%;bottom:20px;transform:translate(-50%,20px);max-width:min(560px,calc(100vw - 32px));padding:10px 16px;border-radius:12px;background:var(--ink);color:var(--card);font-size:13px;line-height:1.35;box-shadow:var(--sh1);opacity:0;pointer-events:none;transition:opacity .2s,transform .2s;z-index:60}
-#vtoast.on{opacity:1;transform:translate(-50%,0)}
+#vtoast.on{opacity:1;transform:translate(-50%,0)}#vtoast.bad{background:#b42318;color:#fff}
 .vpnp{flex:none}.vpnp span{white-space:nowrap} /* v2.40: never clipped: the heading gives way instead */
 .yth{flex-wrap:wrap;row-gap:8px}.yth h2{flex:1 0 auto;white-space:nowrap}
 /* v2.29: Settings › Proxy */
@@ -1361,7 +1361,7 @@ body.rdt1 :is(#opts,#dest,#tools,#tray){display:none!important}
 <script src="https://cdnjs.cloudflare.com/ajax/libs/pdf-lib/1.17.1/pdf-lib.min.js"></script>
 <script>
 {
-const VERSION = '2.52';
+const VERSION = '2.53';
 // v2.21: false = dropped files wait for Go (Settings › General › Start right away)
 let goNow = false;
 try { goNow = localStorage.getItem('shrink.gonow') === '1'; } catch (e) {}
@@ -2996,7 +2996,7 @@ async function ytGet(it) {
     if (it.again) return null; // quality changed: this run is thrown away
     const r = await ask(mp4 ? 'vjob' : 'job', mp4 ? {...q, fresh} : q); fresh = 0;
     if (it.stop) throw vErr('Cancelled');
-    vpnNote(it, r.vpn);
+    vpnNote(it, r.vpn); vpnWarn(r.error);
     if (r.error) throw vErr(r.error);
     if (r.title && !it.titled) {
       it.titled = true;
@@ -3083,7 +3083,7 @@ async function webGet(it) {
     if (it.again) return null;
     const r = await ask('wjob', {...q, fresh}); fresh = 0;
     if (it.stop) throw vErr('Cancelled');
-    vpnNote(it, r.vpn);
+    vpnNote(it, r.vpn); vpnWarn(r.error);
     if (r.error) throw vErr(/YouTube video link|fetch from that site/.test(r.error) ? 'The Shrink helper is updating itself. Try again in a minute.' : r.error); // helper older than 1.9
     if (r.title && !it.titled) {
       it.titled = true;
@@ -4784,7 +4784,14 @@ let vtT = 0;
 function vpnNote(it, t) {
   if (!t || it.vpnSeen === t) return; it.vpnSeen = t;
   let el = $('vtoast'); if (!el) { el = document.createElement('div'); el.id = 'vtoast'; el.setAttribute('role', 'status'); document.body.append(el); }
-  el.textContent = t; el.classList.add('on'); clearTimeout(vtT); vtT = setTimeout(() => el.classList.remove('on'), 8000);
+  el.textContent = t; el.classList.remove('bad'); el.classList.add('on'); clearTimeout(vtT); vtT = setTimeout(() => el.classList.remove('on'), 8000);
+  pxAsked = 0; pxWhere(true);
+}
+// v2.53 (Thomas): VPN on but not working: the helper downloads nothing and says why; show it as a red warning too
+function vpnWarn(e) {
+  if (!e || !/VPN/.test(e)) return;
+  let el = $('vtoast'); if (!el) { el = document.createElement('div'); el.id = 'vtoast'; el.setAttribute('role', 'status'); document.body.append(el); }
+  el.textContent = '⚠︎ ' + e; el.classList.add('on', 'bad'); clearTimeout(vtT); vtT = setTimeout(() => el.classList.remove('on', 'bad'), 10000);
   pxAsked = 0; pxWhere(true);
 }
 helperState(); pxWhere();

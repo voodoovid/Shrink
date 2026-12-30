@@ -1,1 +1,1 @@
-{"version": "2.52", "notes": ["Nord VPN: Shrink now says when you typed your Nord email instead of Nord's Service credentials, and where to find them"]}
+{"version": "2.53", "notes": ["VPN on but not working: Shrink stops the download and warns you, and never downloads around the VPN"]}
