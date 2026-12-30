@@ -14,7 +14,7 @@ from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from pathlib import Path
 from urllib.parse import parse_qs, urlsplit
 
-HELPER_VERSION = '1.30'
+HELPER_VERSION = '1.31'
 PORT = 8130
 SITE = os.environ.get('SHRINK_SITE', 'https://voodoovid.github.io/Shrink/')
 APP = Path(os.environ.get('SHRINK_HOME', Path.home() / 'ShrinkHelper'))
@@ -275,6 +275,30 @@ _job = threading.local()  # 1.28: each download keeps its own VPN choice, so a Y
 gate_at = {}  # proxy url -> when it last answered (for vpn_gate)
 
 
+login_ok = {}     # 1.31: (user, password) -> when the VPN last let it in
+login_pause = {}  # (user, password) -> until when it's left alone: Nord pauses a login for a few minutes after a burst
+
+
+def _lkey(p): return (p.get('user', ''), hashlib.sha256(p.get('pass', '').encode()).hexdigest()[:16])
+
+
+def login_good(p):
+    if p.get('user'): login_ok[_lkey(p)] = time.time()
+
+
+def login_refused(p, msg):
+    """Thomas, 2026-12-30: Nord refused a login that worked minutes before, then let it in again later. A login that has worked
+    today isn't wrong: say the VPN is pausing it, and leave it alone for 5 minutes, rather than send him to retype it."""
+    k = _lkey(p)
+    if time.time() - login_ok.get(k, 0) < 24 * 3600:
+        login_pause[k] = time.time() + 300
+        return f'{SERVICE_NAME.get(p.get("service"), "The VPN")} is pausing logins after many tries. Wait a few minutes, then try again'
+    return msg
+
+
+def paused(p): return time.time() < login_pause.get(_lkey(p), 0)
+
+
 def _usable(v):
     return bool(v.get('host')) and not (v.get('user') and not v.get('pass'))
 
@@ -284,6 +308,11 @@ def _places(svc, host):
     if m: return [f'{k}.socks.nordhold.net' for k in NORD_PLACES.get(m.group(2), [])]
     if svc == 'torguard' or host in TG_PLACES: return list(TG_PLACES)
     return [host]
+
+
+def vpn_plan_all(site):
+    p = settings().get('proxy') or {}; logins = saved_logins()
+    return [dict(v, service=k, on=True) for k, v in logins.items() if _usable(v)] if p.get('on') else []
 
 
 def vpn_plan(site):
@@ -299,7 +328,8 @@ def vpn_plan(site):
         seen.add(svc); v = logins[svc]
         hosts = [v['host']] + [h for h in _places(svc, v['host']) if h != v['host']]
         good = [h for h in hosts if time.time() - vpn_bad.get(h, 0) >= 900] or hosts[:1]  # all failed lately: still try the saved one
-        plan += [dict(v, service=svc, host=h, on=True) for h in good[:2]]
+        plan += [dict(v, service=svc, host=h, on=True) for h in good[:1 if svc == 'nord' else 2]]  # 1.31: Nord pauses logins after a burst: one place
+    plan = [c for c in plan if not paused(c)] or plan[:0]
     return plan
 
 
@@ -310,14 +340,16 @@ def vpn_gate():
     px = proxy_url()
     if not px: raise RuntimeError('The VPN is on but not set up, so Shrink didn’t download. Finish it in Settings › VPN, or turn the VPN off')
     if time.time() - gate_at.get(px, 0) < 900: return  # answered within the last 15 minutes
+    if paused(p): raise RuntimeError(login_refused(p, ''))
     try:
-        _ipinfo(px); gate_at[px] = time.time(); return
-    except Exception: pass
+        _ipinfo(px); gate_at[px] = time.time(); login_good(p); return
+    except Exception as e:
+        if 'user name and password' in str(e): raise RuntimeError(login_refused(p, str(e)))
     if p.get('kind') == 'socks5':  # the address check may be down on its own: ask the VPN itself
         try: r = _socks_try(p['host'], int(p.get('port') or 1080), p.get('user', ''), p.get('pass', ''))
         except Exception: r = 'down'
-        if r == 'ok': gate_at[px] = time.time(); return
-        if r == 'login': raise RuntimeError(f'{SERVICE_NAME.get(p.get("service"), "The VPN")} ({place_name(p["host"])}) didn’t accept the user name and password, so Shrink didn’t download. Press Test in Settings › VPN to check it')
+        if r == 'ok': gate_at[px] = time.time(); login_good(p); return
+        if r == 'login': raise RuntimeError(login_refused(p, f'{SERVICE_NAME.get(p.get("service"), "The VPN")} ({place_name(p["host"])}) didn’t accept the user name and password, so Shrink didn’t download. Press Test in Settings › VPN to check it'))
     raise RuntimeError('The VPN isn’t working right now, so Shrink didn’t download (nothing went around it). Pick another place in Settings › VPN, or turn the VPN off')
 
 
@@ -335,6 +367,7 @@ def with_failover(do, m, site='YouTube'):
     """Run one download through the VPN; if a place fails, try the next one in vpn_plan (2 s apart)."""
     if not (settings().get('proxy') or {}).get('on'): return do()
     plan = vpn_plan(site)
+    if not plan and any(paused(c) for c in vpn_plan_all(site)): raise RuntimeError(login_refused(next(c for c in vpn_plan_all(site) if paused(c)), ''))
     if not plan: raise RuntimeError('The VPN is on but not set up, so Shrink didn’t download. Finish it in Settings › VPN, or turn the VPN off')
     tried, last = [], None
     try:
@@ -342,15 +375,16 @@ def with_failover(do, m, site='YouTube'):
             _job.px = conf; tried.append(conf['service'])
             try:
                 vpn_gate(); r = do()
-                vpn_worked(site, conf)
+                vpn_worked(site, conf); login_good(conf)
                 return r
             except Exception as e:
-                login = 'user name and password' in str(e)
+                if 'user name and password' in str(e) and not str(e).startswith('The VPN didn’t accept the user name and password, so'): e = RuntimeError(login_refused(conf, str(e)))
+                login = 'user name and password' in str(e) or 'pausing logins' in str(e)
                 print(f'VPN try {i + 1}/{len(plan)}: {conf["service"]} {conf["host"]} for {site}: {e}', flush=True)
                 # 1.29: a refused login stops only this service; the other saved VPN still gets its turn
                 if login and any(c['service'] != conf['service'] for c in plan[i + 1:]):
                     plan[i + 1:] = [c for c in plan[i + 1:] if c['service'] != conf['service']]
-                elif m.get('cancel') or not vpn_trouble(str(e)): raise
+                elif m.get('cancel') or not vpn_trouble(str(e)): raise e
                 vpn_bad[conf['host']] = time.time(); last = e
                 if i + 1 < len(plan):
                     nxt = plan[i + 1]
@@ -366,6 +400,7 @@ def with_failover(do, m, site='YouTube'):
         who = e.split(' is blocking')[0]
         if len(svcs) > 1: raise RuntimeError(who + ' is blocking every VPN Shrink tried (' + ' and '.join(SERVICE_NAME.get(t, t) for t in svcs) + ') right now. Turn Shrink’s VPN off for this one, or try again later')
         if svcs == ['nord']: raise RuntimeError(who + ' is blocking Nord’s places right now. Try TorGuard in Settings › VPN. Or turn Shrink’s VPN off and connect the NordVPN app for the whole Mac')
+    if 'pausing logins' in e: raise RuntimeError(e)
     raise RuntimeError(e + '. No other VPN places left to try')
 
 
@@ -1213,11 +1248,13 @@ def proxy_check(names):
         except OSError: return 'noanswer'
         return 'ok'
     # 1.19: one place at a time and at most every 6 hours, so Nord never sees a burst of logins
+    if paused(p): return {n: checked.get(n, (0, 'ok'))[1] for n in names}  # 1.31: the VPN is pausing this login: no checks now
     todo = [n for n in names if time.time() - checked.get(n, (0, ''))[0] > 6 * 3600]
     def all_of():
         for n in todo:
             checked[n] = (time.time(), one(n))
-            time.sleep(1)
+            if checked[n][1] == 'login': break  # 1.31: one refusal is enough: more logins only lengthen Nord's pause
+            time.sleep(3 if 'nordhold' in n else 1)
     if todo:
         with check_lock:
             t = threading.Thread(target=all_of, daemon=True); t.start(); t.join(25)
@@ -1274,8 +1311,9 @@ def proxy_test():
     p = settings().get('proxy') or {}
     if not p.get('host'): return {'ok': False, 'text': 'Type the VPN’s address and press Save first'}
     out = {}
-    try: out['via'] = _ipinfo(proxy_url(dict(p)))
-    except Exception as e: return {'ok': False, 'text': str(e)}
+    if paused(p): return {'ok': False, 'text': login_refused(p, '')}
+    try: out['via'] = _ipinfo(proxy_url(dict(p))); login_good(p)
+    except Exception as e: return {'ok': False, 'text': login_refused(p, str(e)) if 'user name and password' in str(e) else str(e)}
     if p.get('on'):
         proxy_at.clear(); proxy_at.update(url=proxy_url(), at=out['via'], t=time.time())
     try: out['mine'] = _ipinfo('')
