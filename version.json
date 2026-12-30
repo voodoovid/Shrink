@@ -1,1 +1,1 @@
-{"version": "2.65", "notes": ["Settings › Saving › Private downloads: downloads stay in memory until you save them, and nothing is listed in Processed Files"]}
+{"version": "2.66", "notes": ["Shrink says when it removes tracking from a pasted link", "VPN: each download picks its own VPN, and YouTube starts on TorGuard"]}
