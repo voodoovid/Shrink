@@ -1,1 +1,1 @@
-{"version": "2.54", "notes": ["VPN: picking TorGuard after Nord now fills in TorGuard's own address"]}
+{"version": "2.55", "notes": ["VPN: TorGuard now has Montreal and Toronto, and switches between them if one is blocked", "When YouTube blocks Nord, Shrink suggests TorGuard", "Pasted social links lose more sharing trackers"]}
