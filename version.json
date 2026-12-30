@@ -1,1 +1,1 @@
-{"version": "2.55", "notes": ["VPN: TorGuard now has Montreal and Toronto, and switches between them if one is blocked", "When YouTube blocks Nord, Shrink suggests TorGuard", "Pasted social links lose more sharing trackers"]}
+{"version": "2.56", "notes": ["VPN: Shrink remembers which VPN worked for each site and starts with it", "The VPN label names the service, with VPN in red"]}
