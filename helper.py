@@ -14,7 +14,7 @@ from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from pathlib import Path
 from urllib.parse import parse_qs, urlsplit
 
-HELPER_VERSION = '1.24'
+HELPER_VERSION = '1.25'
 PORT = 8130
 SITE = os.environ.get('SHRINK_SITE', 'https://voodoovid.github.io/Shrink/')
 APP = Path(os.environ.get('SHRINK_HOME', Path.home() / 'ShrinkHelper'))
@@ -251,7 +251,7 @@ def vpn_pick(site):
     """1.24 (Thomas): start with the VPN service that last worked for this site (YouTube: TorGuard, Instagram: Nord)."""
     with vpn_lock:
         s = settings(); p = s.get('proxy') or {}
-        want = (s.get('vpn_site') or {}).get(site)
+        want = (s.get('vpn_site') or {}).get(site) or ('torguard' if site == 'YouTube' else None)  # 1.25: YouTube blocks Nord's proxy, so start YouTube on TorGuard
         if not p.get('on') or not want or want == p.get('service'): return
         v = (s.get('proxies') or {}).get(want) or {}
         if not v.get('host') or (v.get('user') and not v.get('pass')) or time.time() - vpn_bad.get(v['host'], 0) < 900: return
